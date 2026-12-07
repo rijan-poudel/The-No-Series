@@ -107,3 +107,14 @@ Both Playwright suites attempted startup. The sandbox denied binding 127.0.0.1 o
 ### Everyday banking follow-up
 
 The bilingual homepage now links directly to branches and usage cost. The branch regression checks both NMB and एनएमबी combined with Pokhara, and an explicitly conflicting bank selection. Exact code and pagination cases passed. The release check passed 57 tests and five production checks. The homepage remains at 122.0 KiB gzip against the 180 KiB limit. The four-component source audit reported zero findings. The preceding audit applies to the homepage, with the additional everyday tools landmark using a localized accessible name, ordinary anchors, a solid background and 44 px targets. Shared fee filters now add a shape to the current state. The public browser suite includes the new Nepali keyboard journey at 375 px under reduced motion. Local browser execution still requires a host that permits loopback listening.
+### Savings monitoring and disclosure, 28 November 2026
+
+`monitor:savings` fingerprints only allowlisted rate-notice and account-term URLs. It uses bounded reads, rejects redirects, keeps a stable source ID and cannot change a public reading, freshness label or release. Its first live run produced 22 baseline fingerprints and four unavailable sources (Shine Resunga, Standard Chartered, Nepal Bank and Garima); those are review cues, not evidence that a term is current or stale. The Monday/Thursday GitHub workflow retains the report and a separate strict candidate report.
+
+The candidate reader exercised the Everest General Savings, NMB Go-Green and Laxmi Sunrise Savings adapters against their official pages. It returned NPR 500, NPR 1,000 and NPR 0 respectively, each marked `reviewRequired` and not promoted into a public release.
+
+The savings page now holds account rows until the reader identifies a bank or chooses a balance group. At 360 px, the public browser suite verifies the initial no-table state, explicit no-ranking message, keyboard navigation into the chosen group, preserved balance and selected-bank comparison link. Node 24.22.3 passed the release checks, 60 unit tests, five compiled-production checks, six demo browser journeys and seven public browser journeys.
+
+### Below-minimum-balance evidence, 28 November 2026
+
+The savings model now keeps the required balance and a fee for falling below it as different sourced facts. Nepal Bank Normal Saving shows the published NPR 500 requirement and a separately checked NPR 0 insufficient-minimum-balance fee. The strict extractor rejects incomplete wording. Savings source HTML is fingerprinted from normalized visible text so rotating page scripts do not create a false review event; PDFs and images retain raw-byte fingerprints. The normalized baseline was regenerated after this monitor-format migration. Node 24.22.3 passed the release workflow, 61 unit tests, five compiled-production checks and six public browser journeys.
