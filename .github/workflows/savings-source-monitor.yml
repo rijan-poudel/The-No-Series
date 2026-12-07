@@ -12,8 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -37,7 +37,7 @@ jobs:
           if [ -f savings-monitor/candidates.json ]; then
             node -e 'const fs=require("fs"); const report=JSON.parse(fs.readFileSync("savings-monitor/candidates.json","utf8")); console.log("\n## Strict extraction candidates"); for (const row of report.results) console.log(`- ${row.status}: \`${row.bank}\` · ${row.candidate ? `NPR ${row.candidate.minimumNpr}` : "no candidate"}`); console.log("\nCandidates require human confirmation and are never published by this workflow.");' >> "$GITHUB_STEP_SUMMARY"
           fi
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: savings-source-monitor
