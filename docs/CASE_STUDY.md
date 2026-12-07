@@ -8,13 +8,13 @@ Bank notices and tariff schedules describe different products, date ranges, chan
 
 ## Design decisions
 
-| Decision | Why |
-| --- | --- |
-| Separate fictional demonstration data from public offers | A realistic demo must not be mistaken for a verified financial recommendation. |
-| Typed comparison scenarios | Inputs and comparable terms are explicit, rather than ranking every product together. |
-| Evidence and publication lifecycle | Capture date, source edition, review and suppression are distinct steps. |
-| Missing data remains unknown | A missing fee cannot be interpreted as zero or treated as the cheapest option. |
-| Bilingual journeys | Users can inspect the same product information in Nepali or English. |
+| Decision                                                 | Why                                                                                   |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Separate fictional demonstration data from public offers | A realistic demo must not be mistaken for a verified financial recommendation.        |
+| Typed comparison scenarios                               | Inputs and comparable terms are explicit, rather than ranking every product together. |
+| Evidence and publication lifecycle                       | Capture date, source edition, review and suppression are distinct steps.              |
+| Missing data remains unknown                             | A missing fee cannot be interpreted as zero or treated as the cheapest option.        |
+| Bilingual journeys                                       | Users can inspect the same product information in Nepali or English.                  |
 
 ## Try the demonstration
 
