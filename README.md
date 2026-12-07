@@ -6,6 +6,8 @@ The bank directory covers all 37 Class A and B institutions in the mid-October 2
 
 Read the [next-version coverage plan](docs/next-version.md) for implemented features, source coverage and outstanding review work.
 
+[Engineering case study — design decisions, walkthrough and verification](docs/CASE_STUDY.md)
+
 ## Run it
 
 Use Node 24 and npm with the checked-in lockfile.
