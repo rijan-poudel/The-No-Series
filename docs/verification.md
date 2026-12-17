@@ -174,3 +174,11 @@ The fee finder uses the site's existing public fee records. The scan artifact st
 | Keyboard, search and empty state | PASS | public.spec.ts fee finder and bank lookup tests |
 | Icons, data states and rendering | PASS | ProductLinks and BankDirectory use localized accessible names. Clock and minus symbols distinguish pending and missing data. FeeFinder renders escaped public fields. |
 | Custom dropdown, modal and content images | N-A | Native select and disclosure controls, no modal or content images |
+
+## Seven publisher checks, 17 December 2026
+
+The [targeted Ubuntu run](https://github.com/rijan-poudel/The-No-Series/actions/runs/50116022023) at 8622188 passed the image-only PDF fixture and returned numeric candidates from NIMB, Jyoti and Green Development. OCR ran on Green’s image notice and two PDFs. Garima returned HTTP 403. Machhapuchchhre, NMB and Siddhartha failed to fetch or parse. A separate local Chromium scan read numeric rows from the same three plus Garima and Machhapuchchhre. NMB timed out in local probes and Siddhartha served rejection pages. Archived HTML demonstrated NMB download discovery and Siddhartha row extraction only. Live access remains unverified for those two.
+
+The follow-up sitemap and coverage checks use local fixtures. Numeric matches are discovery signals and can include dates or unrelated numbers. The monitor cannot approve or publish them.
+
+Node 24 `npm run verify:agent` passed all 81 tests. Replaying both reports through the coverage check identified the two local gaps and four hosted gaps above.

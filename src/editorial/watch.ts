@@ -80,7 +80,7 @@ export function links(
       const path = decodeURIComponent(url.pathname);
       const title = path + " " + label.replace(/<[^>]*>/g, " ");
       if (
-        /dormant|non.operative|privacy|csr.report|annual.report|application.form|logo|calculator|feedback/i.test(
+        /dormant|non.operative|privacy|prospectus|correspondent.bank|calendar|nostro.account|account.opening|csr.report|annual.report|application.form|logo|calculator|feedback/i.test(
           title,
         )
       )
@@ -105,6 +105,11 @@ export function links(
     } catch {
       return;
     }
+  }
+  // Public XML sitemaps often retain the replacement route after a page moves.
+  if (/<urlset\b/i.test(body)) {
+    for (const [, href] of body.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/gi))
+      add(href, "");
   }
   for (const [, href, label] of body.matchAll(
     /<a\s[^>]*?\bhref\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
@@ -152,6 +157,7 @@ export function rows(text: string, html: boolean) {
   const matches = new Map<string, string>();
   for (const raw of body.split(/[\r\n\f]+/)) {
     const line = raw.replace(/\s+/g, " ").trim();
+    if (/x-amz-(signature|credential|security-token)/i.test(line)) continue;
     const tags = Object.entries(topics)
       .filter(([, pattern]) => pattern.test(line))
       .map(([tag]) => tag);
@@ -200,4 +206,30 @@ export function compare(
     removed,
     next: { at, hash, terms },
   };
+}
+
+export function coverageGaps(
+  results: {
+    bank: string;
+    status: string;
+    terms?: Snapshot["terms"];
+  }[],
+) {
+  const covered = new Set<string>();
+  for (const result of results) {
+    if (
+      ["partial", "unavailable", "unreadable", "index"].includes(result.status)
+    )
+      continue;
+    if (
+      Object.entries(result.terms ?? {}).some(
+        ([line, tags]) =>
+          /\p{N}/u.test(line) && /rate|fee|recurring|threshold/.test(tags),
+      )
+    )
+      covered.add(result.bank);
+  }
+  return [...new Set(results.map((r) => r.bank))].filter(
+    (bank) => !covered.has(bank),
+  );
 }

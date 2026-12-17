@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compare, links, rows } from "../src/editorial/watch.ts";
+import { compare, coverageGaps, links, rows } from "../src/editorial/watch.ts";
 test("watch restricts candidates to the publisher and prioritizes documents", () => {
   assert.deepEqual(
     links(
@@ -124,4 +124,38 @@ test("partial OCR cannot replace the last complete snapshot", () => {
   assert.equal(current.status, "partial");
   assert.deepEqual(current.removed, []);
   assert.equal(current.next, previous);
+});
+
+test("publisher sitemap recovers moved tariff routes without following other origins", () => {
+  const root = "https://bank.example";
+  assert.deepEqual(
+    links(
+      root + "/sitemap.xml",
+      `<urlset><url><loc>${root}/personal/new-interest-rates</loc></url><url><loc>https://other.example/fees</loc></url><url><loc>${root}/jobs</loc></url></urlset>`,
+    ),
+    [root + "/personal/new-interest-rates"],
+  );
+  assert.deepEqual(
+    rows(
+      "Interest notice https://example.org/doc?X-Amz-Signature=fictional",
+      false,
+    ),
+    {},
+  );
+});
+
+test("coverage distinguishes numeric candidates from menus and incomplete reads", () => {
+  assert.deepEqual(
+    coverageGaps([
+      {
+        bank: "menu",
+        status: "new",
+        terms: rows("Interest rates\nEffective 2026", false),
+      },
+      { bank: "scan", status: "partial", terms: rows("Fee 25", false) },
+      { bank: "ok", status: "unavailable" },
+      { bank: "ok", status: "unchanged", terms: rows("शुल्क २५", false) },
+    ]),
+    ["menu", "scan"],
+  );
 });

@@ -15,6 +15,7 @@ import {
   closeBrowser,
 } from "../src/editorial/publisher-pages.ts";
 import {
+  coverageGaps,
   destination,
   itinerary,
   compare,
@@ -118,6 +119,19 @@ async function capture(
       ...(await readDocument(bytes, kind)),
       documents: [],
     };
+  if (
+    new URL(url).pathname === "/sitemap.xml" &&
+    /<urlset\b/i.test(bytes.subarray(0, 2048).toString())
+  ) {
+    return {
+      redirects,
+      bytes,
+      reader: "sitemap",
+      partial: false,
+      terms: {},
+      documents: links(url, bytes.toString(), origins),
+    };
+  }
   if (!response.headers.get("content-type")?.includes("text/html"))
     throw Error();
   const html = bytes.toString();
@@ -138,6 +152,12 @@ async function scan(bank: string, seed: string) {
   const ephemeral = new Map<string, string>();
   const seeds = [
     ...(plan?.pages ?? []),
+    ...(plan
+      ? [
+          new URL("/", plan.pages[0]).href,
+          new URL("/sitemap.xml", plan.pages[0]).href,
+        ]
+      : []),
     seed,
     tariffCatalog[bank],
     supplementalTariffs[bank as keyof typeof supplementalTariffs],
@@ -159,7 +179,8 @@ async function scan(bank: string, seed: string) {
         origins,
         ephemeral,
         plan &&
-          (plan.pages.includes(url) ||
+          (new URL(url).pathname === "/" ||
+            plan.pages.includes(url) ||
             (trail.length && !/\.(?:pdf|png|jpe?g)(?:$|[?/])/i.test(url)))
           ? (plan.tabs ?? [])
           : undefined,
@@ -180,6 +201,7 @@ async function scan(bank: string, seed: string) {
         previousAt: previous?.at,
         previousHash: previous?.hash,
         ...delta,
+        status: meta.reader === "sitemap" ? "index" : delta.status,
         ...meta,
         redirects,
         documents,
@@ -219,15 +241,18 @@ await Promise.all(
   }),
 );
 await closeBrowser();
+const gaps = coverageGaps(results);
 await writeFile(file, JSON.stringify(state));
 await writeFile(
   directory + "/report.json",
-  JSON.stringify({ at, results }, null, 2),
+  JSON.stringify({ at, gaps, results }, null, 2),
 );
 const summary = [
   "## Bank document watch",
   at,
   "Review only. No prices published.",
+  "No numeric fee, threshold or rate candidates in complete reads — " +
+    (gaps.join(", ") || "none"),
   ...Object.entries(Object.groupBy(results, (r) => r.status)).map(
     ([status, list]) =>
       "- " +
@@ -243,7 +268,7 @@ if (process.env.GITHUB_STEP_SUMMARY)
   await appendFile(process.env.GITHUB_STEP_SUMMARY, summary + "\n");
 if (
   results.every((r) =>
-    ["unavailable", "unreadable", "partial"].includes(r.status),
+    ["unavailable", "unreadable", "partial", "index"].includes(r.status),
   )
 )
   process.exitCode = 1;
