@@ -72,3 +72,13 @@ The 25 November deposit intake stages thirteen 12-month individual NPR observati
 Kumari and Mahalaxmi have distinct in-person and mobile-app rows. The intake compares each channel with its own previous observation, and records the payout schedule where published.
 
 The intake CLI also reports the full roster, banks with captured rates and the official source for each unresolved bank. A bank absent from a snapshot is marked not-captured. A checked source with an unavailable row retains its recorded status.
+
+## Daily document watch
+
+GitHub Actions runs `bank-watch.yml` at 03:17 UTC (09:02 Nepal time) on the default branch. It needs Node 24 and Poppler, with no model or publishing credentials. Run `node scripts/watch-banks.ts` locally to produce the same ignored `bank-watch/report.json` and rolling `state.json`.
+
+The scanner reads each registered publisher and available tariff seed, then follows up to three matching same-origin links per seed, PDFs first. Four workers pause a second between requests for each bank. Redirects, query-bearing discovery links, scripts and cross-origin downloads are skipped. A 15-second timeout and 12 MiB download cap apply. Scans cannot read image-only PDFs, JavaScript applications or private terms.
+
+The Actions summary groups results by bank. The 30-day artifact includes URLs, SHA-256 fingerprints, timestamps, extracted lines, tags and additions/removals. The cache holds the last readable lines per URL. A cache miss or replacement URL starts a new baseline. Unavailable or empty reads retain prior evidence. A changed hash with the same matched lines gets a separate document-change status. An entirely unreadable run fails.
+
+Review changes against the original edition and effective date. A line match can include navigation or omit adjacent table context. Neither missing text nor a removed line establishes a zero fee or a withdrawal. Continue through the existing editorial approval and release process. This workflow cannot write public terms.

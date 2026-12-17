@@ -49,11 +49,6 @@ export function SiteShell({
       label: t(locale, "navCoverage"),
       match: "/coverage",
     },
-    {
-      href: home + "/agents",
-      label: t(locale, "agentApi"),
-      match: "/agents",
-    },
   ];
 
   const isActive = (match: string) => {

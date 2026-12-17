@@ -69,15 +69,11 @@ export function MoneyHome({
           <h1>{t(locale, "decodeTariff")}</h1>
           <BankSearch locale={locale} banks={banks} />
           <div className="index-actions">
-            {[
-              ["banks", "allBanks"],
-              ["branches", "branchFinder"],
-              ["resolve", "resolveLink"],
-            ].map(([slug, key]) => (
-              <Link key={slug} href={home + "/" + slug}>
-                {t(locale, key as "allBanks" | "branchFinder" | "resolveLink")}
-              </Link>
-            ))}
+            <nav aria-label={t(locale, "everydayTools")}>
+              <Link href={home + "/branches"}>{t(locale, "branchFinder")}</Link>
+              <Link href={home + "/resolve"}>{t(locale, "resolveLink")}</Link>
+            </nav>
+            <Link href={home + "/banks"}>{t(locale, "allBanks")}</Link>
           </div>
         </div>
         <nav className="rate-index" aria-label={t(locale, "exploreFeatures")}>

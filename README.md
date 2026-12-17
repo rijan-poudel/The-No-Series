@@ -6,6 +6,24 @@ The bank directory covers all 37 Class A and B institutions in the mid-October 2
 
 Read the [next-version coverage plan](docs/next-version.md) for implemented features, source coverage and outstanding review work.
 
+[Engineering case study — design decisions, walkthrough and verification](docs/CASE_STUDY.md)
+
+## See the application
+
+The homepage was captured locally in Chromium on 17 December 2026. The other screenshots were captured by [CI run 50](https://github.com/rijan-poudel/The-No-Series/actions/runs/47833632317) on 7 December 2026.
+
+![Desktop bank comparison homepage](docs/screenshots/home.png)
+
+### Fixed deposit comparison (fictional demo)
+
+![Example fixed deposit result with visible fictional-data warning](docs/screenshots/demo-fd-results.png)
+
+### Nepali mobile experience
+
+<img src="docs/screenshots/mobile-ne.png" width="320" alt="Nepali fixed deposit form with term and payout choices">
+
+The example rates in the demonstration screenshot are fictional, not current bank offers.
+
 ## Run it
 
 Use Node 24 and npm with the checked-in lockfile.

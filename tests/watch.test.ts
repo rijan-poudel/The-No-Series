@@ -36,3 +36,16 @@ test("condition changes survive a failed read and formatting drift", () => {
     "Effective 1 July": "date",
   });
 });
+
+import { completeByCost } from "../src/domain/usage-cost.ts";
+test("fee comparison keeps ties and known zero, omits missing totals and preserves source order", () => {
+  const data = [7, null, 0, 7].map((total, id) => ({
+    estimate: { total },
+    id,
+  }));
+  assert.deepEqual(
+    completeByCost(data).map((r) => r.id),
+    [2, 0, 3],
+  );
+  assert.equal(data[0].id, 0);
+});
