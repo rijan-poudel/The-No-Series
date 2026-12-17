@@ -79,3 +79,49 @@ test("cross-host traversal stays within one bank's exact origins, terminates cyc
   ])
     assert.equal(destination(bad, root, origins), undefined);
 });
+
+import { fileKind, needsOcr } from "../src/editorial/document-reader.ts";
+test("new names, embedded notices and signed document links stay scoped and clean", () => {
+  const start = "https://nmb.com.np/interest-rate";
+  const origins = new Set(["https://nmb.com.np", "https://media.nmb.com.np"]);
+  const secret = new Map<string, string>();
+  const urls = links(
+    start,
+    `<iframe src="/new-2027.pdf"></iframe>
+<img alt="Deposit interest" src="/media/photo.jpeg">
+<a href="https://media.nmb.com.np/nmbcms/downloads/abc.pdf?X-Amz-Signature=fake">Tariff</a>
+<a href="https://unlisted.invalid/file.pdf">Tariff</a>
+<a href="/dormant-account.pdf">Download</a><a href="/feedback">Feedback</a>`,
+    origins,
+    secret,
+  );
+  assert.equal(urls.length, 3);
+  assert.ok(urls.includes("https://nmb.com.np/new-2027.pdf"));
+  assert.ok(urls.includes("https://nmb.com.np/media/photo.jpeg"));
+  assert.ok(!JSON.stringify(urls).includes("fake"));
+  assert.equal(secret.size, 1);
+});
+test("partial OCR cannot replace the last complete snapshot", () => {
+  assert.equal(fileKind(Buffer.from("%PDF-1.7")), "pdf");
+  assert.equal(fileKind(Buffer.from("ffd8ff", "hex")), "image");
+  assert.equal(needsOcr("Page 1"), true);
+  assert.equal(
+    needsOcr("Text from a fictional savings account with a minimum balance"),
+    false,
+  );
+  const previous = {
+    at: "2026-01-01",
+    hash: "old",
+    terms: { "annual fee 20": "fee" },
+  };
+  const current = compare(
+    previous,
+    Buffer.from("sample"),
+    { "annual fee 30": "fee" },
+    "2026-02-01",
+    true,
+  );
+  assert.equal(current.status, "partial");
+  assert.deepEqual(current.removed, []);
+  assert.equal(current.next, previous);
+});

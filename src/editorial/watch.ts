@@ -44,37 +44,82 @@ export function destination(
   }
 }
 
+// Signed NMB download tokens are used for this fetch only. Never persist them.
 export function links(
   seed: string,
   html: string,
   origins: ReadonlySet<string> = new Set([new URL(seed).origin]),
+  ephemeral = new Map<string, string>(),
 ) {
   const found = new Map<string, number>();
-  for (const [, href, label] of clean(html).matchAll(
-    /<a\s[^>]*?\bhref\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
-  )) {
+  const topic =
+    /interest|deposit.rate|tariff|tarrif|(?:^|[^a-z])stc|charge|fees?\b|terms.and.conditions|ब्याज|शुल्क|सर्त|शर्त/i;
+  const listing = topic.test(new URL(seed).pathname);
+  const body = clean(html);
+  function add(raw: string, label: string) {
     try {
-      const url = destination(href, seed, origins);
-      if (!url) continue;
-      const title =
-        decodeURIComponent(url.pathname) + " " + label.replace(/<[^>]*>/g, " ");
+      const candidate = new URL(raw.replace(/&amp;/gi, "&"), seed);
       if (
-        !/interest|deposit.rate|tariff|downloads?|notices?|service.cost|dollar.card|mobile.banking|नोटिस|सूचना|\bstc\b|charge|fee|terms.and.conditions|ब्याज|शुल्क|सर्त|शर्त/i.test(
+        candidate.origin === "https://media.nmb.com.np" &&
+        origins.has(candidate.origin) &&
+        !candidate.username &&
+        !candidate.password &&
+        /^\/nmbcms\/downloads\/[a-zA-Z0-9_-]+\.pdf$/i.test(
+          candidate.pathname,
+        ) &&
+        candidate.searchParams.has("X-Amz-Signature") &&
+        candidate.href.length < 4000
+      ) {
+        candidate.hash = "";
+        const signed = candidate.href;
+        candidate.search = "";
+        ephemeral.set(candidate.href, signed);
+      }
+      const url = destination(candidate.href, seed, origins);
+      if (!url || url.href === seed) return;
+      const path = decodeURIComponent(url.pathname);
+      const title = path + " " + label.replace(/<[^>]*>/g, " ");
+      if (
+        /dormant|non.operative|privacy|csr.report|annual.report|application.form|logo|calculator|feedback/i.test(
           title,
         )
       )
-        continue;
-      if (url.href !== seed)
-        found.set(
-          url.href,
-          Number(/\.pdf/i.test(url.pathname)) * 2 +
-            Number(/interest|tariff|charge|fee|ब्याज|शुल्क/i.test(title)),
-        );
+        return;
+      const file = /\.(pdf|png|jpe?g)(?:$|\/)/i.test(path);
+      const relevant = topic.test(title);
+      if (
+        !relevant &&
+        !(
+          file &&
+          listing &&
+          (/\.pdf/i.test(path) || /notice|rate|download/i.test(title))
+        ) &&
+        !/downloads?|notices?|service.cost|dollar.card|mobile.banking|नोटिस|सूचना/i.test(
+          title,
+        )
+      )
+        return;
+      const score =
+        Number(file) * 4 + Number(relevant) * 2 + Number(/\.pdf/i.test(path));
+      found.set(url.href, Math.max(found.get(url.href) ?? 0, score));
     } catch {
-      continue;
+      return;
     }
   }
-  return [...found].sort((a, b) => b[1] - a[1]).map(([url]) => url);
+  for (const [, href, label] of body.matchAll(
+    /<a\s[^>]*?\bhref\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
+  ))
+    add(href, label);
+  for (const [tag, href] of body.matchAll(
+    /<(?:iframe|embed|object|img)\b[^>]*?\b(?:src|data-src|data)\s*=\s*["']([^"']+)["'][^>]*>/gi,
+  )) {
+    if (!/\.(?:pdf|png|jpe?g)(?:[?#]|$)/i.test(href)) continue;
+    add(href, tag.match(/(?:title|alt)=["']([^"']+)/i)?.[1] ?? "");
+  }
+  return [...found]
+    .sort((a, b) => b[1] - a[1])
+    .map(([url]) => url)
+    .slice(0, 60);
 }
 export type Visit = { url: string; trail: string[] };
 export function itinerary(seeds: string[]) {
@@ -124,6 +169,7 @@ export function compare(
   bytes: Buffer,
   terms: Snapshot["terms"],
   at: string,
+  partial = false,
 ) {
   const hash = createHash("sha256").update(bytes).digest("hex");
   const before = previous?.terms ?? {};
@@ -133,9 +179,9 @@ export function compare(
   const removed = Object.keys(before).filter(
     (line) => !Object.hasOwn(terms, line),
   );
-  if (!Object.keys(terms).length)
+  if (partial || !Object.keys(terms).length)
     return {
-      status: "unreadable",
+      status: partial ? "partial" : "unreadable",
       hash,
       added: [],
       removed: [],

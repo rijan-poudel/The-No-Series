@@ -1,13 +1,5 @@
-import {
-  mkdir,
-  mkdtemp,
-  readFile,
-  writeFile,
-  rm,
-  appendFile,
-} from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { mkdir, readFile, writeFile, appendFile } from "node:fs/promises";
+
 import { setTimeout as pause } from "node:timers/promises";
 import { bankPublishers } from "../src/data/bank-publishers.ts";
 import { savingsReadings } from "../src/data/savings.ts";
@@ -16,7 +8,12 @@ import {
   tariffCatalog,
   supplementalTariffs,
 } from "../src/data/tariff-catalog.ts";
-import { readTariffPdf } from "../src/editorial/tariff-pdf.ts";
+import { fileKind, readDocument } from "../src/editorial/document-reader.ts";
+import {
+  renderPublisher,
+  plans,
+  closeBrowser,
+} from "../src/editorial/publisher-pages.ts";
 import {
   destination,
   itinerary,
@@ -37,12 +34,47 @@ const state: Record<string, Snapshot> = JSON.parse(
   }),
 );
 const results: { bank: string; url: string; status: string }[] = [];
-async function capture(start: string, origins: ReadonlySet<string>) {
+async function capture(
+  start: string,
+  origins: ReadonlySet<string>,
+  ephemeral: Map<string, string>,
+  tabs?: string[],
+) {
+  if (tabs) {
+    try {
+      const page = await renderPublisher(start, origins, tabs);
+      if (
+        /requested URL was rejected|access denied|verify you are human/i.test(
+          page.html,
+        )
+      )
+        throw Error("blocked");
+      const terms = rows(page.html, true);
+      const documents = links(
+        page.url,
+        page.html + page.navigation,
+        origins,
+        ephemeral,
+      );
+      if (Object.keys(terms).length || documents.length)
+        return {
+          terms,
+          documents,
+          reader: "browser",
+          bytes: Buffer.from(JSON.stringify({ terms, documents })),
+          redirects: page.url === start ? [] : [page.url],
+          partial: false,
+        };
+    } catch (error) {
+      if (error instanceof Error && error.message === "blocked") throw error;
+    }
+  }
+
   const signal = AbortSignal.timeout(15000);
   let url = start;
   const redirects: string[] = [];
   const request = () =>
-    fetch(url, {
+    fetch(ephemeral.get(url) ?? url, {
       redirect: "manual",
       signal,
       headers: { "User-Agent": "NoSeriesBankMonitor/1.0" },
@@ -63,7 +95,7 @@ async function capture(start: string, origins: ReadonlySet<string>) {
     redirects.push(url);
     response = await request();
   }
-  if (!response.ok || !response.body) throw Error();
+  if (!response.ok || !response.body) throw Error("http-" + response.status);
   const parts: Uint8Array[] = [];
   let size = 0;
   const reader = response.body.getReader();
@@ -78,35 +110,34 @@ async function capture(start: string, origins: ReadonlySet<string>) {
     parts.push(chunk);
   }
   const bytes = Buffer.concat(parts);
-  if (bytes.subarray(0, 5).toString() === "%PDF-") {
-    const dir = await mkdtemp(join(tmpdir(), "watch-"));
-    try {
-      const path = join(dir, "source.pdf");
-      await writeFile(path, bytes);
-      const text = await readTariffPdf(path, (t) => t);
-      return {
-        redirects,
-        bytes,
-        terms: rows(text ?? "", false),
-        documents: [],
-      };
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
-  }
+  const kind = fileKind(bytes);
+  if (kind)
+    return {
+      redirects,
+      bytes,
+      ...(await readDocument(bytes, kind)),
+      documents: [],
+    };
   if (!response.headers.get("content-type")?.includes("text/html"))
     throw Error();
   const html = bytes.toString();
+  if (/<title>Request Rejected|requested URL was rejected/i.test(html))
+    throw Error("blocked");
   return {
     redirects,
     bytes,
+    reader: "html",
+    partial: false,
     terms: rows(html, true),
-    documents: links(url, html, origins),
+    documents: links(url, html, origins, ephemeral),
   };
 }
 async function scan(bank: string, seed: string) {
   const savings = savingsReadings[bank as keyof typeof savingsReadings];
+  const plan = plans[bank as keyof typeof plans];
+  const ephemeral = new Map<string, string>();
   const seeds = [
+    ...(plan?.pages ?? []),
     seed,
     tariffCatalog[bank],
     supplementalTariffs[bank as keyof typeof supplementalTariffs],
@@ -116,18 +147,31 @@ async function scan(bank: string, seed: string) {
     new URL("/", seed).href,
   ].filter((url): url is string => !!url);
   const { origins, pending, enqueue } = itinerary(seeds);
+  for (const host of plan?.hosts ?? []) origins.add("https://" + host);
   for (let index = 0; index < Math.min(14, pending.length); index++) {
     const { url, trail } = pending[index];
     if (index) await pause(1000);
     const key = bank + " " + url;
     const previous = state[key];
     try {
-      const { bytes, terms, documents, redirects } = await capture(
+      const { bytes, terms, documents, redirects, ...meta } = await capture(
         url,
         origins,
+        ephemeral,
+        plan &&
+          (plan.pages.includes(url) ||
+            (trail.length && !/\.(?:pdf|png|jpe?g)(?:$|[?/])/i.test(url)))
+          ? (plan.tabs ?? [])
+          : undefined,
       );
       enqueue(documents, [...trail, url]);
-      const { next, ...delta } = compare(previous, bytes, terms, at);
+      const { next, ...delta } = compare(
+        previous,
+        bytes,
+        terms,
+        at,
+        meta.partial,
+      );
       if (next) state[key] = next;
       const report = {
         bank,
@@ -136,16 +180,24 @@ async function scan(bank: string, seed: string) {
         previousAt: previous?.at,
         previousHash: previous?.hash,
         ...delta,
+        ...meta,
         redirects,
         documents,
         terms,
       };
       results.push(report);
-    } catch {
+    } catch (error) {
+      const reason =
+        error instanceof Error && /^(blocked|http-\d{3})$/.test(error.message)
+          ? error.message
+          : error instanceof Error && error.name === "TimeoutError"
+            ? "timeout"
+            : "fetch-or-format";
       const failure = {
         bank,
         url,
         status: "unavailable",
+        reason,
         trail,
         previousAt: previous?.at,
       };
@@ -153,7 +205,11 @@ async function scan(bank: string, seed: string) {
     }
   }
 }
-const pending = Object.entries(bankPublishers);
+const selected = process.argv.slice(2);
+const pending = Object.entries(bankPublishers).filter(
+  ([id]) => !selected.length || selected.includes(id),
+);
+if (!pending.length) throw Error("No matching publisher");
 await Promise.all(
   Array.from({ length: 4 }, async () => {
     while (pending.length) {
@@ -162,6 +218,7 @@ await Promise.all(
     }
   }),
 );
+await closeBrowser();
 await writeFile(file, JSON.stringify(state));
 await writeFile(
   directory + "/report.json",
@@ -184,5 +241,9 @@ const summary = [
 console.log(summary);
 if (process.env.GITHUB_STEP_SUMMARY)
   await appendFile(process.env.GITHUB_STEP_SUMMARY, summary + "\n");
-if (results.every((r) => ["unavailable", "unreadable"].includes(r.status)))
+if (
+  results.every((r) =>
+    ["unavailable", "unreadable", "partial"].includes(r.status),
+  )
+)
   process.exitCode = 1;
