@@ -49,3 +49,33 @@ test("fee comparison keeps ties and known zero, omits missing totals and preserv
   );
   assert.equal(data[0].id, 0);
 });
+
+import { itinerary, destination } from "../src/editorial/watch.ts";
+test("cross-host traversal stays within one bank's exact origins, terminates cycles and caps depth", () => {
+  const root = "https://bank.example/";
+  const cdn = "https://files.example/";
+  const { origins, pending, enqueue } = itinerary([root, cdn]);
+  const found = links(
+    root,
+    '<a href="/downloads">Downloads</a><a href="https://files.example/notice.pdf?id=18">Interest</a><a href="https://bank.example.evil/fees">fee</a>',
+    origins,
+  );
+  assert.deepEqual(found, [cdn + "notice.pdf?id=18", root + "downloads"]);
+  enqueue(found, [root]);
+  enqueue([root, cdn + "fee"], [root, root + "downloads"]);
+  enqueue([cdn + "latest.pdf"], [root, root + "downloads", cdn + "fee"]);
+  enqueue(
+    [cdn + "too-deep"],
+    [root, root + "downloads", cdn + "fee", cdn + "latest.pdf"],
+  );
+  assert.equal(pending.length, 6);
+  assert.equal(pending.at(-1)?.trail.length, 3);
+  for (const bad of [
+    "http://bank.example/",
+    "//user@bank.example/",
+    "//127.0.0.1",
+    "/file?token=secret",
+    "//files.example:8080/",
+  ])
+    assert.equal(destination(bad, root, origins), undefined);
+});

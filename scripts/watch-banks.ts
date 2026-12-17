@@ -10,9 +10,21 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { bankPublishers } from "../src/data/bank-publishers.ts";
-import { tariffCatalog } from "../src/data/tariff-catalog.ts";
+import { savingsReadings } from "../src/data/savings.ts";
+import { bankCardSources } from "../src/data/bank-card-sources.ts";
+import {
+  tariffCatalog,
+  supplementalTariffs,
+} from "../src/data/tariff-catalog.ts";
 import { readTariffPdf } from "../src/editorial/tariff-pdf.ts";
-import { compare, links, rows, type Snapshot } from "../src/editorial/watch.ts";
+import {
+  destination,
+  itinerary,
+  compare,
+  links,
+  rows,
+  type Snapshot,
+} from "../src/editorial/watch.ts";
 
 const at = new Date().toISOString();
 const directory = "bank-watch";
@@ -25,12 +37,32 @@ const state: Record<string, Snapshot> = JSON.parse(
   }),
 );
 const results: { bank: string; url: string; status: string }[] = [];
-async function capture(url: string) {
-  const response = await fetch(url, {
-    redirect: "error",
-    signal: AbortSignal.timeout(15000),
-    headers: { "User-Agent": "NoSeriesBankMonitor/1.0" },
-  });
+async function capture(start: string, origins: ReadonlySet<string>) {
+  const signal = AbortSignal.timeout(15000);
+  let url = start;
+  const redirects: string[] = [];
+  const request = () =>
+    fetch(url, {
+      redirect: "manual",
+      signal,
+      headers: { "User-Agent": "NoSeriesBankMonitor/1.0" },
+    });
+  let response = await request();
+  while ([301, 302, 303, 307, 308].includes(response.status)) {
+    await response.body?.cancel();
+    const location = response.headers.get("location");
+    const next = location && destination(location, url, origins);
+    if (
+      !next ||
+      redirects.length >= 3 ||
+      redirects.includes(next.href) ||
+      next.href === start
+    )
+      throw Error();
+    url = next.href;
+    redirects.push(url);
+    response = await request();
+  }
   if (!response.ok || !response.body) throw Error();
   const parts: Uint8Array[] = [];
   let size = 0;
@@ -52,7 +84,12 @@ async function capture(url: string) {
       const path = join(dir, "source.pdf");
       await writeFile(path, bytes);
       const text = await readTariffPdf(path, (t) => t);
-      return { bytes, terms: rows(text ?? "", false), documents: [] };
+      return {
+        redirects,
+        bytes,
+        terms: rows(text ?? "", false),
+        documents: [],
+      };
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -60,31 +97,46 @@ async function capture(url: string) {
   if (!response.headers.get("content-type")?.includes("text/html"))
     throw Error();
   const html = bytes.toString();
-  return { bytes, terms: rows(html, true), documents: links(url, html) };
+  return {
+    redirects,
+    bytes,
+    terms: rows(html, true),
+    documents: links(url, html, origins),
+  };
 }
 async function scan(bank: string, seed: string) {
-  const queue = [
-    ...new Set(
-      [seed, tariffCatalog[bank]].filter((url): url is string => !!url),
-    ),
-  ];
-  const roots = queue.length;
-  for (const [index, url] of queue.entries()) {
+  const savings = savingsReadings[bank as keyof typeof savingsReadings];
+  const seeds = [
+    seed,
+    tariffCatalog[bank],
+    supplementalTariffs[bank as keyof typeof supplementalTariffs],
+    savings?.source,
+    savings?.minimumSource,
+    bankCardSources[bank as keyof typeof bankCardSources]?.[1],
+    new URL("/", seed).href,
+  ].filter((url): url is string => !!url);
+  const { origins, pending, enqueue } = itinerary(seeds);
+  for (let index = 0; index < Math.min(14, pending.length); index++) {
+    const { url, trail } = pending[index];
     if (index) await pause(1000);
     const key = bank + " " + url;
     const previous = state[key];
     try {
-      const { bytes, terms, documents } = await capture(url);
-      if (index < roots)
-        queue.push(...documents.filter((d) => !queue.includes(d)).slice(0, 3));
+      const { bytes, terms, documents, redirects } = await capture(
+        url,
+        origins,
+      );
+      enqueue(documents, [...trail, url]);
       const { next, ...delta } = compare(previous, bytes, terms, at);
       if (next) state[key] = next;
       const report = {
         bank,
         url,
+        trail,
         previousAt: previous?.at,
         previousHash: previous?.hash,
         ...delta,
+        redirects,
         documents,
         terms,
       };
@@ -94,6 +146,7 @@ async function scan(bank: string, seed: string) {
         bank,
         url,
         status: "unavailable",
+        trail,
         previousAt: previous?.at,
       };
       results.push(failure);

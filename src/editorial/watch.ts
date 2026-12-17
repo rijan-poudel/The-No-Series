@@ -15,38 +15,87 @@ function clean(html: string) {
     " ",
   );
 }
-export function links(seed: string, html: string) {
+export function destination(
+  href: string,
+  seed: string,
+  origins: ReadonlySet<string>,
+) {
+  try {
+    const url = new URL(href.replace(/&amp;/gi, "&"), seed);
+    if (
+      url.protocol !== "https:" ||
+      !origins.has(url.origin) ||
+      url.username ||
+      url.password ||
+      url.href.length > 500
+    )
+      return;
+    for (const [key, value] of url.searchParams) {
+      if (
+        !/^(id|fileId|documentId|t|year|month|page)$/i.test(key) ||
+        !/^\d{1,16}$/.test(value)
+      )
+        return;
+    }
+    url.hash = "";
+    return url;
+  } catch {
+    return;
+  }
+}
+
+export function links(
+  seed: string,
+  html: string,
+  origins: ReadonlySet<string> = new Set([new URL(seed).origin]),
+) {
   const found = new Map<string, number>();
   for (const [, href, label] of clean(html).matchAll(
     /<a\s[^>]*?\bhref\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
   )) {
     try {
-      const url = new URL(href, seed);
-      if (
-        url.origin !== new URL(seed).origin ||
-        url.username ||
-        url.password ||
-        url.search ||
-        url.href.length > 500
-      )
-        continue;
-      url.hash = "";
+      const url = destination(href, seed, origins);
+      if (!url) continue;
       const title =
         decodeURIComponent(url.pathname) + " " + label.replace(/<[^>]*>/g, " ");
       if (
-        !/interest|deposit.rate|tariff|\bstc\b|charge|fee|terms.and.conditions|ब्याज|शुल्क|सर्त|शर्त/i.test(
+        !/interest|deposit.rate|tariff|downloads?|notices?|service.cost|dollar.card|mobile.banking|नोटिस|सूचना|\bstc\b|charge|fee|terms.and.conditions|ब्याज|शुल्क|सर्त|शर्त/i.test(
           title,
         )
       )
         continue;
       if (url.href !== seed)
-        found.set(url.href, Number(/\.pdf$/i.test(url.pathname)));
+        found.set(
+          url.href,
+          Number(/\.pdf/i.test(url.pathname)) * 2 +
+            Number(/interest|tariff|charge|fee|ब्याज|शुल्क/i.test(title)),
+        );
     } catch {
       continue;
     }
   }
   return [...found].sort((a, b) => b[1] - a[1]).map(([url]) => url);
 }
+export type Visit = { url: string; trail: string[] };
+export function itinerary(seeds: string[]) {
+  const origins = new Set(seeds.map((seed) => new URL(seed).origin));
+  const pending: Visit[] = [];
+  const known = new Set<string>();
+  function enqueue(candidates: string[], trail: string[]) {
+    if (trail.length > 3) return;
+    let added = 0;
+    for (const href of candidates) {
+      const url = destination(href, trail.at(-1) ?? href, origins)?.href;
+      if (!url || known.has(url)) continue;
+      known.add(url);
+      pending.push({ url, trail });
+      if (trail.length && ++added === 3) break;
+    }
+  }
+  enqueue(seeds, []);
+  return { origins, pending, enqueue };
+}
+
 export function rows(text: string, html: boolean) {
   const body = html
     ? clean(text)
