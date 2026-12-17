@@ -50,7 +50,7 @@ export function CopySnippet({
           <span>{t(locale, copied ? "copied" : "copy")}</span>
         </button>
       </div>
-      <pre className="code-pill" style={{ margin: 0 }}>
+      <pre tabIndex={0} className="code-pill" style={{ margin: 0 }}>
         <code>{value}</code>
       </pre>
     </div>

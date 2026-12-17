@@ -3,7 +3,7 @@
 This file records durable product decisions for future work.
 
 - No is an all-in-one bank-information site. Give the fee and its trigger in the page. Put evidence and secondary terms behind disclosures. Readers make their own decisions.
-- Start with a quiet search. Suggest at most five banks while typing and show the three product links directly below search. Readers can start from a task without already choosing a bank.
+- Start with two-bank comparison. Suggest at most five banks while typing in the single-bank search and show four product links. Readers can start from a task without already choosing a bank.
 - The wordmark is No, without a period. Use the approved brand blue `#3F31D9` for the mark, primary action and selected options.
 - The relevant comparison unit is a fee event with its scope and conditions. Keep issuance distinct from renewal. Separate counter reloads from app reloads. Preserve amounts, periods, currency, limits and unknowns.
 - Read customer discussions to discover questions. Use official bank publications for amounts. A captured document does not establish that it is the latest schedule. The [tariff intake notes](tariff-materials.md) and archival index record coverage and gaps.
@@ -53,4 +53,4 @@ User research across `r/Nepal`, `r/technepal`, `r/NepalSocial` (1,658 collected 
 
 ## December index and annual fees
 
-The bilingual index puts bank lookup next to four product links. The bars count banks with readings or captured notices, never quality or approved offers. Two shortcuts lead to annual usage and two-bank comparison. The annual view orders complete estimates for the selected events and links to conditions in the full table. Unknown totals stay in the table. The daily document watch produces private working files locally and GitHub review artifacts, separate from the public read path.
+The bilingual index puts bank lookup next to four product links. The counts refer to banks with readings or captured notices. A direct link opens annual usage. Keep the entire site blue and neutral. The annual view orders complete estimates for the selected events and links to conditions in the full table. Unknown totals stay in the table. The daily document watch produces private working files locally and GitHub review artifacts, separate from the public read path.

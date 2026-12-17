@@ -179,8 +179,8 @@ test("capture the homepage, fictional deposit result and Nepali mobile form", as
     expect(font).toEqual({
       family:
         (await page.locator("html").getAttribute("lang")) === "ne"
-          ? "Tiro Devanagari Hindi"
-          : "Instrument Serif",
+          ? "Noto Sans Devanagari Variable"
+          : "Plus Jakarta Sans Variable",
       loaded: true,
     });
     await page.screenshot({ path: info.outputPath(name + ".png") });
@@ -229,6 +229,10 @@ test("capture the homepage, fictional deposit result and Nepali mobile form", as
   await expect(submit).toBeInViewport({ ratio: 1 });
   await capture("mobile-ne");
   await page.locator("header a[hreflang]").focus();
+  for (const link of await page.locator(".product-line a").all()) {
+    await page.keyboard.press("Tab");
+    await expect(link).toBeFocused();
+  }
   await page.keyboard.press("Tab");
   await expect(term).toBeFocused();
   await expect(term.locator("+ span")).toHaveCSS("outline-style", "solid");

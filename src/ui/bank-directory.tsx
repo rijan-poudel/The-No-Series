@@ -60,7 +60,12 @@ export function BankDirectory({
   return (
     <div className="page-stack">
       <div className="directory-toolbar">
-        <BankSearch locale={locale} banks={banks} query={initialQuery} />
+        <BankSearch
+          locale={locale}
+          banks={banks}
+          query={initialQuery}
+          onQuery={setTextFilter}
+        />
         <div
           className="filter-chips"
           role="group"
@@ -79,25 +84,9 @@ export function BankDirectory({
             </button>
           ))}
         </div>
-        <div className="panel-header-row" style={{ marginBottom: 0 }}>
-          <label
-            className="field"
-            style={{ flex: "1 1 240px", maxWidth: "360px" }}
-          >
-            <span className="visually-hidden">
-              {t(locale, "searchDirectory")}
-            </span>
-            <input
-              type="text"
-              value={textFilter}
-              onChange={(e) => setTextFilter(e.target.value)}
-              placeholder={t(locale, "searchDirectory")}
-            />
-          </label>
-          <p className="editorial-meta">
-            {numberText(locale, filtered.length)} {t(locale, "showingBanks")}
-          </p>
-        </div>
+        <p className="editorial-meta">
+          {numberText(locale, filtered.length)} {t(locale, "showingBanks")}
+        </p>
       </div>
 
       {filtered.length === 0 ? (
@@ -110,9 +99,9 @@ export function BankDirectory({
             <article className="bank-card" key={bank.id}>
               <div className="bank-card-head">
                 <div>
-                  <h3>
+                  <h2>
                     <Link href={base + "/" + bank.id}>{bank.name}</Link>
-                  </h3>
+                  </h2>
                   <p className="bank-card-sub">
                     {bank.office[locale]} ·{" "}
                     {numberText(locale, bank.coverage.branches)}{" "}

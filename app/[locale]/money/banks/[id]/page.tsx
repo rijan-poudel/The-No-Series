@@ -111,87 +111,6 @@ export default async function BankPage({
         </>
       }
     >
-      <section className="panel-card" aria-labelledby="glance-heading">
-        <div className="panel-header-row">
-          <h2 id="glance-heading">{t(locale, "atAGlance")}</h2>
-          <span className="editorial-meta">{bank.aliases}</span>
-        </div>
-        <dl className="profile-facts" style={{ border: 0, padding: 0 }}>
-          <div>
-            <dt>{t(locale, "headOffice")}</dt>
-            <dd>{bank.office[locale]}</dd>
-          </div>
-          <div>
-            <dt>{t(locale, "workingArea")}</dt>
-            <dd>{bank.area[locale]}</dd>
-          </div>
-          <div>
-            <dt>
-              {t(
-                locale,
-                breakdown.bank.jointOperation
-                  ? "jointOperationDate"
-                  : "operationDate",
-              )}
-            </dt>
-            <dd>
-              <time dateTime={breakdown.bank.operationDate}>
-                {new Intl.DateTimeFormat(
-                  locale === "ne" ? "ne-NP-u-ca-gregory" : "en-GB",
-                  { dateStyle: "long", timeZone: "UTC" },
-                ).format(new Date(breakdown.bank.operationDate))}
-              </time>
-            </dd>
-          </div>
-          <div>
-            <dt>{t(locale, "paidUp")}</dt>
-            <dd>{numberText(locale, breakdown.bank.paidUpCrore, 2)}</dd>
-          </div>
-        </dl>
-        <div
-          className="profile-actions"
-          style={{ marginBottom: 0, marginTop: 16 }}
-        >
-          <Link href={home + "/branches?bank=" + bank.id}>
-            {t(locale, "branchFinder")} (
-            {numberText(locale, bank.coverage.branches)})
-          </Link>
-          {publisherLink && (
-            <a href={publisherLink.url} rel="noreferrer">
-              {local(locale, publisherLink.label)}{" "}
-              <ArrowUpRight size={15} aria-hidden />
-            </a>
-          )}
-          {scheduleLink && (
-            <a href={scheduleLink.url} rel="noreferrer">
-              {t(locale, "officialSchedule")}{" "}
-              <ArrowUpRight size={15} aria-hidden />
-            </a>
-          )}
-          {hasNoticeCheck && (
-            <Link href={home + "/notices?bank=" + id}>
-              {t(locale, "bankRates")}
-            </Link>
-          )}
-          {grievanceSource && (
-            <a href={grievanceSource.portalUrl} rel="noreferrer">
-              {t(locale, "grievanceOfficerLink")}{" "}
-              <ArrowUpRight size={15} aria-hidden />
-            </a>
-          )}
-          {grievanceSource?.secondaryUrl && (
-            <a href={grievanceSource.secondaryUrl} rel="noreferrer">
-              {t(locale, "disputePortalLink")}{" "}
-              <ArrowUpRight size={15} aria-hidden />
-            </a>
-          )}
-        </div>
-        <p className="registry-credit" style={{ marginTop: 12 }}>
-          <a href={registrySource}>{t(locale, "registry")}</a> ·{" "}
-          {t(locale, "registryEdition")}
-        </p>
-      </section>
-
       <nav className="jump-nav" aria-label={t(locale, "onThisPage")}>
         <a href="#savings-breakdown">{t(locale, "savingsAccounts")}</a>
         <a href="#fd-breakdown">{t(locale, "oneYearDeposit")}</a>
@@ -603,6 +522,86 @@ export default async function BankPage({
             </a>
           ))}
         </div>
+      </section>
+      <section className="panel-card" aria-labelledby="glance-heading">
+        <div className="panel-header-row">
+          <h2 id="glance-heading">{t(locale, "atAGlance")}</h2>
+          <span className="editorial-meta">{bank.aliases}</span>
+        </div>
+        <dl className="profile-facts" style={{ border: 0, padding: 0 }}>
+          <div>
+            <dt>{t(locale, "headOffice")}</dt>
+            <dd>{bank.office[locale]}</dd>
+          </div>
+          <div>
+            <dt>{t(locale, "workingArea")}</dt>
+            <dd>{bank.area[locale]}</dd>
+          </div>
+          <div>
+            <dt>
+              {t(
+                locale,
+                breakdown.bank.jointOperation
+                  ? "jointOperationDate"
+                  : "operationDate",
+              )}
+            </dt>
+            <dd>
+              <time dateTime={breakdown.bank.operationDate}>
+                {new Intl.DateTimeFormat(
+                  locale === "ne" ? "ne-NP-u-ca-gregory" : "en-GB",
+                  { dateStyle: "long", timeZone: "UTC" },
+                ).format(new Date(breakdown.bank.operationDate))}
+              </time>
+            </dd>
+          </div>
+          <div>
+            <dt>{t(locale, "paidUp")}</dt>
+            <dd>{numberText(locale, breakdown.bank.paidUpCrore, 2)}</dd>
+          </div>
+        </dl>
+        <div
+          className="profile-actions"
+          style={{ marginBottom: 0, marginTop: 16 }}
+        >
+          <Link href={home + "/branches?bank=" + bank.id}>
+            {t(locale, "branchFinder")} (
+            {numberText(locale, bank.coverage.branches)})
+          </Link>
+          {publisherLink && (
+            <a href={publisherLink.url} rel="noreferrer">
+              {local(locale, publisherLink.label)}{" "}
+              <ArrowUpRight size={15} aria-hidden />
+            </a>
+          )}
+          {scheduleLink && (
+            <a href={scheduleLink.url} rel="noreferrer">
+              {t(locale, "officialSchedule")}{" "}
+              <ArrowUpRight size={15} aria-hidden />
+            </a>
+          )}
+          {hasNoticeCheck && (
+            <Link href={home + "/notices?bank=" + id}>
+              {t(locale, "bankRates")}
+            </Link>
+          )}
+          {grievanceSource && (
+            <a href={grievanceSource.portalUrl} rel="noreferrer">
+              {t(locale, "grievanceOfficerLink")}{" "}
+              <ArrowUpRight size={15} aria-hidden />
+            </a>
+          )}
+          {grievanceSource?.secondaryUrl && (
+            <a href={grievanceSource.secondaryUrl} rel="noreferrer">
+              {t(locale, "disputePortalLink")}{" "}
+              <ArrowUpRight size={15} aria-hidden />
+            </a>
+          )}
+        </div>
+        <p className="registry-credit" style={{ marginTop: 12 }}>
+          <a href={registrySource}>{t(locale, "registry")}</a> ·{" "}
+          {t(locale, "registryEdition")}
+        </p>
       </section>
     </Editorial>
   );

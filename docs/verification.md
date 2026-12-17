@@ -148,3 +148,15 @@ Node 24.22.3 passed verify:release, including verify:agent (76 tests), the produ
 | Chart meaning and non-colour indicators | PASS | Each product prints the count and denominator alongside a decorative bar |
 | Search validation and keyboard results | PASS | bank-search.tsx and public.spec.ts search journey |
 | Overlays, custom selects, icon-only actions and content images | N-A | No such elements on the homepage |
+
+## 17 December 2026 — blue site redesign
+
+The single blue palette and two-bank homepage replace the earlier chart layout. Node 24.22.3 passed verify:release with 76 unit tests and five production checks. Six demo and ten public Playwright journeys passed. A separate Chromium sweep checked 15 routes at 360 px in both languages with reduced motion, plus 1366 px English axe checks. The sweep included the index, directory, Nepal Bank, comparison, four product pages, usage, branches, coverage, best by use, methodology, resolution and agent tools.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Landmarks, controls, names, labels and contrast | PASS | Desktop axe sweep, WCAG 2 A/AA and 2.1 AA tags. The code sample in mcp-playground.tsx is keyboard scrollable. |
+| Focus, validation and keyboard input | PASS | journey.spec.ts tests product links, language switch traversal and radio groups. public.spec.ts tests bank lookup, duplicate prevention and pair submission. |
+| Motion and mobile layout | PASS | Reduced-motion navigation test and 30 mobile page loads without document overflow. |
+| Non-colour cues and safe rendering | PASS | status-badge.tsx prints labels. home.tsx renders server data with React escaping. |
+| Homepage overlay, custom select, icon-only action and content image | N-A | QuickPair uses native labelled selects and a text button. The homepage has no overlays or content images. |

@@ -416,3 +416,17 @@ test("bank and place can be searched together from the homepage", async ({
     375,
   );
 });
+
+test("homepage pair selectors prevent duplicates and open the selected comparison", async ({
+  page,
+}) => {
+  await page.goto("/en/money");
+  await page.locator(".quick-pair select[name=a]").selectOption("nmb");
+  await expect(
+    page.locator(".quick-pair select[name=b] option[value=nmb]"),
+  ).toHaveJSProperty("disabled", true);
+  await page.locator(".quick-pair select[name=b]").selectOption("nepal");
+  await page.locator(".quick-pair button").press("Enter");
+  await expect(page).toHaveURL(/banks\/compare\?a=nmb&b=nepal#results/);
+  await expect(page.locator("#results")).toBeVisible();
+});

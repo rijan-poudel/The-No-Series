@@ -1,10 +1,6 @@
 import Link from "next/link";
-import {
-  ArrowUpRight,
-  ArrowRight,
-  GitCompareArrows,
-  Receipt,
-} from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { QuickPair } from "./quick-pair";
 import { BankSearch } from "./bank-search";
 import { moneyPath, numberText, t, type Locale } from "./copy";
 import type { McpBankSummary, McpStatusOutput } from "./mcp-types";
@@ -60,71 +56,54 @@ export function MoneyHome({
   ] as const;
   return (
     <div className="home-workspace container">
-      <section className="home-hero">
-        <div className="home-hero-copy">
-          <p className="eyebrow">
-            {ne ? "नेपालका बैंकहरू" : "Nepal bank directory"} /{" "}
-            {numberText(locale, total)}
-          </p>
-          <h1>{t(locale, "decodeTariff")}</h1>
+      <header className="index-title">
+        <h1>{t(locale, "decodeTariff")}</h1>
+        <Link href={home + "/usage-cost"}>
+          {t(locale, "usageCost")} <ArrowUpRight size={18} aria-hidden />
+        </Link>
+      </header>
+      <QuickPair
+        locale={locale}
+        banks={banks.map(({ id, name }) => ({ id, name }))}
+      />
+      <div className="index-body">
+        <section className="index-lookup">
+          <h2>{ne ? "बैंक खोज्नुहोस्" : "Find a bank"}</h2>
           <BankSearch locale={locale} banks={banks} />
           <div className="index-actions">
             <nav aria-label={t(locale, "everydayTools")}>
-              <Link href={home + "/branches"}>{t(locale, "branchFinder")}</Link>
-              <Link href={home + "/resolve"}>{t(locale, "resolveLink")}</Link>
+              <Link href={home + "/branches"}>
+                {t(locale, "branchFinder")}
+                <ArrowUpRight size={16} aria-hidden />
+              </Link>
+              <Link href={home + "/resolve"}>
+                {t(locale, "resolveLink")}
+                <ArrowUpRight size={16} aria-hidden />
+              </Link>
             </nav>
-            <Link href={home + "/banks"}>{t(locale, "allBanks")}</Link>
+            <Link href={home + "/banks"}>
+              {t(locale, "allBanks")} ({numberText(locale, total)})
+              <ArrowUpRight size={16} aria-hidden />
+            </Link>
           </div>
-        </div>
+        </section>
         <nav className="rate-index" aria-label={t(locale, "exploreFeatures")}>
           <header>
-            <h2>{ne ? "सेवा छान्नुहोस्" : "Compare by product"}</h2>
-            <span>{ne ? "विवरण भएका बैंक" : "Banks covered"}</span>
+            <h2>{ne ? "सेवा अनुसार तुलना" : "Compare by product"}</h2>
+            <span>{ne ? "बैंक" : "Banks"}</span>
           </header>
           {products.map(([key, slug, count, hint]) => (
             <Link key={slug} href={home + "/" + slug}>
               <strong>{t(locale, key)}</strong>
+              <small>{hint}</small>
               <span>
                 {numberText(locale, count)} / {numberText(locale, total)}
               </span>
-              <ArrowUpRight aria-hidden size={19} />
-              <small>{hint}</small>
-              <i aria-hidden>
-                <i style={{ width: (100 * count) / total + "%" }} />
-              </i>
+              <ArrowUpRight size={18} aria-hidden />
             </Link>
           ))}
         </nav>
-      </section>
-      <section
-        className="compare-paths"
-        aria-label={t(locale, "intentCompare")}
-      >
-        <Link href={home + "/usage-cost"}>
-          <Receipt aria-hidden />
-          <div>
-            <strong>{t(locale, "usageCost")}</strong>
-            <span>
-              {ne
-                ? "एटीएम, कार्ड र मोबाइल बैंकिङको वर्षभरिको खर्च"
-                : "Add up a year of ATM, card and mobile fees."}
-            </span>
-          </div>
-          <ArrowRight aria-hidden />
-        </Link>
-        <Link href={home + "/banks/compare"}>
-          <GitCompareArrows aria-hidden />
-          <div>
-            <strong>{t(locale, "intentCompare")}</strong>
-            <span>
-              {ne
-                ? "दुई बैंकका शुल्क र सर्त सँगै हेर्नुहोस्।"
-                : "See two banks’ fees and conditions side by side."}
-            </span>
-          </div>
-          <ArrowRight aria-hidden />
-        </Link>
-      </section>
+      </div>
     </div>
   );
 }

@@ -712,7 +712,9 @@ export function CategoryGuide({
                 <tr>
                   <th scope="col">{t(locale, "mobileFeeBank")}</th>
                   <th scope="col">{t(locale, "annualRate")}</th>
-                  <th scope="col">{t(locale, "channel")}</th>
+                  <th scope="col">
+                    {locale === "ne" ? "निक्षेप माध्यम" : "Deposit channel"}
+                  </th>
                   <th scope="col">{t(locale, "checkedLabel")}</th>
                 </tr>
               </thead>

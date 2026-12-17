@@ -10,7 +10,7 @@ Read the [next-version coverage plan](docs/next-version.md) for implemented feat
 
 ## See the application
 
-The homepage was captured locally in Chromium on 17 December 2026. The other screenshots were captured by [CI run 50](https://github.com/rijan-poudel/The-No-Series/actions/runs/47833632317) on 7 December 2026.
+These screenshots were captured locally in Chromium on 17 December 2026.
 
 ![Desktop bank comparison homepage](docs/screenshots/home.png)
 

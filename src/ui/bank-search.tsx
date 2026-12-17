@@ -48,10 +48,12 @@ export function BankSearch({
   locale,
   banks,
   query = "",
+  onQuery,
 }: {
   locale: Locale;
   banks: readonly SearchBankItem[];
   query?: string;
+  onQuery?: (text: string) => void;
 }) {
   const inputId = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -90,6 +92,7 @@ export function BankSearch({
         value={value}
         onChange={(event) => {
           setValue(event.target.value);
+          onQuery?.(event.target.value);
           setOpen(true);
         }}
         onFocus={() => setOpen(true)}

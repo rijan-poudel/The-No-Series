@@ -35,9 +35,9 @@ export function SiteShell({
   const navItems = [
     { href: home + "/banks", label: t(locale, "banksNav"), match: "/banks" },
     {
-      href: home + "/savings",
-      label: t(locale, "savingsNav"),
-      match: "/savings",
+      href: home + "/usage-cost",
+      label: locale === "ne" ? "शुल्क" : "Fees",
+      match: "/usage-cost",
     },
     {
       href: home + "/banks/compare",
@@ -79,8 +79,7 @@ export function SiteShell({
               </span>
             </Link>
             <div className="brand-meta">
-              <strong>No. 01 — Money</strong>
-              <span>{t(locale, "independentGuide")}</span>
+              <strong>{locale === "ne" ? "पैसा" : "Money"}</strong>
             </div>
           </div>
           <nav className="mast-links" aria-label={t(locale, "home")}>
@@ -105,7 +104,32 @@ export function SiteShell({
           </nav>
         </div>
       </header>
-      <main id="content">{children}</main>
+      <main id="content">
+        {current !== home && (
+          <nav
+            className="product-line container"
+            aria-label={t(locale, "exploreFeatures")}
+          >
+            {(
+              [
+                ["savings", "savingsAccounts"],
+                ["fixed-deposits", "fixed"],
+                ["dollar-cards", "dollarCardFees"],
+                ["mobile-banking", "mobileBankingFees"],
+              ] as const
+            ).map(([slug, key]) => (
+              <Link
+                key={slug}
+                href={home + "/" + slug}
+                aria-current={isActive("/" + slug) ? "page" : undefined}
+              >
+                {t(locale, key)}
+              </Link>
+            ))}
+          </nav>
+        )}
+        {children}
+      </main>
       <footer className="site-footer">
         <div className="container footer-grid">
           <div className="footer-brand-col">
@@ -116,7 +140,6 @@ export function SiteShell({
               <strong>No. 01 — Money</strong>
             </div>
             <p>{t(locale, "independence")}</p>
-            <p className="footer-note">{t(locale, "mcpServedNote")}</p>
           </div>
           <div className="footer-col">
             <h2>{t(locale, "productIndexEyebrow")}</h2>
