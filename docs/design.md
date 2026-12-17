@@ -1,10 +1,10 @@
 # Money design direction
 
-The site is a bilingual editorial guide to Nepal banking products. Start with bank comparison, bank search and four product guides. Show one practical catch on the category page. Ask only which comparison matters. After the reader chooses, show the strongest verified option for that criterion, its conditions and its catch. Put alternatives, official evidence and methodology behind separate disclosures or links.
+The site is a bilingual editorial guide to Nepal banking products. Start with search and four product shortcuts. Show one practical catch on the category page. Ask only which comparison matters. After the reader chooses, show the strongest verified option for that criterion, its conditions and its catch. Put alternatives, official evidence and methodology behind separate disclosures or links.
 
 ## Visual language
 
-Use No blue `#3F31D9` and its light tints as the only chromatic accents. Keep surfaces neutral, headings in Plus Jakarta Sans or Noto Sans Devanagari, and tabular numbers aligned. Separate rows with thin rules. Preserve text labels for all data states. Provide a white focus ring on blue and a blue ring on white.
+Use No blue `#3F31D9` and its light tints as the only chromatic accents. Keep surfaces neutral, headings in Plus Jakarta Sans or Noto Sans Devanagari, and tabular numbers aligned. Use spacing and alternating neutral surfaces. Skip decorative arrows and divider lines. Use short labels with product symbols and give every icon control an accessible name. Provide a white focus ring on blue and a blue ring on white.
 
 ## Editorial rules
 
@@ -15,7 +15,7 @@ Use No blue `#3F31D9` and its light tints as the only chromatic accents. Keep su
 
 ## Task-first navigation
 
-The homepage opens with two bank selectors. Selecting a bank disables its counterpart in the other selector. Single-bank lookup, branch search and four product guides remain directly accessible. On inner pages a shared product navigation row follows the language switch. The directory uses one search field for both suggestions and list filtering. A bank profile leads with product fees and puts its registry details after the evidence.
+The homepage opens with a bank and fee finder. A receipt shows one published fee, the event, the minimum when available and the catch. Select a matching event directly, inspect the edition or open the source. Two bank selectors sit below the finder. Selecting a bank disables its counterpart in the other selector. Single-bank lookup, branch search and four product guides remain directly accessible. On inner pages a shared product navigation row follows the language switch. The directory uses one search field for both suggestions and list filtering. A bank profile leads with product fees and puts its registry details after the evidence.
 
 ## Tariff reading
 

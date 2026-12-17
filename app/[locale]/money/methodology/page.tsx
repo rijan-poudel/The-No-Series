@@ -68,7 +68,7 @@ export default async function Methodology({
         ))}
       </div>
       <Link className="trust-link" href={moneyPath(locale) + "/coverage"}>
-        {t(locale, "coverage")} →
+        {t(locale, "coverage")}
       </Link>
     </Editorial>
   );

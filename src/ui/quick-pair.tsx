@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { ArrowRight } from "lucide-react";
+
 import { moneyPath, t, type Locale } from "./copy";
 
 export function QuickPair({
@@ -44,10 +44,7 @@ export function QuickPair({
           </select>
         </label>
       ))}
-      <button>
-        {t(locale, "intentCompare")}
-        <ArrowRight size={18} aria-hidden />
-      </button>
+      <button>{t(locale, "intentCompare")}</button>
     </form>
   );
 }

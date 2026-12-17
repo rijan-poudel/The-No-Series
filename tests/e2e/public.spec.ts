@@ -430,3 +430,34 @@ test("homepage pair selectors prevent duplicates and open the selected compariso
   await expect(page).toHaveURL(/banks\/compare\?a=nmb&b=nepal#results/);
   await expect(page.locator("#results")).toBeVisible();
 });
+
+test("search resolves a fee to its bank, condition and official evidence", async ({
+  page,
+}) => {
+  await page.goto("/en/money");
+  const search = page.getByRole("searchbox");
+  await search.fill("Everest payment");
+  await search.press("Enter");
+  const receipt = page.getByRole("article", { name: "Fee details" });
+  await expect(receipt).toBeFocused();
+  await expect(receipt).toContainText("Minimum USD 1");
+  await expect(
+    receipt.getByRole("link", { name: /Bank source/ }),
+  ).toHaveAttribute("href", /^https:\/\/everestbankltd\.com\//);
+  const edition = receipt.locator(".edition small");
+  await expect(edition).toBeHidden();
+  await expect(receipt.locator("summary")).toHaveCSS(
+    "color",
+    "rgb(255, 255, 255)",
+  );
+  await receipt.locator("summary").press("Enter");
+  await expect(edition).toBeVisible();
+  await search.fill("PIN reset");
+  const before = await receipt.innerText();
+  await receipt.getByRole("combobox").selectOption("1");
+  expect(await receipt.innerText()).not.toBe(before);
+  await receipt.getByRole("combobox").selectOption("0");
+  expect(await receipt.innerText()).toBe(before);
+  await search.fill("nonexistent-fee");
+  await expect(receipt).toContainText("No matching fee");
+});

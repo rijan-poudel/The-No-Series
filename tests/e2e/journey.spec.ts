@@ -32,7 +32,7 @@ test("discovery leads to the catch, a scoped deposit pick, then evidence", async
   await page.goto("/en/money");
   await expect(
     page.getByRole("heading", {
-      name: "Compare bank rates and fees in Nepal.",
+      name: "Rates & fees",
     }),
   ).toBeVisible();
   await expect(
@@ -268,7 +268,7 @@ test("homepage navigation fits both scripts and exposes keyboard focus at each w
     await page.evaluate(() => document.fonts.ready);
     for (const width of [375, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
-      const directory = page.locator(".index-actions > a");
+      const directory = page.locator(".finder-start button");
       await directory.focus();
       await page.keyboard.press("Tab");
       const product = page.locator(".rate-index a").first();

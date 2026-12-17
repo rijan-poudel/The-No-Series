@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowUpRight } from "lucide-react";
+
 import { callMcpTool } from "../../../../../src/mcp/client";
 import type { CostBreakdown } from "../../../../../src/data/market";
 import { grievanceSourceForBank } from "../../../../../src/data/bank-catches";
@@ -173,7 +173,6 @@ export default async function BankPage({
                     rel="noreferrer"
                   >
                     {t(locale, "rateNotice")}{" "}
-                    <ArrowUpRight size={15} aria-hidden />
                   </a>
                 )}
                 {savings.minimumSource && (
@@ -183,7 +182,6 @@ export default async function BankPage({
                     rel="noreferrer"
                   >
                     {t(locale, "accountTerms")}{" "}
-                    <ArrowUpRight size={15} aria-hidden />
                   </a>
                 )}
                 {savings.belowMinimumFeeSource && (
@@ -193,7 +191,6 @@ export default async function BankPage({
                     rel="noreferrer"
                   >
                     {t(locale, "belowMinimumFee")}{" "}
-                    <ArrowUpRight size={15} aria-hidden />
                   </a>
                 )}
               </div>
@@ -212,7 +209,6 @@ export default async function BankPage({
                   rel="noreferrer"
                 >
                   {t(locale, "publisherSite")}{" "}
-                  <ArrowUpRight size={15} aria-hidden />
                 </a>
               )}
             </>
@@ -286,7 +282,6 @@ export default async function BankPage({
                   rel="noreferrer"
                 >
                   {t(locale, "officialSource")}{" "}
-                  <ArrowUpRight size={15} aria-hidden />
                 </a>
               )}
             </>
@@ -315,7 +310,6 @@ export default async function BankPage({
                   rel="noreferrer"
                 >
                   {t(locale, "officialSource")}{" "}
-                  <ArrowUpRight size={15} aria-hidden />
                 </a>
               )}
             </>
@@ -351,7 +345,6 @@ export default async function BankPage({
                   rel="noreferrer"
                 >
                   {t(locale, "officialSchedule")}{" "}
-                  <ArrowUpRight size={15} aria-hidden />
                 </a>
               )}
             </>
@@ -389,7 +382,6 @@ export default async function BankPage({
                   rel="noreferrer"
                 >
                   {t(locale, "officialSchedule")}{" "}
-                  <ArrowUpRight size={15} aria-hidden />
                 </a>
               )}
             </>
@@ -406,7 +398,7 @@ export default async function BankPage({
         <div className="panel-header-row">
           <h2 id="usage-heading">{t(locale, "everydayUsageTitle")}</h2>
           <Link className="trust-link" href={home + "/usage-cost?bank=" + id}>
-            {t(locale, "calculateCost")} →
+            {t(locale, "calculateCost")}
           </Link>
         </div>
         <dl className="line-list">
@@ -518,7 +510,6 @@ export default async function BankPage({
                 <strong>{local(locale, src.label)}</strong>
                 <small>{src.kind}</small>
               </span>
-              <ArrowUpRight size={16} aria-hidden />
             </a>
           ))}
         </div>
@@ -571,13 +562,11 @@ export default async function BankPage({
           {publisherLink && (
             <a href={publisherLink.url} rel="noreferrer">
               {local(locale, publisherLink.label)}{" "}
-              <ArrowUpRight size={15} aria-hidden />
             </a>
           )}
           {scheduleLink && (
             <a href={scheduleLink.url} rel="noreferrer">
               {t(locale, "officialSchedule")}{" "}
-              <ArrowUpRight size={15} aria-hidden />
             </a>
           )}
           {hasNoticeCheck && (
@@ -588,13 +577,11 @@ export default async function BankPage({
           {grievanceSource && (
             <a href={grievanceSource.portalUrl} rel="noreferrer">
               {t(locale, "grievanceOfficerLink")}{" "}
-              <ArrowUpRight size={15} aria-hidden />
             </a>
           )}
           {grievanceSource?.secondaryUrl && (
             <a href={grievanceSource.secondaryUrl} rel="noreferrer">
               {t(locale, "disputePortalLink")}{" "}
-              <ArrowUpRight size={15} aria-hidden />
             </a>
           )}
         </div>

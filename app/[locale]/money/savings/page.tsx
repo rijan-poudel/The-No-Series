@@ -354,7 +354,7 @@ export default async function Savings({
       </section>
 
       <a className="trust-link" href={base + "/banks/compare?" + comparison}>
-        {t(locale, "compareSavings")} →
+        {t(locale, "compareSavings")}
       </a>
 
       {selected?.id === "nepal" && (

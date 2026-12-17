@@ -160,3 +160,17 @@ The single blue palette and two-bank homepage replace the earlier chart layout. 
 | Motion and mobile layout | PASS | Reduced-motion navigation test and 30 mobile page loads without document overflow. |
 | Non-colour cues and safe rendering | PASS | status-badge.tsx prints labels. home.tsx renders server data with React escaping. |
 | Homepage overlay, custom select, icon-only action and content image | N-A | QuickPair uses native labelled selects and a text button. The homepage has no overlays or content images. |
+
+## 17 December 2026 — bank traversal and fee finder
+
+[Daily watch run 50113012237](https://github.com/rijan-poudel/The-No-Series/actions/runs/50113012237) visited 365 URLs across 37 banks. There were 298 pages with matched text, 25 unreadable and 42 unavailable. Of the readable pages, 58 were discovered at depth two or three and 19 had a different host in their discovery trail. These sets overlap. No text matched for NIMB, Machhapuchchhre, NMB, Siddhartha, Green Development, Jyoti or Garima. A text match may be navigation. It does not establish a price or freshness.
+
+The fee finder uses the site's existing public fee records. The scan artifact stays separate. Local Node 24 checks included verify:agent, verify:release, the six demo journeys and eleven public journeys. The finder test covers search, a minimum charge, opening the edition with Enter, a direct publisher URL, changing fee and empty results.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Native inputs, labels, landmarks, contrast | PASS | Homepage axe scan in journey.spec.ts and 15-route desktop Chromium sweep |
+| Mobile width and reduced motion | PASS | Chromium at 360 px across 15 routes in English and Nepali, homepage navigation at four widths |
+| Keyboard, search and empty state | PASS | public.spec.ts fee finder and bank lookup tests |
+| Icons, data states and rendering | PASS | ProductLinks and BankDirectory use localized accessible names. Clock and minus symbols distinguish pending and missing data. FeeFinder renders escaped public fields. |
+| Custom dropdown, modal and content images | N-A | Native select and disclosure controls, no modal or content images |

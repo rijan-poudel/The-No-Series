@@ -1,5 +1,6 @@
 "use client";
 
+import { ProductLinks } from "./product-links";
 import Link from "next/link";
 import { Suspense } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -105,112 +106,24 @@ export function SiteShell({
         </div>
       </header>
       <main id="content">
-        {current !== home && (
-          <nav
-            className="product-line container"
-            aria-label={t(locale, "exploreFeatures")}
-          >
-            {(
-              [
-                ["savings", "savingsAccounts"],
-                ["fixed-deposits", "fixed"],
-                ["dollar-cards", "dollarCardFees"],
-                ["mobile-banking", "mobileBankingFees"],
-              ] as const
-            ).map(([slug, key]) => (
-              <Link
-                key={slug}
-                href={home + "/" + slug}
-                aria-current={isActive("/" + slug) ? "page" : undefined}
-              >
-                {t(locale, key)}
-              </Link>
-            ))}
-          </nav>
-        )}
+        {current !== home && <ProductLinks locale={locale} current={current} />}
         {children}
       </main>
       <footer className="site-footer">
         <div className="container footer-grid">
-          <div className="footer-brand-col">
-            <div className="footer-mark-row">
-              <span className="no-wordmark no-wordmark-sm" aria-hidden="true">
-                No
-              </span>
-              <strong>No. 01 — Money</strong>
-            </div>
-            <p>{t(locale, "independence")}</p>
-          </div>
-          <div className="footer-col">
-            <h2>{t(locale, "productIndexEyebrow")}</h2>
-            <ul>
-              <li>
-                <Link href={home + "/savings"}>
-                  {t(locale, "savingsAccounts")}
-                </Link>
-              </li>
-              <li>
-                <Link href={home + "/fixed-deposits"}>
-                  {t(locale, "fixed")}
-                </Link>
-              </li>
-              <li>
-                <Link href={home + "/dollar-cards"}>
-                  {t(locale, "dollarCardFees")}
-                </Link>
-              </li>
-              <li>
-                <Link href={home + "/mobile-banking"}>
-                  {t(locale, "mobileBankingFees")}
-                </Link>
-              </li>
-            </ul>
-          </div>
-          <div className="footer-col">
-            <h2>{t(locale, "allProductsStrip")}</h2>
-            <ul>
-              <li>
-                <Link href={home + "/banks"}>{t(locale, "allBanks")}</Link>
-              </li>
-              <li>
-                <Link href={home + "/banks/compare"}>
-                  {t(locale, "intentCompare")}
-                </Link>
-              </li>
-              <li>
-                <Link href={home + "/usage-cost"}>
-                  {t(locale, "usageCost")}
-                </Link>
-              </li>
-              <li>
-                <Link href={home + "/branches"}>
-                  {t(locale, "branchFinder")}
-                </Link>
-              </li>
-              <li>
-                <Link href={home + "/resolve"}>{t(locale, "resolveLink")}</Link>
-              </li>
-            </ul>
-          </div>
-          <div className="footer-col">
-            <h2>{t(locale, "evidence")}</h2>
-            <ul className="footer-links">
-              <li>
-                <Link href={home + "/best-for"}>{t(locale, "bestFor")}</Link>
-              </li>
-              <li>
-                <Link href={home + "/coverage"}>{t(locale, "coverage")}</Link>
-              </li>
-              <li>
-                <Link href={home + "/methodology"}>
-                  {t(locale, "methodology")}
-                </Link>
-              </li>
-              <li>
-                <Link href={home + "/agents"}>{t(locale, "navMcp")}</Link>
-              </li>
-            </ul>
-          </div>
+          <small>{t(locale, "independence")}</small>
+          {(
+            [
+              ["best-for", "bestFor"],
+              ["coverage", "coverage"],
+              ["methodology", "methodology"],
+              ["agents", "navMcp"],
+            ] as const
+          ).map(([slug, key]) => (
+            <Link key={slug} href={home + "/" + slug}>
+              {t(locale, key)}
+            </Link>
+          ))}
         </div>
       </footer>
     </>

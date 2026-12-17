@@ -37,11 +37,9 @@ export default async function BanksPage({
     <Editorial
       locale={locale}
       title={t(locale, "chooseBank")}
-      eyebrow={t(locale, "all37BanksLabel")}
-      lede={t(locale, "directoryIntro")}
       actions={
         <Link className="trust-link" href={moneyPath(locale) + "/branches"}>
-          {t(locale, "branchFinder")} →
+          {t(locale, "branchFinder")}
         </Link>
       }
     >

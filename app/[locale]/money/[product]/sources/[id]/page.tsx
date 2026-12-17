@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { pageMetadata } from "../../../../../../src/ui/page-metadata";
 import { notFound } from "next/navigation";
-import { ArrowUpRight } from "lucide-react";
+
 import { callMcpTool } from "../../../../../../src/mcp/client";
 import {
   priorityQuery,
@@ -116,7 +116,7 @@ export default async function SourcePage({
         <blockquote>{local(locale, citation.excerpt)}</blockquote>
         {source.url?.startsWith("https://") && (
           <a className="trust-link" href={source.url} rel="noreferrer">
-            {t(locale, "officialSource")} <ArrowUpRight size={16} aria-hidden />
+            {t(locale, "officialSource")}
           </a>
         )}
       </section>

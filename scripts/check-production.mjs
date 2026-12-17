@@ -291,10 +291,10 @@ test("built bilingual pages render through Next's server without a listening por
   const ne = await render("/ne/money");
   assert.equal(en.status, 200);
   assert.match(en.html, /<html lang="en"/);
-  assert.match(en.html, /Compare bank rates and fees in Nepal/);
+  assert.match(en.html, /Rates &amp; fees/);
   assert.equal(ne.status, 200);
   assert.match(ne.html, /<html lang="ne"/);
-  assert.match(ne.html, /नेपालका बैंकको ब्याजदर र शुल्क तुलना गर्नुहोस्/);
+  assert.match(ne.html, /ब्याज र शुल्क/);
   const comparison = await render(
     "/ne/money/fixed-deposits?term=12&payout=maturity",
   );

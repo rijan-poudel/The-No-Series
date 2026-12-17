@@ -1,5 +1,6 @@
 "use client";
 
+import { Search } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { moneyPath, t, type Locale } from "./copy";
 
@@ -49,10 +50,14 @@ export function BankSearch({
   banks,
   query = "",
   onQuery,
+  feeCount,
+  showFee,
 }: {
   locale: Locale;
   banks: readonly SearchBankItem[];
   query?: string;
+  feeCount?: number;
+  showFee?: () => void;
   onQuery?: (text: string) => void;
 }) {
   const inputId = useId();
@@ -66,6 +71,13 @@ export function BankSearch({
   return (
     <form
       action={path}
+      onSubmit={(event) => {
+        if (showFee && feeCount) {
+          event.preventDefault();
+          setOpen(false);
+          showFee();
+        }
+      }}
       className="bank-search bank-search-live"
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
@@ -78,8 +90,12 @@ export function BankSearch({
         }
       }}
     >
-      <label className="search-prompt" htmlFor={inputId}>
-        {t(locale, "searchHint")}
+      <label className="search-prompt visually-hidden" htmlFor={inputId}>
+        {showFee
+          ? locale === "ne"
+            ? "बैंक वा शुल्क खोज्नुहोस्"
+            : "Search by bank or fee"
+          : t(locale, "searchHint")}
       </label>
       <input
         id={inputId}
@@ -88,7 +104,13 @@ export function BankSearch({
         name="q"
         maxLength={100}
         required
-        placeholder={t(locale, "searchExample")}
+        placeholder={
+          showFee
+            ? locale === "ne"
+              ? "बैंक, कार्ड, नवीकरण…"
+              : "Bank or fee…"
+            : t(locale, "searchExample")
+        }
         value={value}
         onChange={(event) => {
           setValue(event.target.value);
@@ -104,9 +126,20 @@ export function BankSearch({
           }
         }}
       />
-      <button type="submit">{t(locale, "bankSearchAction")}</button>
+      <button
+        type="submit"
+        aria-label={
+          showFee
+            ? locale === "ne"
+              ? "खोज्नुहोस्"
+              : "Search"
+            : t(locale, "bankSearchAction")
+        }
+      >
+        <Search size={21} aria-hidden />
+      </button>
       <div role="status" className="bank-search-status">
-        {open && value.trim() && !matches.length
+        {open && value.trim() && !feeCount && !matches.length
           ? t(locale, "noBanksFound")
           : ""}
       </div>

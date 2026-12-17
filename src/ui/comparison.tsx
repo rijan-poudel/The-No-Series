@@ -1,13 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  ArrowLeft,
-  ArrowRight,
-  ChevronDown,
-  ChevronRight,
-  Info,
-} from "lucide-react";
+import { ChevronDown, Info } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Comparison } from "../domain/engine";
 import {
@@ -275,11 +269,11 @@ export function ComparisonFlow({
       <div className="trail">
         {displayingResult ? (
           <button className="text-button" onClick={() => step(false)}>
-            <ArrowLeft size={17} aria-hidden /> {t(locale, "edit")}
+            {t(locale, "edit")}
           </button>
         ) : (
           <Link href={productPath(locale, product)}>
-            <ArrowLeft size={17} aria-hidden /> {t(locale, titleFor(product))}
+            {t(locale, titleFor(product))}
           </Link>
         )}
       </div>
@@ -294,7 +288,7 @@ export function ComparisonFlow({
           <span aria-current={!displayingResult ? "step" : undefined}>
             {t(locale, "setup")}
           </span>
-          <ChevronRight size={15} aria-hidden />
+
           <span aria-current={displayingResult ? "step" : undefined}>
             {t(locale, "outcome")}
           </span>
@@ -439,7 +433,6 @@ export function ComparisonFlow({
               </button>
               <button className="button primary" type="submit">
                 {t(locale, loading ? "checking" : "seeResults")}{" "}
-                <ArrowRight size={20} aria-hidden />
               </button>
             </div>
             {error && (

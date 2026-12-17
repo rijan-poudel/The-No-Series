@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowUpRight } from "lucide-react";
+
 import { callMcpTool } from "../../../../src/mcp/client";
 import type { CoverageState } from "../../../../src/data/market";
 import { verificationDate } from "../../../../src/ui/verification-date";
@@ -87,7 +87,6 @@ export default async function Coverage({
             {locale === "ne"
               ? "स्रोत समीक्षा अभ्यास"
               : "Source review walkthrough"}{" "}
-            <ArrowUpRight size={16} aria-hidden />
           </Link>
         ) : undefined
       }
@@ -307,7 +306,7 @@ export default async function Coverage({
             href="https://www.nrb.org.np/departments/bfr/"
             rel="noreferrer"
           >
-            {t(locale, "banks")} <ArrowUpRight size={16} aria-hidden />
+            {t(locale, "banks")}
           </a>
         </div>
       </section>

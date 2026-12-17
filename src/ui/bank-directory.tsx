@@ -1,12 +1,14 @@
 "use client";
 
+import { Clock, CircleMinus } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowRight, GitCompareArrows } from "lucide-react";
+
 import { BankSearch, matchBanks } from "./bank-search";
 import { moneyPath, numberText, t, type Locale } from "./copy";
 import type { McpBankSummary } from "./mcp-types";
-import { StatusBadge } from "./status-badge";
+import { ProductMark } from "./product-mark";
+import { coverageStateLabels } from "../data/coverage-labels";
 
 type FilterKind = "all" | "commercial" | "development" | "with-data";
 
@@ -84,7 +86,7 @@ export function BankDirectory({
             </button>
           ))}
         </div>
-        <p className="editorial-meta">
+        <p className="visually-hidden" role="status">
           {numberText(locale, filtered.length)} {t(locale, "showingBanks")}
         </p>
       </div>
@@ -108,50 +110,52 @@ export function BankDirectory({
                     {t(locale, "branchesLabel")}
                   </p>
                 </div>
-                <span className="status-pill">
-                  {t(
-                    locale,
-                    bank.kind === "commercial"
-                      ? "commercialFilter"
-                      : "developmentFilter",
-                  )}
-                </span>
               </div>
-
               <div className="bank-card-statuses">
-                <div className="bank-stat-box">
-                  <span>{t(locale, "savingsNav")}</span>
-                  <StatusBadge state={bank.coverage.savings} locale={locale} />
-                </div>
-                <div className="bank-stat-box">
-                  <span>{t(locale, "fixed")}</span>
-                  <StatusBadge
-                    state={bank.coverage.fixedDeposits}
-                    locale={locale}
-                  />
-                </div>
-                <div className="bank-stat-box">
-                  <span>{t(locale, "cards")}</span>
-                  <StatusBadge
-                    state={bank.coverage.dollarCards}
-                    locale={locale}
-                  />
-                </div>
-                <div className="bank-stat-box">
-                  <span>{locale === "ne" ? "मोबाइल" : "Mobile banking"}</span>
-                  <StatusBadge
-                    state={bank.coverage.mobileBanking}
-                    locale={locale}
-                  />
-                </div>
+                {(
+                  [
+                    [
+                      "savings",
+                      "passbook",
+                      "savingsAccounts",
+                      "savings-breakdown",
+                    ],
+                    ["fixedDeposits", "certificate", "fixed", "fd-breakdown"],
+                    ["dollarCards", "card", "dollarCardFees", "card-breakdown"],
+                    [
+                      "mobileBanking",
+                      "receipt",
+                      "mobileBankingFees",
+                      "mobile-breakdown",
+                    ],
+                  ] as const
+                ).map(([key, kind, label, anchor]) => {
+                  const state = bank.coverage[key];
+                  const description =
+                    t(locale, label) +
+                    " · " +
+                    coverageStateLabels[state][locale];
+                  return (
+                    <Link
+                      href={base + "/" + bank.id + "#" + anchor}
+                      key={key}
+                      className={"availability " + state}
+                      title={description}
+                      aria-label={description}
+                    >
+                      <ProductMark kind={kind} />
+                      {state === "observed" ? (
+                        <Clock className="state-mark" aria-hidden />
+                      ) : state !== "decoded" && state !== "listed" ? (
+                        <CircleMinus className="state-mark" aria-hidden />
+                      ) : null}
+                    </Link>
+                  );
+                })}
               </div>
-
               <div className="bank-card-foot">
-                <Link href={base + "/" + bank.id}>
-                  {t(locale, "costLedger")} <ArrowRight size={15} aria-hidden />
-                </Link>
                 <Link href={base + "/compare?a=" + bank.id}>
-                  <GitCompareArrows size={15} aria-hidden />{" "}
+                  {" "}
                   {t(locale, "intentCompare")}
                 </Link>
               </div>

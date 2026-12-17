@@ -349,10 +349,7 @@ const words = {
   exploreFeatures: ["Explore by feature", "सुविधाअनुसार हेर्नुहोस्"],
   dollarCardFees: ["Dollar card fees", "डलर कार्डको शुल्क"],
 
-  decodeTariff: [
-    "Compare bank rates and fees in Nepal.",
-    "नेपालका बैंकको ब्याजदर र शुल्क तुलना गर्नुहोस्।",
-  ],
+  decodeTariff: ["Rates & fees", "ब्याज र शुल्क"],
   tariffUnavailable: [
     "A plain-language tariff for this bank is still being prepared.",
     "यस बैंकको शुल्क सूचीको सरल व्याख्या तयार हुन बाँकी छ।",

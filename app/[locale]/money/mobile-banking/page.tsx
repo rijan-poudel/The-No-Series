@@ -90,7 +90,7 @@ export default async function MobileBanking({
       back={moneyPath(locale)}
       actions={
         <Link className="trust-link" href={moneyPath(locale) + "/usage-cost"}>
-          {t(locale, "usageCost")} →
+          {t(locale, "usageCost")}
         </Link>
       }
     >

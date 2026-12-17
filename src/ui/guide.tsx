@@ -7,7 +7,7 @@ import type { TariffReading } from "../data/tariffs";
 import { TariffDetails } from "./tariff-reading";
 import { ChoiceField } from "./choice-field";
 import Link from "next/link";
-import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { digits, payouts, type Product, type Release } from "../domain/model";
 import {
   depositTerms,
@@ -733,7 +733,6 @@ export function CategoryGuide({
                     <td>
                       <a href={row.source} rel="noreferrer">
                         {verificationDate(locale, row.checkedOn)}{" "}
-                        <ArrowUpRight size={14} aria-hidden />
                       </a>
                     </td>
                   </tr>
@@ -749,7 +748,7 @@ export function CategoryGuide({
             className="trust-link"
             href={moneyPath(locale) + "/resolve#fd-premature"}
           >
-            {t(locale, "fdPrematureTitle")} →
+            {t(locale, "fdPrematureTitle")}
           </Link>
         </p>
       )}

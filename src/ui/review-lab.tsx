@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { reviewDemo, type ReviewStep } from "../editorial/demo";
 import { amountText, isLocale, moneyPath } from "./copy";
 import { Editorial } from "./editorial";
@@ -124,7 +124,7 @@ export async function ReviewLab({
               className="button primary"
               href={path + "?step=" + (step + 1)}
             >
-              {actions[step]} <ArrowRight size={19} aria-hidden />
+              {actions[step]}
             </Link>
           )}
           {step > 0 && (

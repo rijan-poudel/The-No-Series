@@ -128,7 +128,6 @@ export default async function BestFor({ params }: { params: Params }) {
                   ? "compareDeposits"
                   : "compareCardFees",
               )}{" "}
-              →
             </a>
           </section>
         );
@@ -136,7 +135,7 @@ export default async function BestFor({ params }: { params: Params }) {
       <section className="goal-section panel-card">
         <h2>{t(locale, "mobileGoal")}</h2>
         <a href={moneyPath(locale) + "/mobile-banking"}>
-          {t(locale, "mobileBankingFees")} →
+          {t(locale, "mobileBankingFees")}
         </a>
       </section>
     </Editorial>

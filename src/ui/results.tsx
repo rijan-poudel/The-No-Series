@@ -1,11 +1,5 @@
 import Link from "next/link";
-import {
-  ArrowUpRight,
-  BadgeInfo,
-  ChevronDown,
-  CircleHelp,
-  Pin,
-} from "lucide-react";
+import { BadgeInfo, ChevronDown, CircleHelp, Pin } from "lucide-react";
 import { useState } from "react";
 import type { Comparison, Row } from "../domain/engine";
 import type { Product } from "../domain/model";
@@ -120,9 +114,7 @@ function ResultRow({
                     aria-label={
                       t(locale, "evidence") + " · " + t(locale, key as Label)
                     }
-                  >
-                    <ArrowUpRight size={15} aria-hidden />
-                  </Link>
+                  ></Link>
                 ))}
               </dt>
               <dd>{figure(locale, value)}</dd>
@@ -177,9 +169,7 @@ function ResultRow({
         <ul className="evidence-list">
           {row.evidence.map(({ id, title }) => (
             <li key={id}>
-              <Link href={path + "/sources/" + id}>
-                {local(locale, title)} <ArrowUpRight size={15} aria-hidden />
-              </Link>
+              <Link href={path + "/sources/" + id}>{local(locale, title)}</Link>
             </li>
           ))}
         </ul>
@@ -198,11 +188,11 @@ function ResultRow({
         <div className="row-links">
           {institution.officialUrl && (
             <a href={institution.officialUrl} rel="noreferrer">
-              {t(locale, "official")} <ArrowUpRight size={16} aria-hidden />
+              {t(locale, "official")}
             </a>
           )}
           <Link href={path + "/report?offer=" + encodeURIComponent(offer.id)}>
-            {t(locale, "report")} <ArrowUpRight size={16} aria-hidden />
+            {t(locale, "report")}
           </Link>
         </div>
       </details>
@@ -256,7 +246,7 @@ export function ComparisonResults({
           </span>
         </div>
         <Link href={moneyPath(locale) + "/coverage"}>
-          {t(locale, "coverage")} <ArrowUpRight size={16} aria-hidden />
+          {t(locale, "coverage")}
         </Link>
       </section>
       {Object.keys(result.exclusions).length > 0 && (
@@ -282,7 +272,7 @@ export function ComparisonResults({
           <h2>{t(locale, result.status)}</h2>
           <p>{t(locale, (result.status + "Body") as Label)}</p>
           <Link className="trust-link" href={moneyPath(locale) + "/coverage"}>
-            {t(locale, "coverage")} <ArrowUpRight size={16} aria-hidden />
+            {t(locale, "coverage")}
           </Link>
         </section>
       )}

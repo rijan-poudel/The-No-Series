@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { notFound } from "next/navigation";
 import { callMcpTool } from "../../../../src/mcp/client";
 import type {
@@ -637,14 +637,12 @@ export default async function Resolve({
               <dd>
                 <a href={entry.portalUrl} rel="noreferrer">
                   {t(locale, "grievanceOfficerLink")}{" "}
-                  <ArrowUpRight size={14} aria-hidden />
                 </a>
                 {entry.secondaryUrl && (
                   <>
                     {" · "}
                     <a href={entry.secondaryUrl} rel="noreferrer">
                       {t(locale, "disputePortalLink")}{" "}
-                      <ArrowUpRight size={14} aria-hidden />
                     </a>
                   </>
                 )}
