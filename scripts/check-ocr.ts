@@ -6,13 +6,15 @@ const fixture = execFileSync("/usr/bin/python3", [
   "-c",
   `
 from PIL import Image,ImageDraw,ImageFont
-import sys
+import sys,io
 page = Image.new("RGB",(1500,450),"white")
 draw = ImageDraw.Draw(page)
 font = ImageFont.truetype("DejaVuSans.ttf",54)
 draw.text((60,90),"Sample Bank - Annual fee NPR 450",fill="black",font=font)
 draw.text((60,210),"Savings interest 3.25%",fill="black",font=font)
-page.save(sys.stdout.buffer,format="PDF",resolution=150)
+pdf=io.BytesIO()
+page.save(pdf,format="PDF",resolution=150)
+sys.stdout.buffer.write(pdf.getvalue())
 `,
 ]);
 const result = await readDocument(fixture, "pdf");

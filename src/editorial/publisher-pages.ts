@@ -42,6 +42,7 @@ export const plans: Partial<Record<BankEntry["id"], PublisherPlan>> = {
   nmb: {
     pages: [
       "https://www.nmb.com.np/np/interest-rate",
+      "https://www.nmb.com.np/np/download/interest-rate-notices",
       "https://nmb.com.np/interest-rate",
       "https://nmb.com.np/np/download/standard-tariff-charges",
     ],
@@ -131,11 +132,38 @@ export async function renderPublisher(
     const content = () =>
       page.evaluate(() => {
         const copy = document.body.cloneNode(true) as HTMLElement;
+        for (const image of copy.querySelectorAll("img")) {
+          const src = image.getAttribute("src");
+          if (!src) continue;
+          const wrapped = new URL(src, document.baseURI);
+          const original = wrapped.searchParams.get("url");
+          if (
+            wrapped.origin === location.origin &&
+            wrapped.pathname === "/_next/image" &&
+            original
+          )
+            image.setAttribute("src", original);
+        }
         copy
           .querySelectorAll("script,style,header,footer,nav,noscript,svg")
           .forEach((el) => el.remove());
         return copy.innerHTML.slice(0, 2000000);
       });
+    if (url === "https://greenbank.com.np/disclosure/interest-rate") {
+      const current = page
+        .locator("h3")
+        .filter({ hasText: /^Effective from/i })
+        .first();
+      if (await current.isVisible()) {
+        await current.click({ timeout: 2500 });
+        await page
+          .waitForSelector(
+            'img[src*="intrest_rate"],img[src*="Interest_Rate"]',
+            { state: "attached", timeout: 2500 },
+          )
+          .catch(() => {});
+      }
+    }
     const html = [await content()];
     for (const label of tabs) {
       const tab = page
