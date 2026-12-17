@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { currentData } from "../../../../src/data/current";
+import { callMcpTool } from "../../../../src/mcp/client";
+import type { Release } from "../../../../src/domain/model";
 import {
   editorialPicks,
   priorityQuery,
@@ -17,6 +18,20 @@ import { PickNote } from "../../../../src/ui/guide";
 import { pageMetadata } from "../../../../src/ui/page-metadata";
 
 export const dynamic = "force-dynamic";
+
+type Pick = ReturnType<typeof editorialPicks>["rows"][number];
+type FindBestOutput = {
+  release: {
+    kind: Release["kind"];
+    revoked: boolean;
+    unavailable: boolean;
+  };
+  editorial: {
+    leaders: Pick[];
+    rows: Pick[];
+  };
+};
+
 const goals: readonly { label: Label; choice: Priority }[] = [
   {
     label: "oneYearMaturity",
@@ -39,38 +54,59 @@ const goals: readonly { label: Label; choice: Priority }[] = [
     choice: { product: "dollar-cards", fee: "branch", form: "virtual" },
   },
 ];
+
 type Params = Promise<{ locale: string }>;
+
 export async function generateMetadata({ params }: { params: Params }) {
   return pageMetadata((await params).locale, "bestFor", "bestForIntro");
 }
+
 export default async function BestFor({ params }: { params: Params }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const { release, clock, unavailable } = await currentData();
-  const results = goals.map((goal) => ({
-    ...goal,
-    leaders: editorialPicks(goal.choice, release, clock).leaders,
-  }));
+
+  const responses = await Promise.all(
+    goals.map(async (goal) => ({
+      ...goal,
+      data: await callMcpTool<FindBestOutput>("money_find_best", {
+        ...goal.choice,
+        includeObserved: false,
+      }),
+    })),
+  );
+
+  const firstRelease = responses[0]?.data.release;
+  const demo = firstRelease?.kind === "demo";
+  const unavailable = firstRelease?.unavailable ?? false;
+  const hasAnyLeader = responses.some(
+    (r) => r.data.editorial.leaders.length > 0,
+  );
+
   return (
-    <Editorial locale={locale} title={t(locale, "bestFor")}>
-      <p>{t(locale, "bestForIntro")}</p>
-      {release.kind === "demo" && <p>{t(locale, "demo")}</p>}
+    <Editorial
+      locale={locale}
+      title={t(locale, "bestFor")}
+      lede={t(locale, "bestForIntro")}
+    >
+      {demo && <p className="demo-banner">{t(locale, "demo")}</p>}
       {unavailable ? (
         <p role="status">{t(locale, "unavailablePicks")}</p>
       ) : (
-        results.every((result) => !result.leaders.length) && (
+        !hasAnyLeader && (
           <p className="coverage-note">{t(locale, "noRankedGoals")}</p>
         )
       )}
       <nav className="profile-actions">
         <a href={moneyPath(locale) + "/savings"}>{t(locale, "balanceGoal")}</a>
         <a href={moneyPath(locale) + "/usage-cost"}>{t(locale, "usageCost")}</a>
+        <a href={moneyPath(locale) + "/resolve"}>{t(locale, "resolveLink")}</a>
       </nav>
-      {results.map(({ label, choice, leaders }) => {
-        const path = productPath(locale, choice.product),
-          query = priorityQuery(choice);
+      {responses.map(({ label, choice, data }) => {
+        const path = productPath(locale, choice.product);
+        const query = priorityQuery(choice);
+        const leaders = data.editorial.leaders;
         return (
-          <section key={label} className="goal-section">
+          <section key={label} className="goal-section panel-card">
             <h2>{t(locale, label)}</h2>
             {leaders.map((row) => (
               <PickNote
@@ -79,13 +115,12 @@ export default async function BestFor({ params }: { params: Params }) {
                 row={row}
                 path={path}
                 query={query}
-                demo={release.kind === "demo"}
+                demo={demo}
               />
             ))}
-            {!leaders.length &&
-              results.some((result) => result.leaders.length > 0) && (
-                <p>{t(locale, "noVerifiedPicks")}</p>
-              )}
+            {!leaders.length && hasAnyLeader && (
+              <p>{t(locale, "noVerifiedPicks")}</p>
+            )}
             <a href={path + query + "#picks"}>
               {t(
                 locale,
@@ -98,7 +133,7 @@ export default async function BestFor({ params }: { params: Params }) {
           </section>
         );
       })}
-      <section className="goal-section">
+      <section className="goal-section panel-card">
         <h2>{t(locale, "mobileGoal")}</h2>
         <a href={moneyPath(locale) + "/mobile-banking"}>
           {t(locale, "mobileBankingFees")} →

@@ -1,0 +1,55 @@
+{
+  "observedOn": "2026-12-07",
+  "scope": "individual-normal-npr-12-months",
+  "captures": [
+    {
+      "source": "global-ime",
+      "status": "observed",
+      "effectiveLabel": "01 Mangsir 2083",
+      "effectiveOn": "2026-11-17",
+      "minimumNpr": null,
+      "minimumMonths": 3,
+      "maximumMonths": 12,
+      "annualRate": "2.76",
+      "locator": "Interest Rates on Fixed Deposits / Individual",
+      "excerpt": "3 Months to 1 year | 2.76%"
+    },
+    {
+      "source": "sanima",
+      "status": "observed",
+      "effectiveLabel": "Mangsir 2083",
+      "effectiveOn": "2026-11-17",
+      "minimumNpr": "10000",
+      "minimumMonths": 3,
+      "maximumMonths": 12,
+      "payout": "quarterly",
+      "annualRate": "2.80",
+      "locator": "Fixed Deposit / For Individual (Rural NPR 10,000, Outside Valley 50,000, Inside Valley 100,000)",
+      "excerpt": "3 Months to 12 Months | 2.8% | Quarterly"
+    },
+    {
+      "source": "nimb",
+      "status": "observed",
+      "effectiveLabel": "1st Mangsir 2083 (17th November, 2026)",
+      "effectiveOn": "2026-11-17",
+      "minimumNpr": null,
+      "minimumMonths": 12,
+      "maximumMonths": 60,
+      "annualRate": "3.00",
+      "locator": "Fixed Deposit Rates",
+      "excerpt": "Individual Fixed Deposit - 1 Year to 5 Years | 3.00%"
+    },
+    {
+      "source": "prime",
+      "status": "observed",
+      "effectiveLabel": "01st Mangsir 2083",
+      "effectiveOn": "2026-11-17",
+      "minimumNpr": null,
+      "minimumMonths": 12,
+      "maximumMonths": 23,
+      "annualRate": "3.00",
+      "locator": "LCY Fixed Deposit / Individual",
+      "excerpt": "1 Year to Below 2 Years | 3.00%"
+    }
+  ]
+}

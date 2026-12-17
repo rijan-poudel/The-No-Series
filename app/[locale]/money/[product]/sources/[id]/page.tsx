@@ -2,16 +2,17 @@ import { cache } from "react";
 import { pageMetadata } from "../../../../../../src/ui/page-metadata";
 import { notFound } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
-import { currentData } from "../../../../../../src/data/current";
+import { callMcpTool } from "../../../../../../src/mcp/client";
 import {
   priorityQuery,
   readPriority,
 } from "../../../../../../src/domain/picks";
 import {
-  offerEvidence,
-  reviewedOffers,
-} from "../../../../../../src/domain/engine";
-import { nepalDate, productSchema } from "../../../../../../src/domain/model";
+  productSchema,
+  type Citation,
+  type Product,
+  type Release,
+} from "../../../../../../src/domain/model";
 import { isLocale, local, productPath, t } from "../../../../../../src/ui/copy";
 import { Editorial } from "../../../../../../src/ui/editorial";
 
@@ -19,29 +20,28 @@ export const dynamic = "force-dynamic";
 
 type SourceParams = { locale: string; product: string; id: string };
 
+type ReviewedSourceOutput = {
+  reviewedSource: {
+    release: { kind: Release["kind"]; revoked: boolean };
+    references: { offer: unknown; reason?: string }[];
+    citation: Citation;
+    source: Release["sources"][number];
+    product: Product;
+  };
+};
+
 const reviewedSource = cache(async (product: string, id: string) => {
   const parsed = productSchema.safeParse(product);
   if (!parsed.success) notFound();
-  const { release, clock } = await currentData();
-  const productOffers = release.offers.filter(
-    (offer) => offer.product === parsed.data,
-  );
-  const date = nepalDate(clock);
-  const references = reviewedOffers(productOffers, release, date).filter(
-    ({ offer }) => offerEvidence(offer).includes(id),
-  );
-  const citation = release.citations.find((entry) => entry.id === id);
-  const source =
-    citation && release.sources.find((entry) => entry.id === citation.sourceId);
-  if (
-    !references.length ||
-    !citation ||
-    !source ||
-    release.revoked ||
-    (release.kind === "public" && (source.kind === "fixture" || source.fixture))
-  )
+  try {
+    const res = await callMcpTool<ReviewedSourceOutput>("money_get_sources", {
+      product: parsed.data,
+      citationId: id,
+    });
+    return res.reviewedSource;
+  } catch {
     notFound();
-  return { release, references, citation, source, product: parsed.data };
+  }
 });
 
 export async function generateMetadata({

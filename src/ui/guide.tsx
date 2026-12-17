@@ -1,12 +1,14 @@
 import { verificationDate } from "./verification-date";
-import { noticeBanks } from "../editorial/live-notices";
-import { banks } from "../data/banks";
-import { cardFeeEvents, decodedCardTariffs } from "../data/tariffs";
+import type {
+  CardScenarioInput,
+  CardScenarioResult,
+} from "../domain/card-scenario";
+import type { TariffReading } from "../data/tariffs";
 import { TariffDetails } from "./tariff-reading";
 import { ChoiceField } from "./choice-field";
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
-import { payouts, type Product, type Release } from "../domain/model";
+import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { digits, payouts, type Product, type Release } from "../domain/model";
 import {
   depositTerms,
   editorialPicks,
@@ -26,6 +28,35 @@ import {
 } from "./copy";
 
 type Pick = ReturnType<typeof editorialPicks>["rows"][number];
+
+export type CardScenarioData = {
+  form: "virtual" | "physical";
+  channel: "app" | "branch";
+  reloads: number;
+  payments: number;
+  avgUsd: number;
+  valid: boolean;
+  results: CardScenarioResult[];
+};
+
+export type CardCompareRow = {
+  id: string;
+  name: string;
+  state: string;
+  readings: readonly TariffReading[];
+};
+
+export type ObservedFdRow = {
+  bankId: string;
+  bankName: string;
+  annualRate: string;
+  checkedOn: string;
+  channel?: "in-person" | "mobile-app";
+  source: string;
+  reviewStatus: "observed-pending-review";
+};
+
+const cardFeeEvents = ["issuance", "reload", "payment", "renewal"] as const;
 
 export function PickNote({
   row,
@@ -137,12 +168,17 @@ export function PickNote({
 function CardSources({
   locale,
   selected,
+  cards,
 }: {
   locale: Locale;
   selected: boolean;
+  cards: CardCompareRow[];
 }) {
   return (
-    <section className="card-sources" id={selected ? "picks" : "fees"}>
+    <section
+      className="card-sources panel-card"
+      id={selected ? "picks" : "fees"}
+    >
       <h2>{t(locale, "decodedCardFees")}</h2>
       <details className="paper-disclosure">
         <summary>
@@ -157,13 +193,15 @@ function CardSources({
             </summary>
             {event === "renewal" && <p>{t(locale, "renewalTiming")}</p>}
             <dl className="line-list tariff-lines">
-              {decodedCardTariffs.map(({ id, reading }) => {
+              {cards.map(({ id, name, readings }) => {
+                const reading = readings?.[0];
+                if (!reading) return null;
                 const fees = reading.charges.filter(
                   (charge) => charge.cardFee?.event === event,
                 );
                 return (
                   <div key={id}>
-                    <dt>{banks.find((bank) => bank.id === id)?.name}</dt>
+                    <dt>{name}</dt>
                     <dd>
                       {fees.length === 0 && t(locale, "mobileFeeUnknown")}
                       {fees.map((fee) => (
@@ -193,17 +231,198 @@ function CardSources({
         ))}
       </details>
       <div className="decoded-card-list">
-        {decodedCardTariffs.map(({ id, reading }) => (
-          <details key={id}>
-            <summary>
-              {banks.find((bank) => bank.id === id)?.name}{" "}
-              <ChevronDown size={16} aria-hidden />
-            </summary>
-            <p className="pick-condition">{reading.product}</p>
-            <TariffDetails tariff={reading} locale={locale} />
-          </details>
-        ))}
+        {cards.map(({ id, name, readings }) => {
+          const reading = readings?.[0];
+          if (!reading) return null;
+          return (
+            <details key={id}>
+              <summary>
+                {name} <ChevronDown size={16} aria-hidden />
+              </summary>
+              <p className="pick-condition">{reading.product}</p>
+              <TariffDetails tariff={reading} locale={locale} />
+            </details>
+          );
+        })}
       </div>
+    </section>
+  );
+}
+
+function CardScenarioSection({
+  locale,
+  path,
+  scenarioQuery,
+  scenarioResults,
+  bankNames,
+}: {
+  locale: Locale;
+  path: string;
+  scenarioQuery: {
+    cform?: string;
+    cchannel?: string;
+    creloads?: string;
+    cpayments?: string;
+    cavg?: string;
+  };
+  scenarioResults: CardScenarioResult[];
+  bankNames: Record<string, string>;
+}) {
+  const form: CardScenarioInput["form"] =
+    scenarioQuery.cform === "physical" ? "physical" : "virtual";
+  const channel: CardScenarioInput["channel"] =
+    scenarioQuery.cchannel === "branch" ? "branch" : "app";
+  const reloadsRaw = scenarioQuery.creloads ?? "4";
+  const paymentsRaw = scenarioQuery.cpayments ?? "12";
+  const avgRaw = scenarioQuery.cavg ?? "15";
+
+  const reloadsNorm = digits(reloadsRaw).trim();
+  const paymentsNorm = digits(paymentsRaw).trim();
+  const avgNorm = digits(avgRaw).trim();
+
+  const reloads = Number(reloadsNorm);
+  const payments = Number(paymentsNorm);
+  const avgUsd = Number(avgNorm);
+
+  const valid =
+    /^\d{1,3}$/.test(reloadsNorm) &&
+    reloads <= 120 &&
+    /^\d{1,3}$/.test(paymentsNorm) &&
+    payments <= 500 &&
+    /^\d+(?:\.\d{1,2})?$/.test(avgNorm) &&
+    avgUsd >= 0 &&
+    avgUsd <= 500;
+
+  const moneyPair = (npr: number | null, usd: number | null) => {
+    if (npr === null && usd === null) return t(locale, "mobileFeeUnknown");
+    const parts: string[] = [];
+    if (npr !== null && (npr > 0 || usd === null || usd === 0))
+      parts.push(amountText(locale, String(npr), "NPR"));
+    if (usd !== null && usd > 0)
+      parts.push(amountText(locale, String(usd), "USD"));
+    return parts.join(" + ") || amountText(locale, "0", "NPR");
+  };
+
+  return (
+    <section
+      className="panel-card"
+      id="card-scenario"
+      aria-labelledby="card-scenario-heading"
+    >
+      <h2 id="card-scenario-heading">{t(locale, "cardScenarioTitle")}</h2>
+      <p className="editorial-meta" style={{ marginBottom: 14 }}>
+        {t(locale, "cardScenarioIntro")}
+      </p>
+      <form className="pair-form" action={path + "#card-scenario"}>
+        <label>
+          {t(locale, "cardFormat")}
+          <select name="cform" defaultValue={form}>
+            <option value="virtual">{t(locale, "virtual")}</option>
+            <option value="physical">{t(locale, "physical")}</option>
+          </select>
+        </label>
+        <label>
+          {t(locale, "channel")}
+          <select name="cchannel" defaultValue={channel}>
+            <option value="app">{t(locale, "app")}</option>
+            <option value="branch">{t(locale, "branch")}</option>
+          </select>
+        </label>
+        <label>
+          {t(locale, "reloads")}
+          <input
+            name="creloads"
+            inputMode="numeric"
+            maxLength={3}
+            defaultValue={reloadsRaw}
+          />
+        </label>
+        <label>
+          {t(locale, "cardScenarioPayments")}
+          <input
+            name="cpayments"
+            inputMode="numeric"
+            maxLength={3}
+            defaultValue={paymentsRaw}
+          />
+        </label>
+        <label>
+          {t(locale, "cardScenarioAvgUsd")}
+          <input
+            name="cavg"
+            inputMode="decimal"
+            maxLength={6}
+            defaultValue={avgRaw}
+          />
+        </label>
+        <button>{t(locale, "calculateScenario")}</button>
+      </form>
+      {!valid ? (
+        <p role="alert">{t(locale, "cardScenarioError")}</p>
+      ) : (
+        <div
+          className="savings-scroll"
+          tabIndex={0}
+          role="region"
+          aria-label={t(locale, "cardScenarioTitle")}
+        >
+          <table className="mobile-fee-table">
+            <thead>
+              <tr>
+                <th scope="col">{t(locale, "mobileFeeBank")}</th>
+                <th scope="col">{t(locale, "cardScenarioIssuance")}</th>
+                <th scope="col">{t(locale, "cardScenarioReloadsTotal")}</th>
+                <th scope="col">{t(locale, "cardScenarioPaymentsTotal")}</th>
+                <th scope="col">{t(locale, "cardScenarioTotalLabel")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {scenarioResults.map((res) => {
+                const { tariff } = res;
+                return (
+                  <tr key={tariff.bankId}>
+                    <th scope="row">
+                      <Link
+                        href={moneyPath(locale) + "/banks/" + tariff.bankId}
+                      >
+                        {bankNames[tariff.bankId] ?? tariff.bankId}
+                      </Link>
+                      <small>
+                        <a href={tariff.source} rel="noreferrer">
+                          {local(locale, tariff.edition)} · {tariff.section}
+                        </a>
+                      </small>
+                      <small>{local(locale, tariff.note)}</small>
+                    </th>
+                    <td>{moneyPair(res.issuanceNpr, res.issuanceUsd)}</td>
+                    <td>{moneyPair(res.reloadsNpr, res.reloadsUsd)}</td>
+                    <td>
+                      {res.paymentsUsd === null
+                        ? t(locale, "mobileFeeUnknown")
+                        : amountText(locale, String(res.paymentsUsd), "USD")}
+                    </td>
+                    <td>
+                      {res.incomplete
+                        ? t(locale, "costIncomplete")
+                        : moneyPair(res.totalNpr, res.totalUsd)}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <details className="paper-disclosure" style={{ marginTop: 16 }}>
+        <summary>
+          {t(locale, "nrbCardRulesTitle")} <ChevronDown size={16} aria-hidden />
+        </summary>
+        <ul className="checklist-list">
+          <li>{t(locale, "nrbOneCardRule")}</li>
+          <li>{t(locale, "nrbSwitchCardRule")}</li>
+          <li>{t(locale, "nrbEducationRule")}</li>
+        </ul>
+      </details>
     </section>
   );
 }
@@ -212,19 +431,37 @@ export function CategoryGuide({
   locale,
   product,
   choice,
-  release,
+  releaseKind,
+  releaseRevoked,
   results,
   notices,
+  noticeBanks,
+  observed,
+  cardRows,
+  scenarioQuery,
+  scenarioResults,
+  bankNames,
   unavailable,
 }: {
   locale: Locale;
   product: Product;
   choice: Priority | null;
-  release: Release;
-  results: ReturnType<typeof editorialPicks> | null;
-  notices:
-    | { bank: keyof typeof noticeBanks; effective: string; rate: string }[]
-    | null;
+  releaseKind: Release["kind"];
+  releaseRevoked: boolean;
+  results: { leaders: Pick[]; rows: Pick[] } | null;
+  notices: { bank: string; effective: string; rate: string }[] | null;
+  noticeBanks?: Record<string, { name: string; url: string }>;
+  observed?: ObservedFdRow[];
+  cardRows?: CardCompareRow[];
+  scenarioQuery?: {
+    cform?: string;
+    cchannel?: string;
+    creloads?: string;
+    cpayments?: string;
+    cavg?: string;
+  };
+  scenarioResults?: CardScenarioResult[];
+  bankNames?: Record<string, string>;
   unavailable: boolean;
 }) {
   const path = productPath(locale, product);
@@ -241,7 +478,7 @@ export function CategoryGuide({
       locale={locale}
       path={path}
       query={query}
-      demo={release.kind === "demo"}
+      demo={releaseKind === "demo"}
     />
   );
   const form = (
@@ -306,26 +543,48 @@ export function CategoryGuide({
   return (
     <div className="paper-guide container">
       <h1>{t(locale, titleFor(product))}</h1>
-      <section className="catch-paper">
-        <h2>{t(locale, "catch")}</h2>
-        <p>{t(locale, deposit ? "depositCatchLead" : "cardCatchLead")}</p>
-      </section>
-      {!deposit && !first && (
-        <CardSources locale={locale} selected={choice !== null} />
+      <div className="guide-split">
+        <section className="catch-paper">
+          <h2>{t(locale, "catch")}</h2>
+          <p>{t(locale, deposit ? "depositCatchLead" : "cardCatchLead")}</p>
+        </section>
+        {!choice && deposit ? (
+          <div className="priority-sheet panel-card" style={{ marginTop: 0 }}>
+            {form}
+          </div>
+        ) : (
+          <details
+            className="priority-sheet panel-card"
+            style={{ marginTop: 0 }}
+          >
+            <summary>
+              {t(locale, choice ? "changePriority" : "guideOptions")}{" "}
+              <ChevronDown size={16} aria-hidden />
+            </summary>
+            {form}
+          </details>
+        )}
+      </div>
+
+      {!deposit && !first && cardRows && (
+        <>
+          <CardSources
+            locale={locale}
+            selected={choice !== null}
+            cards={cardRows}
+          />
+          <CardScenarioSection
+            locale={locale}
+            path={path}
+            scenarioQuery={scenarioQuery ?? {}}
+            scenarioResults={scenarioResults ?? []}
+            bankNames={bankNames ?? {}}
+          />
+        </>
       )}
-      {!choice && deposit ? (
-        <div className="priority-sheet">{form}</div>
-      ) : (
-        <details className="priority-sheet">
-          <summary>
-            {t(locale, choice ? "changePriority" : "guideOptions")}{" "}
-            <ChevronDown size={16} aria-hidden />
-          </summary>
-          {form}
-        </details>
-      )}
+
       {results && choice && (deposit || first) && (
-        <section className="paper-picks" id="picks">
+        <section className="paper-picks panel-card" id="picks">
           <h2>
             {t(
               locale,
@@ -359,7 +618,7 @@ export function CategoryGuide({
             {" · "}
             {t(locale, "individual")}
           </p>
-          {release.kind === "demo" && (
+          {releaseKind === "demo" && (
             <p className="demo-banner">{t(locale, "demo")}</p>
           )}
           {first ? (
@@ -391,11 +650,12 @@ export function CategoryGuide({
                   <dl className="line-list">
                     {notices.map(({ bank, effective, rate }) => {
                       const value = rate.slice(0, -1);
+                      const entry = noticeBanks?.[bank];
                       return (
                         <div key={bank}>
                           <dt>
-                            <a href={noticeBanks[bank].url} rel="noreferrer">
-                              {noticeBanks[bank].name}
+                            <a href={entry?.url} rel="noreferrer">
+                              {entry?.name ?? bank}
                             </a>
                             <time dateTime={effective}>{effective}</time>
                           </dt>
@@ -425,13 +685,71 @@ export function CategoryGuide({
                 locale,
                 unavailable
                   ? "unavailablePicks"
-                  : release.revoked
+                  : releaseRevoked
                     ? "revoked"
                     : "noVerifiedPicks",
               )}
             </p>
           )}
         </section>
+      )}
+
+      {deposit && observed && observed.length > 0 && !first && (
+        <section className="panel-card" aria-labelledby="observed-fd-heading">
+          <div className="panel-header-row">
+            <h2 id="observed-fd-heading">{t(locale, "observedRatesTitle")}</h2>
+            <span className="status-pill status-pill-observed">
+              {numberText(locale, observed.length)}{" "}
+              {locale === "ne" ? "हरफ" : "rows"}
+            </span>
+          </div>
+          <p className="editorial-meta" style={{ marginBottom: 14 }}>
+            {t(locale, "observedRatesNote")}
+          </p>
+          <div className="table-scroll">
+            <table className="mobile-fee-table">
+              <thead>
+                <tr>
+                  <th scope="col">{t(locale, "mobileFeeBank")}</th>
+                  <th scope="col">{t(locale, "annualRate")}</th>
+                  <th scope="col">{t(locale, "channel")}</th>
+                  <th scope="col">{t(locale, "checkedLabel")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {observed.map((row, idx) => (
+                  <tr key={row.bankId + ":" + (row.channel ?? "") + ":" + idx}>
+                    <th scope="row">
+                      <Link href={moneyPath(locale) + "/banks/" + row.bankId}>
+                        {row.bankName}
+                      </Link>
+                    </th>
+                    <td>{numberText(locale, row.annualRate, 2)}%</td>
+                    <td>
+                      {row.channel ?? (locale === "ne" ? "मानक" : "Standard")}
+                    </td>
+                    <td>
+                      <a href={row.source} rel="noreferrer">
+                        {verificationDate(locale, row.checkedOn)}{" "}
+                        <ArrowUpRight size={14} aria-hidden />
+                      </a>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+      {deposit && (
+        <p style={{ marginTop: 18 }}>
+          <Link
+            className="trust-link"
+            href={moneyPath(locale) + "/resolve#fd-premature"}
+          >
+            {t(locale, "fdPrematureTitle")} →
+          </Link>
+        </p>
       )}
     </div>
   );

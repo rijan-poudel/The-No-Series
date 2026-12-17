@@ -47,7 +47,9 @@ test("production ignores the demo flag and stays private and unseeded", async ({
   await page.getByText("Compare charges", { exact: true }).focus();
   await page.keyboard.press("Enter");
   await page.getByText("Reload", { exact: true }).click();
-  await expect(page.getByText("Counter only", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Counter only", { exact: true }).first(),
+  ).toBeVisible();
   await expect(
     page.getByText("Includes the first load", { exact: true }),
   ).toBeVisible();
@@ -56,10 +58,9 @@ test("production ignores the demo flag and stays private and unseeded", async ({
     page.getByText("Virtual · renewal or replacement", { exact: true }).first(),
   ).toBeVisible();
   await page.goto("/en/money/banks");
-  const commercial = page.locator(".directory-group").first();
-  await commercial.locator("summary").focus();
-  await page.keyboard.press("Enter");
-  await expect(commercial.getByRole("link")).toHaveCount(20);
+  await expect(page.locator(".bank-card")).toHaveCount(37);
+  await page.getByRole("button", { name: /Commercial/ }).click();
+  await expect(page.locator(".bank-card")).toHaveCount(20);
   await page.getByRole("searchbox").fill("NMB");
   const suggestion = page
     .locator(".bank-suggestions")
@@ -72,13 +73,16 @@ test("production ignores the demo flag and stays private and unseeded", async ({
   await expect(
     page.getByText("Cross-border transaction", { exact: true }),
   ).toBeVisible();
-  const evidence = page.locator("details").filter({
-    has: page.locator("summary").filter({ hasText: "See sources" }),
-  });
+  const evidence = page
+    .getByRole("region", { name: "Dollar card fees" })
+    .locator("details")
+    .filter({
+      has: page.locator("summary").filter({ hasText: "See sources" }),
+    });
   await expect(
     evidence.getByRole("link", { name: /September 2026 tariff/ }),
   ).toHaveCount(0);
-  await page.getByText("See sources", { exact: true }).click();
+  await evidence.getByText("See sources", { exact: true }).click();
   await expect(
     evidence.getByRole("link", { name: /September 2026 tariff/ }),
   ).toBeVisible();
@@ -105,31 +109,47 @@ test("production ignores the demo flag and stays private and unseeded", async ({
   await expect(page).toHaveURL(/#mobile-fees-nepal$/);
   await expect(page.locator("#mobile-fees-nepal")).toBeFocused();
   await expect(page.getByText("Renew one account for a year")).toBeVisible();
-  await expect(page.getByText("Reset your PIN", { exact: true })).toBeVisible();
+  await expect(
+    page
+      .locator("details", { has: page.locator("#mobile-fees-nepal") })
+      .getByText("Reset your PIN", { exact: true }),
+  ).toBeVisible();
   await page
     .locator(".decoded-card-list")
     .getByText("Nepal SBI Bank", { exact: true })
     .click();
-  await expect(page.getByText("Mobile banking each year")).toBeVisible();
+  await expect(
+    page
+      .locator("details", { has: page.locator("#mobile-fees-nepal-sbi") })
+      .getByText("Mobile banking each year"),
+  ).toBeVisible();
   await page
     .locator(".decoded-card-list")
     .getByText("Everest Bank", { exact: true })
     .click();
   await expect(
-    page.locator(".decoded-card-list").getByText("Reset your own PIN"),
+    page
+      .locator("details", { has: page.locator("#mobile-fees-everest") })
+      .getByText("Reset your own PIN"),
   ).toBeVisible();
   await expect(
-    page.locator(".decoded-card-list").getByText("Reset your PIN at a branch"),
+    page
+      .locator("details", { has: page.locator("#mobile-fees-everest") })
+      .getByText("Reset your PIN at a branch"),
   ).toBeVisible();
   const pinFees = page.locator("details").filter({
     has: page.getByText("Compare PIN reset fees", { exact: true }),
   });
-  await expect(pinFees.getByText("Method unspecified")).toBeHidden();
+  await expect(pinFees.getByText("Method unspecified").first()).toBeHidden();
   await pinFees.locator("summary").focus();
   await page.keyboard.press("Enter");
-  await expect(pinFees.getByText("Method unspecified")).toBeVisible();
-  await expect(pinFees.getByText("NPR 0.00", { exact: true })).toBeVisible();
-  await expect(pinFees.getByText("NPR 75.00", { exact: true })).toBeVisible();
+  await expect(pinFees.getByText("Method unspecified").first()).toBeVisible();
+  await expect(
+    pinFees.getByText("NPR 0.00", { exact: true }).first(),
+  ).toBeVisible();
+  await expect(
+    pinFees.getByText("NPR 75.00", { exact: true }).first(),
+  ).toBeVisible();
   await page.setViewportSize({ width: 360, height: 780 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/ne/money/mobile-banking");
@@ -138,7 +158,9 @@ test("production ignores the demo flag and stays private and unseeded", async ({
   await page
     .getByText("पिन रिसेट शुल्क तुलना गर्नुहोस्", { exact: true })
     .click();
-  await expect(page.getByText("रिसेट गर्ने तरिका खुलाइएको छैन")).toBeVisible();
+  await expect(
+    page.getByText("रिसेट गर्ने तरिका खुलाइएको छैन").first(),
+  ).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     360,
   );
@@ -146,7 +168,7 @@ test("production ignores the demo flag and stays private and unseeded", async ({
   await page.getByText("शुल्क तुलना गर्नुहोस्", { exact: true }).click();
   await page.getByText("रकम थप्दा", { exact: true }).click();
   await expect(
-    page.getByText("काउन्टरमा मात्र", { exact: true }),
+    page.getByText("काउन्टरमा मात्र", { exact: true }).first(),
   ).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     360,
@@ -183,7 +205,7 @@ test("bank comparison preserves source scope, missing fees and the chosen banks"
   const second = page.getByLabel("Second bank");
   await expect(
     second.locator('optgroup[label="Banks with comparison data"] option'),
-  ).toHaveCount(3);
+  ).toHaveCount(27);
   await expect(second.locator('option[value="everest"]')).toHaveJSProperty(
     "disabled",
     true,
@@ -302,4 +324,75 @@ test("savings shortlist keeps the bank and balance on a narrow screen", async ({
   await expect(
     page.getByLabel("Planned balance in NPR (optional)"),
   ).toHaveValue("1000");
+});
+
+test("everyday drip fees, dollar-card scenario estimator, and problem resolution stay narrow-screen clean", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+
+  await page.goto("/en/money/usage-cost?bank=laxmi-sunrise");
+  await page.getByLabel("Include annual mobile banking renewal").check();
+  await page.getByLabel("Include debit card annual fee or installment").check();
+  await page.getByLabel("Include debit card e-commerce annual fee").check();
+  await page.getByRole("button", { name: "Calculate fees" }).click();
+  await expect(page.getByRole("cell", { name: "NPR 830.00" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    360,
+  );
+
+  await page.goto("/en/money/dollar-cards");
+  await page.getByRole("button", { name: "Estimate card costs" }).click();
+  await expect(
+    page.getByRole("cell", { name: "USD 18.00" }).first(),
+  ).toBeVisible();
+  await expect(page.getByRole("cell", { name: "NPR 1,900.00" })).toBeVisible();
+  await page
+    .getByText("NRB rules, switching banks & payments above USD 500", {
+      exact: true,
+    })
+    .click();
+  await expect(page.getByText(/One prepaid dollar card per PAN/)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    360,
+  );
+
+  await page.goto("/ne/money/resolve");
+  await expect(
+    page.getByRole("heading", {
+      name: "बैंकिङ समस्या र राष्ट्र बैंक गुनासो गाइड",
+    }),
+  ).toBeVisible();
+  await page
+    .getByText("एटीएमबाट पैसा ननिस्की खाताबाट रकम काटियो", { exact: true })
+    .focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(/एटीएम रसिद वा एसएमएस कटौती/)).toBeVisible();
+  await page.getByRole("button", { name: "लागत र फाइदा जाँच्नुहोस्" }).click();
+  await page
+    .getByRole("button", { name: "अग्रिम शुल्क अनुमान गर्नुहोस्" })
+    .click();
+  await expect(page.locator("#loan-upfront-heading")).toBeVisible();
+  await expect(page.locator("#loan-catches")).toBeVisible();
+  await expect(page.locator("#grievance-directory")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    360,
+  );
+
+  await page.goto("/en/money/banks/citizens");
+  await expect(
+    page.getByRole("link", { name: /Grievance portal/ }),
+  ).toBeVisible();
+});
+
+test("agents explorer runs live MCP tool calls over HTTP", async ({ page }) => {
+  await page.goto("/en/money/agents");
+  await expect(
+    page.getByRole("heading", { name: "Agent access" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Run MCP tool" }).click();
+  await expect(page.locator(".playground-output").first()).toContainText(
+    "Everest Bank",
+  );
 });

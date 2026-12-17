@@ -165,4 +165,47 @@ export const savingsReadings: Partial<Record<BankEntry["id"], SavingsReading>> =
       minimumNpr: "15",
       source: "https://jbbl.com.np/",
     },
+    "global-ime": {
+      account: "Global Normal Savings",
+      annualPercent: "2.75",
+      minimumNpr: null,
+      source: "https://www.globalimebank.com/interest-rates/",
+    },
+    kumari: {
+      account: "Kumari Saving Account",
+      annualPercent: "2.75",
+      minimumNpr: "1000",
+      source: "https://www.kumaribank.com/en/interest-rate-deposits",
+    },
+    prabhu: {
+      account: "Prabhu Normal Savings",
+      annualPercent: "2.75",
+      minimumNpr: "100",
+      source: "https://www.prabhubank.com/interest-rates",
+    },
+    sanima: {
+      account: "Sanima Sahaj Bachat Khata",
+      annualPercent: "2.75",
+      minimumNpr: null,
+      source: "https://www.sanimabank.com/np/know-us/interest-rate",
+    },
+    nimb: {
+      account: "EZEE Savings",
+      annualPercent: "2.75",
+      minimumNpr: null,
+      source: "https://www.nimb.com.np/personal-banking/interest-rate",
+    },
+    mahalaxmi: {
+      account: "Mahalaxmi Normal Saving Account",
+      annualPercent: "2.75",
+      minimumNpr: null,
+      source: "https://www.mahalaxmibank.com/interest-rates",
+    },
+    prime: {
+      account: "Prime Sahaj Bachat Khata",
+      annualPercent: "2.76",
+      minimumNpr: "100",
+      source:
+        "https://primebank.com.np/pr1me4dm1n/uploads/interest/Mangsir_2083.jpeg",
+    },
   };

@@ -30,8 +30,8 @@
     "url": "https://garimabank.com.np/interest-rates"
   },
   "global-ime": {
-    "date": "2026-11-26",
-    "status": "unavailable",
+    "date": "2026-12-07",
+    "status": "observed",
     "url": "https://www.globalimebank.com/interest-rates/"
   },
   "green-development": {
@@ -110,8 +110,8 @@
     "url": "https://www.nepalbank.com.np/index.php/digital/interest-rate"
   },
   "nimb": {
-    "date": "2026-11-26",
-    "status": "unavailable",
+    "date": "2026-12-07",
+    "status": "observed",
     "url": "https://www.nimb.com.np/personal-banking/interest-rate"
   },
   "nepal-sbi": {
@@ -135,8 +135,8 @@
     "url": "https://www.prabhubank.com/interest-rates"
   },
   "prime": {
-    "date": "2026-11-26",
-    "status": "missing",
+    "date": "2026-12-07",
+    "status": "observed",
     "url": "https://www.primebank.com.np/service-details/prime-individual-fixed-deposit"
   },
   "rastriya-banijya": {
@@ -155,8 +155,8 @@
     "url": "https://www.shangrilabank.com/interest-rate"
   },
   "sanima": {
-    "date": "2026-11-26",
-    "status": "unavailable",
+    "date": "2026-12-07",
+    "status": "observed",
     "url": "https://www.sanimabank.com/np/know-us/interest-rate"
   },
   "saptakoshi": {

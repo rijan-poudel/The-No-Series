@@ -1,4 +1,6 @@
 import type { Copy } from "../domain/model.ts";
+import { dollarCardScenarioTariffs } from "./dollar-card-scenarios.ts";
+import { everydayTariffs } from "./everyday-tariffs.ts";
 
 export const cardFeeEvents = [
   "issuance",
@@ -328,9 +330,162 @@ export const tariffReadings: Partial<Record<string, TariffReading>> = {
       ne: "दर्ता निःशुल्क छ, तर मोबाइल बैंकिङमा वार्षिक शुल्क लाग्छ। तोकिएको समयमा हुने भुक्तानीमा व्यवस्था मिलाउने र हरेक भुक्तानीको शुल्क छुट्टाछुट्टै लाग्छ।",
     },
   },
+  narayani: {
+    subject: "mobile-banking",
+    edition: {
+      en: "Effective 18 Baisakh 2082",
+      ne: "१८ वैशाख २०८२ देखि लागू",
+    },
+    section: "5.1–5.4",
+    product: "Narayani Mobile Banking",
+    source: "https://ndbl.com.np/charges/",
+    charges: [
+      {
+        event: { en: "Mobile banking registration", ne: "मोबाइल बैंकिङ दर्ता" },
+        registrationBasis: "standard",
+        unit: "NPR",
+        value: "300",
+      },
+      {
+        event: {
+          en: "Mobile banking each year",
+          ne: "मोबाइल बैंकिङ वार्षिक शुल्क",
+        },
+        annualBasis: "standard",
+        unit: "NPR",
+        value: "300",
+      },
+      {
+        event: {
+          en: "Password / PIN / device reset",
+          ne: "पासवर्ड / पिन / डिभाइस रिसेट",
+        },
+        pinResetChannel: "unspecified",
+        unit: "NPR",
+        value: "50",
+      },
+    ],
+    catch: {
+      en: "Registration and annual renewal each cost NPR 300; password/PIN/device reset and block/unblock are NPR 50.",
+      ne: "दर्ता र वार्षिक नवीकरणमा रु ३००/३०० लाग्छ; पासवर्ड/पिन/डिभाइस रिसेट र ब्लक/अनब्लकमा रु ५० लाग्छ।",
+    },
+  },
 };
 
-export const decodedCardTariffs = Object.entries(tariffReadings).flatMap(
+const cardScenarioFallbackReadings: Partial<Record<string, TariffReading>> =
+  Object.fromEntries(
+    dollarCardScenarioTariffs
+      .filter((s) => !tariffReadings[s.bankId])
+      .map((s) => {
+        const charges: TariffCharge[] = [];
+        const v = s.issuance.virtual;
+        const p = s.issuance.physical;
+        if (v && p && v.amount === p.amount && v.unit === p.unit) {
+          charges.push({
+            event: { en: "When you get the card", ne: "कार्ड लिँदा" },
+            cardFee: { event: "issuance" },
+            unit: v.unit,
+            value: String(v.amount),
+          });
+        } else {
+          if (v)
+            charges.push({
+              event: { en: "Virtual card issuance", ne: "भर्चुअल कार्ड जारी" },
+              cardFee: { event: "issuance", scope: "virtual" },
+              unit: v.unit,
+              value: String(v.amount),
+            });
+          if (p)
+            charges.push({
+              event: { en: "Physical card issuance", ne: "भौतिक कार्ड जारी" },
+              cardFee: { event: "issuance", scope: "physical" },
+              unit: p.unit,
+              value: String(p.amount),
+            });
+        }
+        const app = s.reload.app;
+        const branch = s.reload.branch;
+        if (
+          app &&
+          branch &&
+          app.amount === branch.amount &&
+          app.unit === branch.unit
+        ) {
+          charges.push({
+            event: s.reload.freeFirstLoad
+              ? {
+                  en: "Each reload (2nd load onwards)",
+                  ne: "दोस्रो पटकदेखि रकम थप्दा",
+                }
+              : { en: "Each time you add funds", ne: "हरेक पटक रकम थप्दा" },
+            cardFee: { event: "reload" },
+            unit: app.unit,
+            value: String(app.amount),
+          });
+        } else {
+          if (app)
+            charges.push({
+              event: { en: "App / online reload", ne: "एप / अनलाइन लोड" },
+              cardFee: { event: "reload" },
+              unit: app.unit,
+              value: String(app.amount),
+            });
+          if (branch)
+            charges.push({
+              event: {
+                en: "Branch / counter reload",
+                ne: "शाखा / काउन्टर लोड",
+              },
+              cardFee: { event: "reload", scope: "counter" },
+              unit: branch.unit,
+              value: String(branch.amount),
+            });
+        }
+        if (s.payment.flatNpr === 0 && s.payment.percent === 0) {
+          charges.push({
+            event: {
+              en: "E-commerce transaction fee",
+              ne: "इ-कमर्स कारोबार शुल्क",
+            },
+            cardFee: { event: "payment" },
+            unit: (p ?? v)?.unit ?? "NPR",
+            value: "0",
+          });
+        } else if (s.payment.percent !== null && s.payment.percent > 0) {
+          charges.push({
+            event: {
+              en: "Cross-border / e-commerce transaction fee",
+              ne: "सीमापार / इ-कमर्स कारोबार शुल्क",
+            },
+            cardFee: { event: "payment", scope: "crossBorder" },
+            unit: "percent",
+            value: String(s.payment.percent),
+            ...(s.payment.minimumUsd
+              ? { minimumUsd: String(s.payment.minimumUsd) }
+              : {}),
+          });
+        }
+        return [
+          s.bankId,
+          {
+            edition: s.edition,
+            section: s.section,
+            product: s.product,
+            source: s.source,
+            ...(s.productPage ? { productPage: s.productPage } : {}),
+            charges,
+            catch: s.note,
+          } satisfies TariffReading,
+        ];
+      }),
+  );
+
+const allPrimaryReadings: Partial<Record<string, TariffReading>> = {
+  ...cardScenarioFallbackReadings,
+  ...tariffReadings,
+};
+
+export const decodedCardTariffs = Object.entries(allPrimaryReadings).flatMap(
   ([id, reading]) => (reading && !reading.subject ? [{ id, reading }] : []),
 );
 
@@ -384,12 +539,86 @@ const additionalReadings: Readonly<Record<string, readonly TariffReading[]>> = {
   ],
 };
 
-export function readingsForBank(id: string): readonly TariffReading[] {
-  const primary = tariffReadings[id];
-  return [...(primary ? [primary] : []), ...(additionalReadings[id] ?? [])];
+function hasMobileReading(id: string): boolean {
+  if (allPrimaryReadings[id]?.subject === "mobile-banking") return true;
+  return (additionalReadings[id] ?? []).some(
+    (r) => r.subject === "mobile-banking",
+  );
 }
 
-export const decodedMobileTariffs = Object.keys(tariffReadings).flatMap((id) =>
+const everydayMobileReadings: Partial<Record<string, TariffReading>> =
+  Object.fromEntries(
+    Object.entries(everydayTariffs).flatMap(([id, t]) => {
+      if (!t || hasMobileReading(id) || t.mobileAnnualNpr === null) return [];
+      const charges: TariffCharge[] = [
+        {
+          event: {
+            en: "Mobile banking each year",
+            ne: "मोबाइल बैंकिङ वार्षिक शुल्क",
+          },
+          annualBasis: "standard",
+          unit: "NPR",
+          value: String(t.mobileAnnualNpr),
+        },
+      ];
+      if (t.pinResetBranchNpr !== null) {
+        const isBranchOnly = /branch|counter|शाखा|काउन्टर/i.test(
+          t.pinNote?.en ?? "",
+        );
+        charges.push({
+          event: {
+            en: isBranchOnly
+              ? "Reset your PIN at a branch"
+              : "Mobile password / PIN reset",
+            ne: isBranchOnly
+              ? "शाखाबाट पिन रिसेट गर्दा"
+              : "मोबाइल पासवर्ड / पिन रिसेट",
+          },
+          pinResetChannel: isBranchOnly ? "branch" : "unspecified",
+          unit: "NPR",
+          value: String(t.pinResetBranchNpr),
+        });
+      }
+      return [
+        [
+          id,
+          {
+            subject: "mobile-banking" as const,
+            edition: t.edition,
+            section: t.section,
+            product: "Mobile Banking",
+            source: t.source,
+            charges,
+            catch: t.mobileNote ??
+              t.pinNote ?? {
+                en: "Annual renewal and reset charges from the bank's official tariff schedule.",
+                ne: "बैंकको आधिकारिक शुल्क सूचीअनुसार वार्षिक नवीकरण र रिसेट शुल्क।",
+              },
+          } satisfies TariffReading,
+        ],
+      ];
+    }),
+  );
+
+export function readingsForBank(id: string): readonly TariffReading[] {
+  const primary = allPrimaryReadings[id];
+  const derivedMobile = everydayMobileReadings[id];
+  return [
+    ...(primary ? [primary] : []),
+    ...(additionalReadings[id] ?? []),
+    ...(derivedMobile ? [derivedMobile] : []),
+  ];
+}
+
+const allReadingBankIds = [
+  ...new Set([
+    ...Object.keys(allPrimaryReadings),
+    ...Object.keys(additionalReadings),
+    ...Object.keys(everydayMobileReadings),
+  ]),
+];
+
+export const decodedMobileTariffs = allReadingBankIds.flatMap((id) =>
   readingsForBank(id).flatMap((reading) =>
     reading.subject === "mobile-banking" ? [{ id, reading }] : [],
   ),

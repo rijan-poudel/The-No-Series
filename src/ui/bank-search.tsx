@@ -1,14 +1,56 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { findBanks } from "../data/banks";
 import { moneyPath, t, type Locale } from "./copy";
+
+export type SearchBankItem = {
+  id: string;
+  name: string;
+  aliases: string;
+};
+
+const normalize = (value: string) =>
+  value
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
+    .trim();
+
+export function matchBanks<T extends SearchBankItem>(
+  items: readonly T[],
+  input: string,
+): T[] {
+  const query = normalize(input.slice(0, 100));
+  if (!query) return [];
+  const tokens = query.split(" ");
+  return items
+    .flatMap((bank) => {
+      const name = normalize(bank.name);
+      const aliases = normalize(bank.aliases).split(" ");
+      const words = [...name.split(" "), ...aliases];
+      if (
+        !tokens.every((token) => words.some((word) => word.startsWith(token)))
+      )
+        return [];
+      const score =
+        name === query || aliases.includes(query)
+          ? 0
+          : name.startsWith(query)
+            ? 1
+            : 2;
+      return [{ bank, score }];
+    })
+    .sort((a, b) => a.score - b.score)
+    .map(({ bank }) => bank);
+}
 
 export function BankSearch({
   locale,
+  banks,
   query = "",
 }: {
   locale: Locale;
+  banks: readonly SearchBankItem[];
   query?: string;
 }) {
   const inputId = useId();
@@ -17,7 +59,7 @@ export function BankSearch({
   const [value, setValue] = useState(query);
   const [open, setOpen] = useState(false);
   const path = moneyPath(locale) + "/banks";
-  const matches = open ? findBanks(value).slice(0, 5) : [];
+  const matches = open ? matchBanks(banks, value).slice(0, 5) : [];
 
   return (
     <form

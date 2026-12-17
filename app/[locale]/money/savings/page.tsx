@@ -1,16 +1,11 @@
+import { notFound } from "next/navigation";
+import { callMcpTool } from "../../../../src/mcp/client";
 import {
   savingsBalance,
   minimumStatus,
 } from "../../../../src/domain/savings-balance";
 import { verificationDate } from "../../../../src/ui/verification-date";
-import { notFound } from "next/navigation";
-import { banks } from "../../../../src/data/banks";
-import { bankPublishers } from "../../../../src/data/bank-publishers";
-import {
-  savingsReadings,
-  savingsChecked,
-  savingsEdition,
-} from "../../../../src/data/savings";
+import type { Copy } from "../../../../src/domain/model";
 import {
   amountText,
   isLocale,
@@ -20,11 +15,51 @@ import {
 } from "../../../../src/ui/copy";
 import { Editorial } from "../../../../src/ui/editorial";
 import { pageMetadata } from "../../../../src/ui/page-metadata";
+import type { McpListBanksOutput } from "../../../../src/ui/mcp-types";
+
+export const dynamic = "force-dynamic";
+
+type CompareSavingsOutput = {
+  edition: Copy;
+  checked: string;
+  withReading: number;
+  withoutReading: number;
+  rows: {
+    id: string;
+    name: string;
+    state: string;
+    account?: string;
+    annualPercent?: string;
+    minimumNpr: string | null;
+    belowMinimumFeeNpr?: string;
+    checked?: string;
+    source?: string;
+    minimumSource?: string;
+    belowMinimumFeeSource?: string;
+  }[];
+  missing: {
+    id: string;
+    name: string;
+    state: string;
+    officialRatePage?: string;
+  }[];
+};
+
+type GetBankSavings = {
+  breakdown: {
+    savings: {
+      minimumChecked?: string;
+      belowMinimumFeeChecked?: string;
+    };
+  };
+};
 
 type Params = Promise<{ locale: string }>;
+
 export async function generateMetadata({ params }: { params: Params }) {
   return pageMetadata((await params).locale, "savingsAccounts", "savingsGoal");
 }
+
 export default async function Savings({
   params,
   searchParams,
@@ -44,11 +79,44 @@ export default async function Savings({
     amount: normalized,
     invalid: invalidBalance,
   } = savingsBalance(value);
-  const selected = banks.find((bank) => bank.id === id);
+
+  const [listed, savingsData] = await Promise.all([
+    callMcpTool<McpListBanksOutput>("money_list_banks", { limit: 100 }),
+    callMcpTool<CompareSavingsOutput>("money_compare_savings", {
+      ...(id ? { banks: [id] } : {}),
+      ...(normalized ? { balance: normalized } : {}),
+    }),
+  ]);
+
+  const selected = listed.banks.find((bank) => bank.id === id);
   if (id && !selected) notFound();
-  const rows = selected
-    ? [selected]
-    : banks.filter((bank) => savingsReadings[bank.id]);
+
+  const extraDates = new Map<
+    string,
+    { minimumChecked?: string; belowMinimumFeeChecked?: string }
+  >();
+  if (
+    savingsData.rows.some((r) => r.minimumSource || r.belowMinimumFeeSource)
+  ) {
+    const detailed = await Promise.all(
+      savingsData.rows
+        .filter((r) => r.minimumSource || r.belowMinimumFeeSource)
+        .map(async (r) => {
+          const detail = await callMcpTool<GetBankSavings>("money_get_bank", {
+            bank: r.id,
+            locale,
+          });
+          return [r.id, detail.breakdown.savings] as const;
+        }),
+    );
+    for (const [bankId, info] of detailed) {
+      extraDates.set(bankId, info);
+    }
+  }
+
+  const allSavingsRows = selected
+    ? savingsData.rows
+    : savingsData.rows.filter((row) => row.state === "decoded");
   const base = moneyPath(locale);
   const comparison = new URLSearchParams({ product: "savingsAccounts" });
   if (selected) comparison.set("a", selected.id);
@@ -56,6 +124,7 @@ export default async function Savings({
   const baseQuery = new URLSearchParams();
   if (selected) baseQuery.set("bank", selected.id);
   if (normalized) baseQuery.set("balance", normalized);
+
   const currentView =
     normalized &&
     !selected &&
@@ -64,32 +133,36 @@ export default async function Savings({
       view === "balanceUnknown")
       ? view
       : "allAccounts";
+
   function filterLink(key: string) {
     const q = new URLSearchParams(baseQuery);
     if (key !== "allAccounts") q.set("view", key);
     return base + "/savings?" + q + "#accounts";
   }
-  const statusFor = (bank: (typeof rows)[number]) =>
-    minimumStatus(normalized ?? "0", savingsReadings[bank.id]?.minimumNpr);
+
+  const statusFor = (row: (typeof allSavingsRows)[number]) =>
+    minimumStatus(normalized ?? "0", row.minimumNpr);
+
   const visible =
     selected || currentView !== "allAccounts"
       ? currentView === "allAccounts"
-        ? rows
-        : rows.filter((bank) => statusFor(bank) === currentView)
+        ? allSavingsRows
+        : allSavingsRows.filter((row) => statusFor(row) === currentView)
       : [];
+
   return (
-    <Editorial locale={locale} title={t(locale, "savingsAccounts")}>
-      <p>
-        {t(locale, "savingsGoal")} {t(locale, "savingsCoverage")}{" "}
-        {numberText(locale, Object.keys(savingsReadings).length)} /{" "}
-        {numberText(locale, banks.length)}.
-      </p>
+    <Editorial
+      locale={locale}
+      title={t(locale, "savingsAccounts")}
+      eyebrow={`${savingsData.edition[locale]} · ${verificationDate(locale, savingsData.checked)}`}
+      lede={`${t(locale, "savingsGoal")} ${t(locale, "savingsCoverage")} ${numberText(locale, savingsData.withReading)} / ${numberText(locale, listed.total)}.`}
+    >
       <form className="pair-form" action={base + "/savings#accounts"}>
         <label>
           {t(locale, "mobileFeeBank")}
           <select name="bank" defaultValue={selected?.id ?? ""}>
             <option value="">{t(locale, "availableAccounts")}</option>
-            {banks.map((bank) => (
+            {listed.banks.map((bank) => (
               <option key={bank.id} value={bank.id}>
                 {bank.name}
               </option>
@@ -107,21 +180,18 @@ export default async function Savings({
         </label>
         <button>{t(locale, "showAccounts")}</button>
       </form>
-      <p>
-        {savingsEdition[locale]} · {t(locale, "savingsChecked")}{" "}
-        <time dateTime={savingsChecked}>
-          {verificationDate(locale, savingsChecked)}
-        </time>
-      </p>
+
       {invalidBalance && <p role="alert">{t(locale, "balanceInvalid")}</p>}
+
       <section
+        className="panel-card"
         id="accounts"
         tabIndex={-1}
         aria-label={t(locale, "savingsAccounts")}
       >
         {normalized && !selected && (
           <>
-            <p>{t(locale, "balanceFilterIntro")}</p>
+            <p className="editorial-meta">{t(locale, "balanceFilterIntro")}</p>
             <nav className="fee-view" aria-label={t(locale, "balanceFilters")}>
               {(
                 [
@@ -141,8 +211,9 @@ export default async function Savings({
                     {numberText(
                       locale,
                       key === "allAccounts"
-                        ? rows.length
-                        : rows.filter((bank) => statusFor(bank) === key).length,
+                        ? allSavingsRows.length
+                        : allSavingsRows.filter((row) => statusFor(row) === key)
+                            .length,
                     )}
                   </span>
                 </a>
@@ -150,6 +221,7 @@ export default async function Savings({
             </nav>
           </>
         )}
+
         {!selected && !normalized ? (
           <p>{t(locale, "savingsStart")}</p>
         ) : visible.length === 0 && currentView === "allAccounts" ? (
@@ -179,25 +251,28 @@ export default async function Savings({
                 </tr>
               </thead>
               <tbody>
-                {visible.map((bank) => {
-                  const reading = savingsReadings[bank.id];
+                {visible.map((row) => {
+                  const dates = extraDates.get(row.id);
+                  const missingInfo = savingsData.missing.find(
+                    (m) => m.id === row.id,
+                  );
                   return (
-                    <tr key={bank.id}>
+                    <tr key={row.id}>
                       <th scope="row">
-                        <a href={base + "/banks/" + bank.id}>{bank.name}</a>
-                        {reading && <small>{reading.account}</small>}
+                        <a href={base + "/banks/" + row.id}>{row.name}</a>
+                        {row.account && <small>{row.account}</small>}
                         {!selected && (
                           <small>
                             <a
                               aria-label={
-                                t(locale, "compareWithBank") + " " + bank.name
+                                t(locale, "compareWithBank") + " " + row.name
                               }
                               href={
                                 base +
                                 "/banks/compare?" +
                                 new URLSearchParams({
                                   ...Object.fromEntries(comparison),
-                                  a: bank.id,
+                                  a: row.id,
                                 })
                               }
                             >
@@ -206,46 +281,45 @@ export default async function Savings({
                           </small>
                         )}
                       </th>
-                      {reading ? (
+                      {row.state === "decoded" && row.annualPercent ? (
                         <>
                           <td>
-                            {numberText(locale, reading.annualPercent, 2)}%
-                            <small>
-                              <a href={reading.source}>
-                                {t(locale, "rateNotice")}
-                              </a>
-                            </small>
+                            {numberText(locale, row.annualPercent, 2)}%
+                            {row.source && (
+                              <small>
+                                <a href={row.source}>
+                                  {t(locale, "rateNotice")}
+                                </a>
+                              </small>
+                            )}
                           </td>
                           <td>
-                            {reading.minimumNpr === null
+                            {row.minimumNpr === null
                               ? t(locale, "mobileFeeUnknown")
-                              : amountText(locale, reading.minimumNpr)}
-                            {reading.minimumSource && (
+                              : amountText(locale, row.minimumNpr)}
+                            {row.minimumSource && (
                               <small>
-                                <a href={reading.minimumSource}>
+                                <a href={row.minimumSource}>
                                   {t(locale, "accountTerms")}
-                                  {reading.minimumChecked &&
+                                  {dates?.minimumChecked &&
                                     " · " +
                                       verificationDate(
                                         locale,
-                                        reading.minimumChecked,
+                                        dates.minimumChecked,
                                       )}
                                 </a>
                               </small>
                             )}
-                            {reading.belowMinimumFeeNpr !== undefined && (
+                            {row.belowMinimumFeeNpr !== undefined && (
                               <small>
-                                <a href={reading.belowMinimumFeeSource}>
+                                <a href={row.belowMinimumFeeSource}>
                                   {t(locale, "belowMinimumFee")} ·{" "}
-                                  {amountText(
-                                    locale,
-                                    reading.belowMinimumFeeNpr,
-                                  )}
-                                  {reading.belowMinimumFeeChecked &&
+                                  {amountText(locale, row.belowMinimumFeeNpr)}
+                                  {dates?.belowMinimumFeeChecked &&
                                     " · " +
                                       verificationDate(
                                         locale,
-                                        reading.belowMinimumFeeChecked,
+                                        dates.belowMinimumFeeChecked,
                                       )}
                                 </a>
                               </small>
@@ -255,7 +329,7 @@ export default async function Savings({
                             <td>
                               {t(
                                 locale,
-                                minimumStatus(normalized, reading.minimumNpr),
+                                minimumStatus(normalized, row.minimumNpr),
                               )}
                             </td>
                           )}
@@ -263,9 +337,11 @@ export default async function Savings({
                       ) : (
                         <td colSpan={normalized ? 3 : 2}>
                           {t(locale, "noSavingsReading")}{" "}
-                          <a href={bankPublishers[bank.id].url}>
-                            {t(locale, "publisherSite")}
-                          </a>
+                          {missingInfo?.officialRatePage && (
+                            <a href={missingInfo.officialRatePage}>
+                              {t(locale, "publisherSite")}
+                            </a>
+                          )}
                         </td>
                       )}
                     </tr>
@@ -276,17 +352,35 @@ export default async function Savings({
           </div>
         )}
       </section>
+
       <a className="trust-link" href={base + "/banks/compare?" + comparison}>
         {t(locale, "compareSavings")} →
       </a>
+
       {selected?.id === "nepal" && (
-        <section>
+        <section className="panel-card">
           <h2>{t(locale, "openingDocs")}</h2>
           <p>{t(locale, "nepalOpening")}</p>
           <a href="https://nepalbank.com.np/personal/products/saving-account/normal-saving-account">
             {t(locale, "accountRequirements")}
           </a>
         </section>
+      )}
+
+      {!selected && savingsData.missing.length > 0 && (
+        <details className="panel-card panel-card-muted">
+          <summary style={{ cursor: "pointer", fontWeight: 700 }}>
+            {t(locale, "missingBanksTitle")} (
+            {numberText(locale, savingsData.missing.length)})
+          </summary>
+          <ul className="bank-list" style={{ marginTop: 12 }}>
+            {savingsData.missing.map((bank) => (
+              <li key={bank.id}>
+                <a href={base + "/banks/" + bank.id}>{bank.name}</a>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </Editorial>
   );

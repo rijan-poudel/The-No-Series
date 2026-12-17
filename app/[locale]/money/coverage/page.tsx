@@ -1,21 +1,45 @@
-import depositChecks from "../../../../src/data/fd-bank-checks.json";
-import { verificationDate } from "../../../../src/ui/verification-date";
-import { pageMetadata } from "../../../../src/ui/page-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
-import { banks } from "../../../../src/data/banks";
-import {
-  decodedCardTariffs,
-  decodedMobileTariffs,
-} from "../../../../src/data/tariffs";
-import { tariffCatalog } from "../../../../src/data/tariff-catalog";
-import { currentData } from "../../../../src/data/current";
-import { nepalDate } from "../../../../src/domain/model";
+import { callMcpTool } from "../../../../src/mcp/client";
+import type { CoverageState } from "../../../../src/data/market";
+import { verificationDate } from "../../../../src/ui/verification-date";
+import { pageMetadata } from "../../../../src/ui/page-metadata";
 import { isLocale, moneyPath, numberText, t } from "../../../../src/ui/copy";
 import { Editorial } from "../../../../src/ui/editorial";
+import { StatusBadge } from "../../../../src/ui/status-badge";
+import type { McpStatusOutput } from "../../../../src/ui/mcp-types";
+import type { Copy } from "../../../../src/domain/model";
 
 export const dynamic = "force-dynamic";
+
+type CoverageMatrixRow = {
+  id: string;
+  name: string;
+  kind: "commercial" | "development";
+  savings: CoverageState;
+  fixedDeposits: CoverageState;
+  dollarCards: CoverageState;
+  mobileBanking: CoverageState;
+  branches: number;
+  schedule: CoverageState;
+};
+
+type CoverageOutput = {
+  matrix: CoverageMatrixRow[];
+  tariffCatalog: Record<string, string | undefined>;
+  registrySource: string;
+  fdChecks: Record<string, { date?: string } | undefined>;
+};
+
+type CompareTariffOutput = {
+  rows: {
+    id: string;
+    name: string;
+    state: CoverageState;
+    edition?: Copy;
+  }[];
+};
 
 export async function generateMetadata({
   params,
@@ -33,21 +57,44 @@ export default async function Coverage({
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const { release, clock, unavailable } = await currentData();
+
+  const [statusData, coverageData, cardData, mobileData] = await Promise.all([
+    callMcpTool<McpStatusOutput>("money_get_status"),
+    callMcpTool<CoverageOutput>("money_get_coverage"),
+    callMcpTool<CompareTariffOutput>("money_compare_dollar_cards"),
+    callMcpTool<CompareTariffOutput>("money_compare_mobile_banking"),
+  ]);
+
+  const { release, summary, dataAsOf } = statusData;
   const demo = release.kind === "demo";
-  const date = nepalDate(clock);
+  const unavailable = release.unavailable;
+  const date = dataAsOf.clock;
+  const home = moneyPath(locale);
+
+  const { tariffCatalog, fdChecks: checks } = coverageData;
+  const decodedCards = cardData.rows.filter((r) => r.state === "decoded");
+  const decodedMobiles = mobileData.rows.filter((r) => r.state === "decoded");
+
   return (
-    <Editorial locale={locale} title={t(locale, "coverageTitle")}>
+    <Editorial
+      locale={locale}
+      title={t(locale, "coverageTitle")}
+      eyebrow={t(locale, "all37BanksLabel")}
+      lede={t(locale, "statusNote")}
+      actions={
+        demo ? (
+          <Link className="trust-link" href={home + "/review-lab"}>
+            {locale === "ne"
+              ? "स्रोत समीक्षा अभ्यास"
+              : "Source review walkthrough"}{" "}
+            <ArrowUpRight size={16} aria-hidden />
+          </Link>
+        ) : undefined
+      }
+    >
       {demo && <div className="demo-banner">{t(locale, "demo")}</div>}
-      {demo && (
-        <Link className="trust-link" href={moneyPath(locale) + "/review-lab"}>
-          {locale === "ne"
-            ? "स्रोत समीक्षा अभ्यास"
-            : "Source review walkthrough"}{" "}
-          <ArrowUpRight size={16} aria-hidden />
-        </Link>
-      )}
-      <section>
+
+      <section className="panel-card">
         <h2>{t(locale, "scope")}</h2>
         <p>
           {t(
@@ -58,15 +105,15 @@ export default async function Coverage({
                 ? "revoked"
                 : demo
                   ? "demoScope"
-                  : release.offers.length
+                  : release.approvedOffers
                     ? "approvedScope"
                     : "publicScope",
           )}
         </p>
-        <dl className="line-list">
+        <dl className="line-list" style={{ marginTop: 12 }}>
           <div>
             <dt>{t(locale, "reviewed")}</dt>
-            <dd>{numberText(locale, release.institutions.length)}</dd>
+            <dd>{numberText(locale, release.institutions)}</dd>
           </div>
           <div>
             <dt>{t(locale, "asOf")}</dt>
@@ -74,10 +121,93 @@ export default async function Coverage({
               <time dateTime={date}>{date}</time>
             </dd>
           </div>
+          <div>
+            <dt>{t(locale, "savingsReadings")}</dt>
+            <dd>
+              {numberText(locale, summary.coverage.savings)} /{" "}
+              {numberText(locale, summary.institutions.total)}
+            </dd>
+          </div>
+          <div>
+            <dt>{t(locale, "depositChecks")}</dt>
+            <dd>
+              {numberText(locale, summary.coverage.fixedDepositsObserved)} /{" "}
+              {numberText(locale, summary.institutions.total)}
+            </dd>
+          </div>
+          <div>
+            <dt>{t(locale, "cardTariffs")}</dt>
+            <dd>
+              {numberText(locale, summary.coverage.dollarCards)} /{" "}
+              {numberText(locale, summary.institutions.total)}
+            </dd>
+          </div>
+          <div>
+            <dt>{t(locale, "mobileTariffs")}</dt>
+            <dd>
+              {numberText(locale, summary.coverage.mobileBanking)} /{" "}
+              {numberText(locale, summary.institutions.total)}
+            </dd>
+          </div>
         </dl>
-        <p>{t(locale, "furtherScope")}</p>
+        <p className="editorial-meta">{t(locale, "furtherScope")}</p>
       </section>
-      <section>
+
+      <section className="panel-card" aria-labelledby="matrix-heading">
+        <div className="panel-header-row">
+          <h2 id="matrix-heading">{t(locale, "everyBank")}</h2>
+          <span className="editorial-meta">
+            {numberText(locale, coverageData.matrix.length)}{" "}
+            {t(locale, "banksNav").toLowerCase()}
+          </span>
+        </div>
+        <div className="coverage-matrix-wrap">
+          <table className="mobile-fee-table">
+            <thead>
+              <tr>
+                <th scope="col">{t(locale, "mobileFeeBank")}</th>
+                <th scope="col">{t(locale, "savingsNav")}</th>
+                <th scope="col">{t(locale, "fixed")}</th>
+                <th scope="col">{t(locale, "cards")}</th>
+                <th scope="col">{locale === "ne" ? "मोबाइल" : "Mobile"}</th>
+                <th scope="col">{t(locale, "navBranches")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {coverageData.matrix.map((row) => (
+                <tr key={row.id}>
+                  <th scope="row">
+                    <Link href={home + "/banks/" + row.id}>{row.name}</Link>
+                    <small>
+                      {t(
+                        locale,
+                        row.kind === "commercial"
+                          ? "commercialFilter"
+                          : "developmentFilter",
+                      )}
+                    </small>
+                  </th>
+                  <td>
+                    <StatusBadge state={row.savings} locale={locale} />
+                  </td>
+                  <td>
+                    <StatusBadge state={row.fixedDeposits} locale={locale} />
+                  </td>
+                  <td>
+                    <StatusBadge state={row.dollarCards} locale={locale} />
+                  </td>
+                  <td>
+                    <StatusBadge state={row.mobileBanking} locale={locale} />
+                  </td>
+                  <td>{numberText(locale, row.branches)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="panel-card">
         <h2>{t(locale, "fdMarket")}</h2>
         <p>{t(locale, "fdMarketIntro")}</p>
         {(
@@ -87,8 +217,8 @@ export default async function Coverage({
             ["unavailable", "noticeUnavailable"],
           ] as const
         ).map(([status, label]) => {
-          const group = banks.filter(
-            (bank) => depositChecks[bank.id].status === status,
+          const group = coverageData.matrix.filter(
+            (row) => row.fixedDeposits === status,
           );
           return (
             <details className="directory-group" key={status}>
@@ -97,28 +227,33 @@ export default async function Coverage({
                 <span>{numberText(locale, group.length)}</span>
               </summary>
               <ul className="bank-list">
-                {group.map((bank) => (
-                  <li key={bank.id}>
-                    <a href={moneyPath(locale) + "/banks/" + bank.id}>
-                      {bank.name}
-                      <small>
-                        {verificationDate(locale, depositChecks[bank.id].date)}
-                      </small>
-                    </a>
-                  </li>
-                ))}
+                {group.map((bank) => {
+                  const checkDate =
+                    checks[bank.id as keyof typeof checks]?.date ??
+                    dataAsOf.fixedDepositChecks ??
+                    date;
+                  return (
+                    <li key={bank.id}>
+                      <a href={home + "/banks/" + bank.id}>
+                        {bank.name}
+                        <small>{verificationDate(locale, checkDate)}</small>
+                      </a>
+                    </li>
+                  );
+                })}
               </ul>
             </details>
           );
         })}
       </section>
-      <section>
+
+      <section className="panel-card">
         <h2>{t(locale, "availableBreakdowns")}</h2>
         <p>{t(locale, "coverageBreakdownIntro")}</p>
         {(
           [
-            ["dollarCardFees", decodedCardTariffs, "dollarCardFees"],
-            ["mobileBankingFees", decodedMobileTariffs, "mobileBankingFees"],
+            ["dollarCardFees", decodedCards, "dollarCardFees"],
+            ["mobileBankingFees", decodedMobiles, "mobileBankingFees"],
           ] as const
         ).map(([label, rows, product]) => (
           <details className="directory-group" key={label}>
@@ -126,21 +261,15 @@ export default async function Coverage({
               {t(locale, label)} <span>{numberText(locale, rows.length)}</span>
             </summary>
             <ul className="bank-list">
-              {rows.map(({ id, reading }) => (
+              {rows.map(({ id, name, edition }) => (
                 <li key={id}>
                   <a
                     href={
-                      moneyPath(locale) +
-                      "/banks/compare?a=" +
-                      id +
-                      "&product=" +
-                      product
+                      home + "/banks/compare?a=" + id + "&product=" + product
                     }
                   >
-                    {banks.find((bank) => bank.id === id)?.name}
-                    <small>
-                      {reading.product} · {reading.edition[locale]}
-                    </small>
+                    {name}
+                    {edition && <small>{edition[locale]}</small>}
                   </a>
                 </li>
               ))}
@@ -153,7 +282,7 @@ export default async function Coverage({
             <span>{numberText(locale, Object.keys(tariffCatalog).length)}</span>
           </summary>
           <ul className="bank-list">
-            {banks
+            {coverageData.matrix
               .filter((bank) => tariffCatalog[bank.id])
               .map((bank) => (
                 <li key={bank.id}>
@@ -163,21 +292,24 @@ export default async function Coverage({
           </ul>
         </details>
       </section>
-      <section>
+
+      <section className="panel-card">
         <h2>{t(locale, "evidence")}</h2>
         <p>{t(locale, "sourcePolicy")}</p>
-        {!demo && (
-          <Link href={moneyPath(locale) + "/notices"} className="trust-link">
-            {t(locale, "bankNotices")}
-          </Link>
-        )}
-        <a
-          className="trust-link"
-          href="https://www.nrb.org.np/departments/bfr/"
-          rel="noreferrer"
-        >
-          {t(locale, "banks")} <ArrowUpRight size={16} aria-hidden />
-        </a>
+        <div className="row-links" style={{ marginTop: 10 }}>
+          {!demo && (
+            <Link href={home + "/notices"} className="trust-link">
+              {t(locale, "bankNotices")}
+            </Link>
+          )}
+          <a
+            className="trust-link"
+            href="https://www.nrb.org.np/departments/bfr/"
+            rel="noreferrer"
+          >
+            {t(locale, "banks")} <ArrowUpRight size={16} aria-hidden />
+          </a>
+        </div>
       </section>
     </Editorial>
   );

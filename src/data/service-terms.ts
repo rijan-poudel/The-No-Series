@@ -1,6 +1,6 @@
 import type { BankEntry } from "./banks";
 import type { Copy } from "../domain/model";
-type ServiceTerm = { subject: Copy; detail: Copy; url: string };
+export type ServiceTerm = { subject: Copy; detail: Copy; url: string };
 export const serviceTerms: Partial<
   Record<BankEntry["id"], readonly ServiceTerm[]>
 > = {

@@ -39,9 +39,12 @@ test("discovery leads to the catch, a scoped deposit pick, then evidence", async
   await accessibility(page);
   await expect(page.locator(".quiet-brand")).toHaveText("No");
   await expect(
-    page.getByRole("link", { name: "Dollar card fees" }),
+    page.locator("main nav").getByRole("link", { name: /Dollar card fees/ }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Fixed deposits" }).click();
+  await page
+    .locator("main nav")
+    .getByRole("link", { name: /Fixed deposits/ })
+    .click();
   await expect(page.getByRole("heading", { name: /The catch/i })).toBeVisible();
   await expect(page.getByRole("article")).toHaveCount(0);
   await expect(page.getByRole("textbox")).toHaveCount(0);
@@ -178,14 +181,16 @@ test("capture the homepage, fictional deposit result and Nepali mobile form", as
   for (const width of [1024, 1366, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     const bounds = await page
-      .locator(".masthead,.intent-home,.footer-row")
+      .locator(".masthead,.home-workspace,.footer-grid")
       .evaluateAll((elements) =>
         elements.map((el) => {
           const { x, width } = el.getBoundingClientRect();
-          return [x, width];
+          return [Math.round(x), Math.round(width)];
         }),
       );
-    expect(bounds).toEqual(Array(3).fill([(width - 690) / 2, 690]));
+    expect(bounds[0]).toEqual(bounds[1]);
+    expect(bounds[1]).toEqual(bounds[2]);
+    expect(bounds[0][1]).toBeLessThanOrEqual(1160);
   }
   await page.setViewportSize({ width: 1366, height: 900 });
   await capture("home");

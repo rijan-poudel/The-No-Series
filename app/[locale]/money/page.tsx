@@ -1,7 +1,14 @@
-import { pageMetadata } from "../../../src/ui/page-metadata";
 import { notFound } from "next/navigation";
+import { callMcpTool } from "../../../src/mcp/client";
+import { pageMetadata } from "../../../src/ui/page-metadata";
 import { MoneyHome } from "../../../src/ui/home";
 import { isLocale } from "../../../src/ui/copy";
+import type {
+  McpListBanksOutput,
+  McpStatusOutput,
+} from "../../../src/ui/mcp-types";
+
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -19,5 +26,9 @@ export default async function Money({
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  return <MoneyHome locale={locale} />;
+  const [status, listed] = await Promise.all([
+    callMcpTool<McpStatusOutput>("money_get_status"),
+    callMcpTool<McpListBanksOutput>("money_list_banks", { limit: 100 }),
+  ]);
+  return <MoneyHome locale={locale} status={status} banks={listed.banks} />;
 }

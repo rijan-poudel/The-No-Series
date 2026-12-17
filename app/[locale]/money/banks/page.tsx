@@ -1,8 +1,13 @@
-import { pageMetadata } from "../../../../src/ui/page-metadata";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { banks, registrySource, findBanks } from "../../../../src/data/banks";
-import { BankSearch } from "../../../../src/ui/bank-search";
-import { isLocale, moneyPath, numberText, t } from "../../../../src/ui/copy";
+import { callMcpTool } from "../../../../src/mcp/client";
+import { BankDirectory } from "../../../../src/ui/bank-directory";
+import { Editorial } from "../../../../src/ui/editorial";
+import { isLocale, moneyPath, t } from "../../../../src/ui/copy";
+import type { McpListBanksOutput } from "../../../../src/ui/mcp-types";
+import { pageMetadata } from "../../../../src/ui/page-metadata";
+
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -24,56 +29,31 @@ export default async function BanksPage({
   if (!isLocale(locale)) notFound();
   const { q } = await searchParams;
   const query = typeof q === "string" ? q.trim().slice(0, 100) : "";
-  const matches = findBanks(query);
-  const path = moneyPath(locale) + "/banks";
+  const listed = await callMcpTool<McpListBanksOutput>("money_list_banks", {
+    limit: 100,
+  });
+
   return (
-    <section className="bank-directory container">
-      <h1>{t(locale, "chooseBank")}</h1>
-      <p>{t(locale, "directoryIntro")}</p>
-      <a className="trust-link" href={moneyPath(locale) + "/branches"}>
-        {t(locale, "branchFinder")} →
-      </a>
-      <BankSearch locale={locale} query={query} />
-      {matches.length ? (
-        <ul className="bank-list">
-          {matches.map((bank) => (
-            <li key={bank.id}>
-              <a href={path + "/" + bank.id}>{bank.name}</a>
-            </li>
-          ))}
-        </ul>
-      ) : query ? (
-        <p>{t(locale, "noBanksFound")}</p>
-      ) : (
-        (["commercial", "development"] as const).map((kind) => {
-          const group = banks.filter((bank) => bank.kind === kind);
-          return (
-            <details className="directory-group" key={kind}>
-              <summary>
-                {t(
-                  locale,
-                  kind === "commercial" ? "commercialBank" : "developmentBank",
-                )}{" "}
-                <span>{numberText(locale, group.length)}</span>
-              </summary>
-              <ul className="bank-list">
-                {group.map((bank) => (
-                  <li key={bank.id}>
-                    <a href={path + "/" + bank.id}>
-                      {bank.name}
-                      <small>{bank.office[locale]}</small>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          );
-        })
-      )}
+    <Editorial
+      locale={locale}
+      title={t(locale, "chooseBank")}
+      eyebrow={t(locale, "all37BanksLabel")}
+      lede={t(locale, "directoryIntro")}
+      actions={
+        <Link className="trust-link" href={moneyPath(locale) + "/branches"}>
+          {t(locale, "branchFinder")} →
+        </Link>
+      }
+    >
+      <BankDirectory
+        locale={locale}
+        banks={listed.banks}
+        initialQuery={query}
+      />
       <p className="registry-credit">
-        <a href={registrySource}>{t(locale, "registry")}</a> ·{" "}
+        <a href={listed.registrySource}>{t(locale, "registry")}</a> ·{" "}
         {t(locale, "registryEdition")}
       </p>
-    </section>
+    </Editorial>
   );
 }

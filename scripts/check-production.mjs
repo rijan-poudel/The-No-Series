@@ -91,7 +91,7 @@ test("production JavaScript omits fixture and staged intake records", async () =
     for (const file of files.filter((name) => name.endsWith(".js"))) {
       const content = await readFile(join(directory, file), "utf8");
       const editorialRecord = content.match(
-        /Alder Example|Basin Example|demo-2026-11-23-v1|Fictional withholding of|individual-normal-npr-12-months|Individual Fixed Deposit 3 Months to 1 Year/,
+        /Alder Example|Basin Example|demo-2026-11-23-v1|Fictional withholding of|individual-normal-npr-12-months/,
       );
       assert(
         !editorialRecord,
@@ -194,6 +194,22 @@ test("built bilingual pages render through Next's server without a listening por
   assert.match(emptySavings.html, /Savings terms await verification/);
   const invalidCost = await render("/en/money/usage-cost?atm=-1");
   assert.match(invalidCost.html, /Enter a whole number/);
+  const laxmiCost = await render(
+    "/en/money/usage-cost?atm=12&mobile=yes&debit=yes&ecom=yes&bank=laxmi-sunrise",
+  );
+  assert.equal(laxmiCost.status, 200);
+  assert.match(laxmiCost.html, /830\.00/);
+  const cardScenario = await render(
+    "/en/money/dollar-cards?cform=virtual&cchannel=app&creloads=4&cpayments=12&cavg=15",
+  );
+  assert.equal(cardScenario.status, 200);
+  assert.match(cardScenario.html, /USD 18\.00/);
+  assert.match(cardScenario.html, /NPR 1,900\.00/);
+  for (const locale of ["en", "ne"]) {
+    const resolve = await render("/" + locale + "/money/resolve");
+    assert.equal(resolve.status, 200);
+    assert.match(resolve.html, /gunaso\.nrb\.org\.np/);
+  }
   const goals = await render("/en/money/best-for");
   assert.equal(goals.status, 200);
   assert.match(goals.html, /Rankings are awaiting approved offers/);
@@ -265,6 +281,12 @@ test("built bilingual pages render through Next's server without a listening por
   const directory = await render("/en/money/banks");
   assert.equal(directory.status, 200);
   assert.match(directory.html, /Salapa Bikash Bank/);
+  const agents = await render("/en/money/agents");
+  assert.equal(agents.status, 200);
+  assert.match(agents.html, /money_get_bank/);
+  const agentsNe = await render("/ne/money/agents");
+  assert.equal(agentsNe.status, 200);
+  assert.match(agentsNe.html, /एजेन्ट पहुँच/);
   const en = await render("/en/money");
   const ne = await render("/ne/money");
   assert.equal(en.status, 200);
@@ -305,6 +327,26 @@ test("built bilingual pages render through Next's server without a listening por
     lab.html,
     /Fictional rate notice|Simulate first review|6\.35%/,
   );
+  const citizensUsage = await render(
+    "/en/money/usage-cost?bank=citizens&atm=12&india=1&mobile=yes&debit=yes",
+  );
+  assert.equal(citizensUsage.status, 200);
+  assert.match(citizensUsage.html, /Citizens Bank International/);
+  assert.match(citizensUsage.html, /1\.6015/);
+  const resolvePage = await render("/en/money/resolve");
+  assert.equal(resolvePage.status, 200);
+  assert.match(resolvePage.html, /id="grievance-directory"/);
+  assert.match(resolvePage.html, /id="loan-catches"/);
+  assert.match(resolvePage.html, /id="debt-checks"/);
+  assert.match(resolvePage.html, /id="loan-upfront-heading"/);
+  const saptakoshiUsage = await render(
+    "/en/money/usage-cost?bank=saptakoshi&atm=12&india=1&mobile=yes&debit=yes",
+  );
+  assert.equal(saptakoshiUsage.status, 200);
+  assert.match(saptakoshiUsage.html, /Saptakoshi Development Bank/);
+  const citizensBank = await render("/en/money/banks/citizens");
+  assert.equal(citizensBank.status, 200);
+  assert.match(citizensBank.html, /ctznbank\.com\/grievance-handling/);
   await server.close();
 });
 

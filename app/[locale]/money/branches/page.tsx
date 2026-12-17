@@ -1,18 +1,38 @@
 import { notFound } from "next/navigation";
-import { banks } from "../../../../src/data/banks";
-import {
-  registerDetails,
-  nrbBranchDirectory,
-} from "../../../../src/data/bank-register-details";
-import { searchBranches, ipsSource } from "../../../../src/data/branch-search";
+import { callMcpTool } from "../../../../src/mcp/client";
+import type { CostBreakdown } from "../../../../src/data/market";
 import { isLocale, moneyPath, t, numberText } from "../../../../src/ui/copy";
 import { Editorial } from "../../../../src/ui/editorial";
 import { pageMetadata } from "../../../../src/ui/page-metadata";
+import type { McpListBanksOutput } from "../../../../src/ui/mcp-types";
+
+export const dynamic = "force-dynamic";
+
+type BranchSearchOutput = {
+  sources: {
+    ips: string;
+    nrbDirectory: string;
+  };
+  total: number;
+  pages: number;
+  current: number;
+  rows: {
+    bankId: string;
+    bankName: string;
+    bankCode: string;
+    branchCode: string;
+    branchName: string;
+  }[];
+};
+
+type GetBankOutput = { breakdown: CostBreakdown };
 
 type Params = Promise<{ locale: string }>;
+
 export async function generateMetadata({ params }: { params: Params }) {
   return pageMetadata((await params).locale, "branchFinder", "branchScope");
 }
+
 export default async function Branches({
   params,
   searchParams,
@@ -23,11 +43,31 @@ export default async function Branches({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const fields = await searchParams;
-  const bank = banks.find((entry) => entry.id === fields.bank);
+  const listed = await callMcpTool<McpListBanksOutput>("money_list_banks", {
+    limit: 100,
+  });
+  const bank = listed.banks.find((entry) => entry.id === fields.bank);
   if (fields.bank && !bank) notFound();
+
   const query =
     typeof fields.q === "string" ? fields.q.trim().slice(0, 100) : "";
-  const result = searchBranches(bank?.id ?? "", query, Number(fields.page));
+  const pageNum = Number(fields.page);
+  const [result, bankDetail] = await Promise.all([
+    callMcpTool<BranchSearchOutput>("money_search_branches", {
+      ...(bank ? { bank: bank.id } : {}),
+      ...(query ? { query } : {}),
+      ...(Number.isSafeInteger(pageNum) && pageNum >= 1
+        ? { page: pageNum }
+        : {}),
+    }),
+    bank
+      ? callMcpTool<GetBankOutput>("money_get_bank", {
+          bank: bank.id,
+          locale,
+        })
+      : Promise.resolve(null),
+  ]);
+
   const home = moneyPath(locale);
   const path = home + "/branches";
   const paramsForPage = new URLSearchParams();
@@ -38,13 +78,26 @@ export default async function Branches({
     q.set("page", String(page));
     return path + "?" + q + "#branch-results";
   }
+
+  const ipsSource = result.sources.ips;
+  const nrbBranchDirectory = result.sources.nrbDirectory;
+  const branchUrl = bankDetail?.breakdown.bank
+    ? (bankDetail.breakdown.officialSources.find(
+        (s) =>
+          s.kind === "branches" &&
+          s.url !== ipsSource &&
+          s.url !== nrbBranchDirectory,
+      )?.url ?? null)
+    : null;
+
   return (
     <Editorial
       locale={locale}
       title={t(locale, "branchFinder")}
+      eyebrow={t(locale, "branchEdition")}
       back={bank ? home + "/banks/" + bank.id : home + "/banks"}
     >
-      <p>
+      <p className="page-lede">
         {t(locale, "branchScope")}{" "}
         <a href={ipsSource}>{t(locale, "branchEdition")}</a>
       </p>
@@ -53,7 +106,7 @@ export default async function Branches({
           {t(locale, "mobileFeeBank")}
           <select name="bank" defaultValue={bank?.id ?? ""}>
             <option value="">{t(locale, "anyBank")}</option>
-            {banks.map((b) => (
+            {listed.banks.map((b) => (
               <option key={b.id} value={b.id}>
                 {b.name}
               </option>
@@ -66,54 +119,52 @@ export default async function Branches({
         </label>
         <button>{t(locale, "findBranches")}</button>
       </form>
-      <section id="branch-results" tabIndex={-1}>
-        <h2>
-          {t(locale, "branchResults")} · {numberText(locale, result.total)}
-        </h2>
-        {bank && (
-          <p>
-            <a href={registerDetails[bank.id].branchUrl ?? nrbBranchDirectory}>
-              {t(
-                locale,
-                registerDetails[bank.id].branchUrl
-                  ? "bankBranches"
-                  : "nrbBranches",
-              )}
+      <section className="panel-card" id="branch-results" tabIndex={-1}>
+        <div className="panel-header-row">
+          <h2>
+            {t(locale, "branchResults")} · {numberText(locale, result.total)}
+          </h2>
+          {bank && (
+            <a href={branchUrl ?? nrbBranchDirectory}>
+              {t(locale, branchUrl ? "bankBranches" : "nrbBranches")}
             </a>
-          </p>
-        )}
+          )}
+        </div>
         {result.total ? (
           <>
-            <table className="mobile-fee-table">
-              <caption>{t(locale, "ipsBranches")}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">{t(locale, "mobileFeeBank")}</th>
-                  <th scope="col">{t(locale, "branchName")}</th>
-                  <th scope="col">{t(locale, "branchCode")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {result.rows.map((row) => (
-                  <tr key={row.bankCode + "/" + row.code}>
-                    <td>
-                      <a href={home + "/banks/" + row.bank.id}>
-                        {row.bank.name}
-                      </a>
-                      <small>
-                        {t(locale, "ipsBankCode")} {row.bankCode}
-                      </small>
-                    </td>
-                    <th scope="row">{row.name}</th>
-                    <td>{row.code}</td>
+            <div className="table-scroll">
+              <table className="mobile-fee-table">
+                <caption>{t(locale, "ipsBranches")}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{t(locale, "mobileFeeBank")}</th>
+                    <th scope="col">{t(locale, "branchName")}</th>
+                    <th scope="col">{t(locale, "branchCode")}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {result.rows.map((row) => (
+                    <tr key={row.bankCode + "/" + row.branchCode}>
+                      <td>
+                        <a href={home + "/banks/" + row.bankId}>
+                          {row.bankName}
+                        </a>
+                        <small>
+                          {t(locale, "ipsBankCode")} {row.bankCode}
+                        </small>
+                      </td>
+                      <th scope="row">{row.branchName}</th>
+                      <td>{row.branchCode}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             {result.pages > 1 && (
               <nav
                 className="profile-actions"
                 aria-label={t(locale, "resultPages")}
+                style={{ marginBottom: 0, marginTop: 16 }}
               >
                 {result.current > 1 && (
                   <a href={pageLink(result.current - 1)}>

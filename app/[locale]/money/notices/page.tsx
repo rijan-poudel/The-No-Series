@@ -1,9 +1,8 @@
 import { pageMetadata } from "../../../../src/ui/page-metadata";
 import Link from "next/link";
-import { depositTerms } from "../../../../src/domain/picks";
 import { notFound } from "next/navigation";
-import { liveNotices } from "../../../../src/data/live-notices";
-import { noticeBanks } from "../../../../src/editorial/live-notices";
+import { callMcpTool } from "../../../../src/mcp/client";
+import type { McpLiveNoticesOutput } from "../../../../src/ui/mcp-types";
 import { isLocale, moneyPath, numberText, t } from "../../../../src/ui/copy";
 import { Editorial } from "../../../../src/ui/editorial";
 
@@ -28,25 +27,30 @@ export default async function Notices({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const query = await searchParams;
-  const banks = Object.entries(noticeBanks);
+  const live = await callMcpTool<McpLiveNoticesOutput>(
+    "money_get_live_notices",
+  );
+  const banks = Object.entries(live.banks);
   const singleBank = banks.find(([id]) => id === query.bank)?.[0];
   const chooseBank = query.bank === "choose";
-  const notices = chooseBank ? [] : await liveNotices();
+  const depositTerms = live.terms;
+  const term = depositTerms.find((value) => String(value) === query.term) ?? 12;
   const bankScope = singleBank ? "&bank=" + singleBank : "";
 
-  const term = depositTerms.find((value) => String(value) === query.term) ?? 12;
-  const rows = notices.flatMap(({ bank, effective, rates }) => {
-    if (singleBank && bank !== singleBank) return [];
-    const match = rates.find((row) => row.term === term);
-    return match ? [{ bank, effective, rate: match.rate }] : [];
-  });
+  const rows = chooseBank
+    ? []
+    : live.notices.flatMap(({ bank, effective, rates }) => {
+        if (singleBank && bank !== singleBank) return [];
+        const match = rates?.find((row) => row.term === term);
+        return match ? [{ bank, effective, rate: match.rate }] : [];
+      });
   return (
     <Editorial
       locale={locale}
       title={t(locale, "bankNotices")}
       back={moneyPath(locale) + "/coverage"}
     >
-      <section>
+      <section className="panel-card">
         {(chooseBank || singleBank) && (
           <nav className="notice-terms" aria-label={t(locale, "chooseBank")}>
             {banks.map(([id, { name }]) => (
@@ -82,10 +86,11 @@ export default async function Notices({
               <ul>
                 {rows.map(({ bank, rate, effective }) => {
                   const value = rate.slice(0, -1);
+                  const entry = live.banks[bank];
                   return (
                     <li key={bank}>
-                      <a href={noticeBanks[bank].url} rel="noreferrer">
-                        {noticeBanks[bank].name}
+                      <a href={entry?.url} rel="noreferrer">
+                        {entry?.name ?? bank}
                       </a>
                       {" · "}
                       {numberText(

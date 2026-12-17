@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
 const demo = !process.env.MONEY_E2E_PUBLIC;
-const port = demo ? 3210 : 3211;
+const port = Number(process.env.MONEY_E2E_PORT) || (demo ? 3210 : 3211);
 export default defineConfig({
   testDir: "./tests/e2e",
   testMatch: demo ? "**/journey.spec.ts" : "**/public.spec.ts",
