@@ -33,6 +33,7 @@ jobs:
           path: bank-watch/state.json
           key: bank-watch-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: bank-watch-v1-
+      - run: node scripts/check-publishers.ts
       - name: Read public bank documents
         run: |
           if [ "${{ inputs.targeted }}" = "true" ]; then
