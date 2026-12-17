@@ -1,3 +1,4 @@
+import { indicators } from "../src/editorial/regulator.ts";
 import { mkdir, readFile, writeFile, appendFile } from "node:fs/promises";
 
 import { setTimeout as pause } from "node:timers/promises";
@@ -242,10 +243,15 @@ await Promise.all(
 );
 await closeBrowser();
 const gaps = coverageGaps(results);
+const regulatory = await indicators(gaps, state, at);
+const backups = regulatory
+  .filter((r) => "row" in r && r.row)
+  .map((r) => r.bank);
+const missing = gaps.filter((bank) => !backups.includes(bank));
 await writeFile(file, JSON.stringify(state));
 await writeFile(
   directory + "/report.json",
-  JSON.stringify({ at, gaps, results }, null, 2),
+  JSON.stringify({ at, gaps, regulatory, missing, results }, null, 2),
 );
 const summary = [
   "## Bank document watch",
@@ -253,6 +259,9 @@ const summary = [
   "Review only. No prices published.",
   "No numeric fee, threshold or rate candidates in complete reads — " +
     (gaps.join(", ") || "none"),
+  "NRB indicators only (no retail confirmation) — " +
+    (backups.join(", ") || "none"),
+  "No usable source — " + (missing.join(", ") || "none"),
   ...Object.entries(Object.groupBy(results, (r) => r.status)).map(
     ([status, list]) =>
       "- " +
