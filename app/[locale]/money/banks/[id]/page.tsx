@@ -93,13 +93,16 @@ export default async function BankPage({
         locale,
         bank.kind === "commercial" ? "commercialBank" : "developmentBank",
       )}
-      back={home + "/banks"}
+      back={home + "/coverage"}
       actions={
         <>
-          <Link className="filter-chip" href={home + "/banks/compare?a=" + id}>
+          <Link className="filter-chip" href={home + "/compare?a=" + id}>
             {t(locale, "intentCompare")}
           </Link>
-          <Link className="filter-chip" href={home + "/usage-cost?bank=" + id}>
+          <Link
+            className="filter-chip"
+            href={home + "/mobile-banking?view=everyday&bank=" + id}
+          >
             {t(locale, "usageCost")}
           </Link>
           <Link className="filter-chip" href={home + "/savings?bank=" + id}>
@@ -397,7 +400,10 @@ export default async function BankPage({
       >
         <div className="panel-header-row">
           <h2 id="usage-heading">{t(locale, "everydayUsageTitle")}</h2>
-          <Link className="trust-link" href={home + "/usage-cost?bank=" + id}>
+          <Link
+            className="trust-link"
+            href={home + "/mobile-banking?view=everyday&bank=" + id}
+          >
             {t(locale, "calculateCost")}
           </Link>
         </div>
@@ -570,7 +576,7 @@ export default async function BankPage({
             </a>
           )}
           {hasNoticeCheck && (
-            <Link href={home + "/notices?bank=" + id}>
+            <Link href={home + "/fixed-deposits?term=12&payout=maturity"}>
               {t(locale, "bankRates")}
             </Link>
           )}

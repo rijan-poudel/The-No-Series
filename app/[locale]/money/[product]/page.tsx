@@ -6,17 +6,23 @@ import {
   digits,
   type Release,
 } from "../../../../src/domain/model";
-import { editorialPicks, readPriority } from "../../../../src/domain/picks";
+import {
+  depositTerms,
+  editorialPicks,
+  readPriority,
+} from "../../../../src/domain/picks";
 import type { CardScenarioResult } from "../../../../src/domain/card-scenario";
 import type {
   McpListBanksOutput,
   McpLiveNoticesOutput,
 } from "../../../../src/ui/mcp-types";
+import type { CardCompareRow } from "../../../../src/ui/guide";
 import {
-  CategoryGuide,
-  type CardCompareRow,
-  type ObservedFdRow,
-} from "../../../../src/ui/guide";
+  ParkMoneyView,
+  type LiveNoticeItem,
+  type ObservedFdItem,
+} from "../../../../src/ui/park-money-view";
+import { DollarCardsView } from "../../../../src/ui/dollar-cards-view";
 import { isLocale } from "../../../../src/ui/copy";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +39,7 @@ type FindBestOutput = {
     leaders: Pick[];
     rows: Pick[];
   };
-  observed?: ObservedFdRow[];
+  observed?: ObservedFdItem[];
 };
 
 type CompareCardsOutput = {
@@ -65,10 +71,90 @@ export default async function ProductPage({
   const parsed = productSchema.safeParse(product);
   if (!isLocale(locale) || !parsed.success) notFound();
   const query = await searchParams;
-  const choice = readPriority(parsed.data, query);
+  const parsedChoice = readPriority(parsed.data, query);
 
   const str = (key: string) =>
     typeof query[key] === "string" ? query[key] : undefined;
+
+  if (parsed.data === "fixed-deposits") {
+    const term =
+      parsedChoice?.product === "fixed-deposits"
+        ? parsedChoice.term
+        : (depositTerms.find((v) => String(v) === str("term")) ?? 12);
+    const payout =
+      parsedChoice?.product === "fixed-deposits"
+        ? parsedChoice.payout
+        : str("payout") === "quarterly"
+          ? "quarterly"
+          : "maturity";
+
+    const best = await callMcpTool<FindBestOutput>("money_find_best", {
+      product: "fixed-deposits",
+      term,
+      payout,
+      includeObserved: true,
+    });
+
+    const releaseKind = best.release.kind;
+    const releaseRevoked = best.release.revoked;
+    const unavailable = best.release.unavailable;
+    const verifiedRows = best.editorial.rows;
+    const leaderIds = best.editorial.leaders.map((l) => l.offer.id);
+
+    const liveNoticeRes =
+      releaseKind === "public" && !releaseRevoked && !verifiedRows.length
+        ? await callMcpTool<McpLiveNoticesOutput>("money_get_live_notices", {
+            term,
+          })
+        : null;
+
+    const notices: LiveNoticeItem[] = liveNoticeRes
+      ? liveNoticeRes.notices
+          .filter(
+            (row): row is { bank: string; effective: string; rate: string } =>
+              Boolean(row.rate),
+          )
+          .map(({ bank, effective, rate }) => ({
+            bank,
+            bankName: liveNoticeRes.banks[bank]?.name ?? bank,
+            url: liveNoticeRes.banks[bank]?.url ?? "",
+            effective,
+            rate,
+          }))
+      : [];
+
+    return (
+      <ParkMoneyView
+        locale={locale}
+        term={term}
+        payout={payout}
+        releaseKind={releaseKind}
+        releaseRevoked={releaseRevoked}
+        unavailable={unavailable}
+        verifiedRows={verifiedRows}
+        leaderIds={leaderIds}
+        observed={best.observed ?? []}
+        notices={notices}
+      />
+    );
+  }
+
+  // Dollar Cards ("Pay in dollars")
+  const fee =
+    parsedChoice?.product === "dollar-cards"
+      ? parsedChoice.fee
+      : str("fee") === "app"
+        ? "app"
+        : str("fee") === "branch"
+          ? "branch"
+          : "issuance";
+  const form =
+    parsedChoice?.product === "dollar-cards"
+      ? parsedChoice.form
+      : str("form") === "physical"
+        ? "physical"
+        : "virtual";
+
   const cform = str("cform") === "physical" ? "physical" : "virtual";
   const cchannel = str("cchannel") === "branch" ? "branch" : "app";
   const creloadsRaw = str("creloads") ?? "4";
@@ -87,74 +173,34 @@ export default async function ProductPage({
     cavgNum <= 500;
 
   const [best, cardData, listedBanks] = await Promise.all([
-    choice
-      ? callMcpTool<FindBestOutput>("money_find_best", {
-          ...choice,
-          includeObserved: true,
-        })
-      : parsed.data === "fixed-deposits"
-        ? callMcpTool<FindBestOutput>("money_find_best", {
-            product: "fixed-deposits",
-            term: 12,
-            payout: "maturity",
-            includeObserved: true,
-          })
-        : Promise.resolve(null),
-    parsed.data === "dollar-cards"
-      ? callMcpTool<CompareCardsOutput>("money_compare_dollar_cards", {
-          form: cform,
-          channel: cchannel,
-          reloads: validCardScenario ? creloadsNum : 4,
-          payments: validCardScenario ? cpaymentsNum : 12,
-          avgUsd: validCardScenario ? cavgNum : 15,
-        })
-      : Promise.resolve(null),
-    parsed.data === "dollar-cards"
-      ? callMcpTool<McpListBanksOutput>("money_list_banks", { limit: 100 })
-      : Promise.resolve(null),
+    callMcpTool<FindBestOutput>("money_find_best", {
+      product: "dollar-cards",
+      fee,
+      form,
+    }),
+    callMcpTool<CompareCardsOutput>("money_compare_dollar_cards", {
+      form: cform,
+      channel: cchannel,
+      reloads: validCardScenario ? creloadsNum : 4,
+      payments: validCardScenario ? cpaymentsNum : 12,
+      avgUsd: validCardScenario ? cavgNum : 15,
+    }),
+    callMcpTool<McpListBanksOutput>("money_list_banks", { limit: 100 }),
   ]);
 
-  const releaseKind = best?.release.kind ?? "public";
-  const releaseRevoked = best?.release.revoked ?? false;
-  const unavailable = best?.release.unavailable ?? false;
-  const results = choice && best ? best.editorial : null;
-
-  const liveNoticeRes =
-    choice?.product === "fixed-deposits" &&
-    releaseKind === "public" &&
-    !releaseRevoked &&
-    !results?.rows.length
-      ? await callMcpTool<McpLiveNoticesOutput>("money_get_live_notices", {
-          term: choice.term,
-        })
-      : null;
-
-  const notices = liveNoticeRes
-    ? liveNoticeRes.notices
-        .filter(
-          (row): row is { bank: string; effective: string; rate: string } =>
-            Boolean(row.rate),
-        )
-        .map(({ bank, effective, rate }) => ({ bank, effective, rate }))
-    : null;
-
-  const cardRows = cardData
-    ? cardData.rows.filter((row) => row.state === "decoded")
-    : undefined;
-
+  const cardRows = cardData.rows.filter((row) => row.state === "decoded");
   const bankNames = Object.fromEntries(
-    (listedBanks?.banks ?? []).map((b) => [b.id, b.name]),
+    listedBanks.banks.map((b) => [b.id, b.name]),
   );
 
   return (
-    <CategoryGuide
+    <DollarCardsView
       locale={locale}
-      product={parsed.data}
-      choice={choice}
-      results={results}
-      notices={notices}
-      noticeBanks={liveNoticeRes?.banks}
-      observed={best?.observed}
+      initialFee={fee}
+      initialForm={form}
+      releaseKind={best.release.kind}
+      verifiedRows={best.editorial.rows}
+      leaderIds={best.editorial.leaders.map((l) => l.offer.id)}
       cardRows={cardRows}
       scenarioQuery={{
         cform: str("cform"),
@@ -162,12 +208,10 @@ export default async function ProductPage({
         creloads: str("creloads"),
         cpayments: str("cpayments"),
         cavg: str("cavg"),
+        valid: validCardScenario,
       }}
-      scenarioResults={cardData?.scenarioResults}
+      scenarioResults={cardData.scenarioResults ?? []}
       bankNames={bankNames}
-      releaseKind={releaseKind}
-      releaseRevoked={releaseRevoked}
-      unavailable={unavailable}
     />
   );
 }

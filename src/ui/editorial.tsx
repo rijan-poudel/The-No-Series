@@ -2,6 +2,7 @@ import { Info } from "lucide-react";
 import Link from "next/link";
 
 import { moneyPath, t, type Locale } from "./copy";
+import { CategorySwitcherBar } from "./results-primitives";
 
 export function Editorial({
   locale,
@@ -10,6 +11,7 @@ export function Editorial({
   lede,
   back,
   actions,
+  activeCategory,
   children,
 }: {
   locale: Locale;
@@ -18,10 +20,14 @@ export function Editorial({
   lede?: string;
   back?: string;
   actions?: React.ReactNode;
+  activeCategory?: "fixed" | "savings" | "dollar" | "mobile" | "compare";
   children: React.ReactNode;
 }) {
   return (
     <div className="container editorial workspace-page">
+      {activeCategory && (
+        <CategorySwitcherBar locale={locale} active={activeCategory} />
+      )}
       <div className="page-top-bar">
         <div className="trail">
           <Link href={back ?? moneyPath(locale)}>{t(locale, "back")}</Link>

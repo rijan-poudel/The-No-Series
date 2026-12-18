@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { callMcpTool } from "../../../../src/mcp/client";
 import type { CostBreakdown } from "../../../../src/data/market";
@@ -95,7 +96,21 @@ export default async function Branches({
       locale={locale}
       title={t(locale, "branchFinder")}
       eyebrow={t(locale, "branchEdition")}
-      back={bank ? home + "/banks/" + bank.id : home + "/banks"}
+      back={bank ? home + "/banks/" + bank.id : home + "/coverage"}
+      actions={
+        <nav className="mode-tabs" aria-label={t(locale, "branchesAndHelp")}>
+          <Link
+            href={home + "/branches"}
+            className="mode-tab"
+            aria-current="page"
+          >
+            {t(locale, "helpTabBranches")}
+          </Link>
+          <Link href={home + "/resolve"} className="mode-tab">
+            {t(locale, "helpTabProblems")}
+          </Link>
+        </nav>
+      }
     >
       <p className="page-lede">
         {t(locale, "branchScope")}{" "}

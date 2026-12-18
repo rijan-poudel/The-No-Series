@@ -3,7 +3,7 @@
 import { Clock, CircleMinus } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-
+import { BankAvatar } from "./bank-avatar";
 import { BankSearch, matchBanks } from "./bank-search";
 import { moneyPath, numberText, t, type Locale } from "./copy";
 import type { McpBankSummary } from "./mcp-types";
@@ -23,7 +23,8 @@ export function BankDirectory({
 }) {
   const [filter, setFilter] = useState<FilterKind>("all");
   const [textFilter, setTextFilter] = useState(initialQuery);
-  const base = moneyPath(locale) + "/banks";
+  const base = moneyPath(locale);
+  const bankBase = base + "/banks";
 
   const filtered = useMemo(() => {
     let rows = textFilter.trim() ? matchBanks(banks, textFilter) : banks;
@@ -82,7 +83,7 @@ export function BankDirectory({
               onClick={() => setFilter(key)}
             >
               <span>{label}</span>
-              <span>{numberText(locale, counts[key])}</span>
+              <span className="tabular">{numberText(locale, counts[key])}</span>
             </button>
           ))}
         </div>
@@ -100,9 +101,10 @@ export function BankDirectory({
           {filtered.map((bank) => (
             <article className="bank-card" key={bank.id}>
               <div className="bank-card-head">
+                <BankAvatar id={bank.id} name={bank.name} size="md" />
                 <div>
                   <h2>
-                    <Link href={base + "/" + bank.id}>{bank.name}</Link>
+                    <Link href={bankBase + "/" + bank.id}>{bank.name}</Link>
                   </h2>
                   <p className="bank-card-sub">
                     {bank.office[locale]} ·{" "}
@@ -137,7 +139,7 @@ export function BankDirectory({
                     coverageStateLabels[state][locale];
                   return (
                     <Link
-                      href={base + "/" + bank.id + "#" + anchor}
+                      href={bankBase + "/" + bank.id + "#" + anchor}
                       key={key}
                       className={"availability " + state}
                       title={description}
@@ -155,7 +157,6 @@ export function BankDirectory({
               </div>
               <div className="bank-card-foot">
                 <Link href={base + "/compare?a=" + bank.id}>
-                  {" "}
                   {t(locale, "intentCompare")}
                 </Link>
               </div>

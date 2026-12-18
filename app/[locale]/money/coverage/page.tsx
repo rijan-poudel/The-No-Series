@@ -1,14 +1,17 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-
 import { callMcpTool } from "../../../../src/mcp/client";
 import type { CoverageState } from "../../../../src/data/market";
 import { verificationDate } from "../../../../src/ui/verification-date";
 import { pageMetadata } from "../../../../src/ui/page-metadata";
 import { isLocale, moneyPath, numberText, t } from "../../../../src/ui/copy";
+import { BankDirectory } from "../../../../src/ui/bank-directory";
 import { Editorial } from "../../../../src/ui/editorial";
 import { StatusBadge } from "../../../../src/ui/status-badge";
-import type { McpStatusOutput } from "../../../../src/ui/mcp-types";
+import type {
+  McpListBanksOutput,
+  McpStatusOutput,
+} from "../../../../src/ui/mcp-types";
 import type { Copy } from "../../../../src/domain/model";
 
 export const dynamic = "force-dynamic";
@@ -52,18 +55,25 @@ export async function generateMetadata({
 
 export default async function Coverage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ q?: string }>;
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
 
-  const [statusData, coverageData, cardData, mobileData] = await Promise.all([
-    callMcpTool<McpStatusOutput>("money_get_status"),
-    callMcpTool<CoverageOutput>("money_get_coverage"),
-    callMcpTool<CompareTariffOutput>("money_compare_dollar_cards"),
-    callMcpTool<CompareTariffOutput>("money_compare_mobile_banking"),
-  ]);
+  const { q } = await searchParams;
+  const query = typeof q === "string" ? q.trim().slice(0, 100) : "";
+
+  const [statusData, coverageData, cardData, mobileData, listed] =
+    await Promise.all([
+      callMcpTool<McpStatusOutput>("money_get_status"),
+      callMcpTool<CoverageOutput>("money_get_coverage"),
+      callMcpTool<CompareTariffOutput>("money_compare_dollar_cards"),
+      callMcpTool<CompareTariffOutput>("money_compare_mobile_banking"),
+      callMcpTool<McpListBanksOutput>("money_list_banks", { limit: 100 }),
+    ]);
 
   const { release, summary, dataAsOf } = statusData;
   const demo = release.kind === "demo";
@@ -82,13 +92,21 @@ export default async function Coverage({
       eyebrow={t(locale, "all37BanksLabel")}
       lede={t(locale, "statusNote")}
       actions={
-        demo ? (
-          <Link className="trust-link" href={home + "/review-lab"}>
-            {locale === "ne"
-              ? "स्रोत समीक्षा अभ्यास"
-              : "Source review walkthrough"}{" "}
+        <div className="row-links">
+          <Link className="btn btn-secondary btn-sm" href={home + "/branches"}>
+            {t(locale, "branchFinder")}
           </Link>
-        ) : undefined
+          {demo && (
+            <Link
+              className="btn btn-secondary btn-sm"
+              href={home + "/review-lab"}
+            >
+              {locale === "ne"
+                ? "स्रोत समीक्षा अभ्यास"
+                : "Source review walkthrough"}
+            </Link>
+          )}
+        </div>
       }
     >
       {demo && <div className="demo-banner">{t(locale, "demo")}</div>}
@@ -150,6 +168,22 @@ export default async function Coverage({
           </div>
         </dl>
         <p className="editorial-meta">{t(locale, "furtherScope")}</p>
+      </section>
+
+      {/* Merged 37-Bank Directory */}
+      <section className="panel-card" aria-labelledby="directory-heading">
+        <div className="panel-header-row">
+          <h2 id="directory-heading">{t(locale, "allBanks")}</h2>
+          <span className="editorial-meta">
+            {numberText(locale, listed.banks.length)}{" "}
+            {t(locale, "banksNav").toLowerCase()}
+          </span>
+        </div>
+        <BankDirectory
+          locale={locale}
+          banks={listed.banks}
+          initialQuery={query}
+        />
       </section>
 
       <section className="panel-card" aria-labelledby="matrix-heading">
@@ -262,11 +296,7 @@ export default async function Coverage({
             <ul className="bank-list">
               {rows.map(({ id, name, edition }) => (
                 <li key={id}>
-                  <a
-                    href={
-                      home + "/banks/compare?a=" + id + "&product=" + product
-                    }
-                  >
+                  <a href={home + "/compare?a=" + id + "&product=" + product}>
                     {name}
                     {edition && <small>{edition[locale]}</small>}
                   </a>
@@ -297,7 +327,10 @@ export default async function Coverage({
         <p>{t(locale, "sourcePolicy")}</p>
         <div className="row-links" style={{ marginTop: 10 }}>
           {!demo && (
-            <Link href={home + "/notices"} className="trust-link">
+            <Link
+              href={home + "/fixed-deposits?term=12&payout=maturity"}
+              className="trust-link"
+            >
               {t(locale, "bankNotices")}
             </Link>
           )}

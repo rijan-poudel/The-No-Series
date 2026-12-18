@@ -313,7 +313,25 @@ export default async function Resolve({
   });
 
   return (
-    <Editorial locale={locale} title={t(locale, "resolveTitle")} back={base}>
+    <Editorial
+      locale={locale}
+      title={t(locale, "resolveTitle")}
+      back={base}
+      actions={
+        <nav className="mode-tabs" aria-label={t(locale, "branchesAndHelp")}>
+          <Link href={base + "/branches"} className="mode-tab">
+            {t(locale, "helpTabBranches")}
+          </Link>
+          <Link
+            href={base + "/resolve"}
+            className="mode-tab"
+            aria-current="page"
+          >
+            {t(locale, "helpTabProblems")}
+          </Link>
+        </nav>
+      }
+    >
       <p>{t(locale, "resolveIntro")}</p>
 
       <nav className="jump-nav" aria-label={t(locale, "onThisPage")}>

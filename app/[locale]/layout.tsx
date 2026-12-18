@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/noto-sans-devanagari";
+import "../tokens.css";
 import "../styles.css";
+import { catalogVersion, marketSummary } from "../../src/data/market";
 import { isLocale } from "../../src/ui/copy";
 import { SiteShell } from "../../src/ui/shell";
 
@@ -25,7 +27,13 @@ export default async function Layout({
   return (
     <html lang={locale}>
       <body>
-        <SiteShell locale={locale}>{children}</SiteShell>
+        <SiteShell
+          locale={locale}
+          checkedDate={catalogVersion}
+          bankCount={marketSummary.institutions.total}
+        >
+          {children}
+        </SiteShell>
       </body>
     </html>
   );

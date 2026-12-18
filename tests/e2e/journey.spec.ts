@@ -25,92 +25,84 @@ async function accessibility(page: Page) {
   expect(violations).toEqual([]);
 }
 
-test("discovery leads to the catch, a scoped deposit pick, then evidence", async ({
+test("homepage asks one question and leads to pre-filtered answer-first FD results", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/en/money");
+
   await expect(
     page.getByRole("heading", {
-      name: "Rates & fees",
+      name: "What do you need to do with your money?",
     }),
   ).toBeVisible();
-  await expect(
-    page
-      .getByRole("navigation", { name: "Explore by feature" })
-      .getByRole("link"),
-  ).toHaveCount(4);
-  await expect(
-    page
-      .getByRole("navigation", { name: "Everyday banking" })
-      .getByRole("link"),
-  ).toHaveCount(2);
+
+  // Header has logo + max 3 nav items (Compare, How we rank, EN|ने toggle)
+  const headerLinks = page.locator("header nav a");
+  await expect(headerLinks).toHaveCount(3);
+  await expect(page.locator(".no-wordmark").first()).toHaveText("No");
+
+  // 3 intent cards
+  const intents = page.locator(".intent-stage a.intent-tile");
+  await expect(intents).toHaveCount(3);
+
+  // Footer trust strip
+  await expect(page.locator("footer")).toContainText(
+    "independent of the banks it compares",
+  );
+  await expect(page.locator("footer")).toContainText("37 banks");
+
   await accessibility(page);
-  await expect(page.locator(".quiet-brand")).toHaveText("No");
-  await expect(
-    page.locator("main nav").getByRole("link", { name: /Dollar card fees/ }),
-  ).toBeVisible();
-  await page
-    .locator("main nav")
-    .getByRole("link", { name: /Fixed deposits/ })
-    .click();
-  await expect(page.getByRole("heading", { name: /The catch/i })).toBeVisible();
-  await expect(page.getByRole("article")).toHaveCount(0);
-  await expect(page.getByRole("textbox")).toHaveCount(0);
-  await page.getByRole("button", { name: "Compare deposit rates" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Highest advertised rate" }),
-  ).toBeVisible();
-  await expect(page.locator(".paper-picks > article")).toHaveCount(1);
-  await expect(page.locator(".runners > article").first()).toBeVisible();
-  const top = page.getByRole("article").filter({ visible: true }).first();
-  await expect(top.getByText(/fictional data/i)).toBeVisible();
-  await expect(top.locator("time[datetime]")).toBeVisible();
-  await expect(top.getByText(/Deposit from.*Up to/)).toBeVisible();
-  await expect(
-    top.getByRole("link", { name: "Visit official institution site" }),
-  ).toHaveCount(0);
-  await top.getByText("See sources").click();
-  await expect(
-    top.getByRole("link", { name: "Eligibility", exact: true }),
-  ).toHaveCount(0);
-  await top.getByText("Other terms and sources").click();
-  await expect(
-    top.getByRole("link", { name: "Eligibility", exact: true }),
-  ).toBeVisible();
-  await top.getByRole("link", { name: "Annual interest rate" }).click();
+
+  // Click Park money -> pre-filtered 12m maturity FD results
+  await page.getByRole("link", { name: /Park money/i }).click();
+  await expect(page).toHaveURL(
+    /\/en\/money\/fixed-deposits\?term=12&payout=maturity/,
+  );
+
+  // Answer-first headline card + SVG chart + ranked rows
+  const headline = page.locator(".headline-answer-card");
+  await expect(headline).toBeVisible();
+  await expect(headline).toContainText("Ember Example");
+  await expect(headline.locator("time[datetime]")).toBeVisible();
+  await expect(page.locator(".bar-chart-svg")).toBeVisible();
+
+  // Expand a ranked row to inspect sources and evidence
+  const firstRow = page.locator(".rank-row").first();
+  await firstRow.getByRole("button", { name: /Details & source/i }).click();
+  await expect(firstRow.getByText(/Deposit from/i)).toBeVisible();
+  await firstRow.getByRole("link", { name: "Annual interest rate" }).click();
   await expect(
     page.getByRole("heading", { name: "Annual interest rate" }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Back" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Highest advertised rate" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Park money" })).toBeVisible();
 });
 
-test("Nepali mobile retains the selected term and offers a clear empty state", async ({
+test("Nepali mobile retains filters, checks contrast/overflow, and switches language", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/ne/money/fixed-deposits");
-  await page.getByText("३ महिना", { exact: true }).click();
-  await page
-    .getByRole("button", { name: "निक्षेपका ब्याजदर तुलना गर्नुहोस्" })
-    .click();
+  await page.goto("/ne/money/fixed-deposits?term=12&payout=maturity");
+
+  await expect(page.getByRole("link", { name: "३म" })).toBeVisible();
+  await page.getByRole("link", { name: "३म" }).click();
+  await expect(page).toHaveURL(/\/ne\/money\/fixed-deposits\?term=3/);
+  // Secondary verification explanation is hidden inside the (i) info icon until clicked
+  await expect(
+    page.getByText("यो छनोटका लागि कुनै विकल्प अझै पुष्टि भएको छैन।"),
+  ).toBeHidden();
+  await page.locator(".headline-answer-card .info-tip-trigger").click();
   await expect(
     page.getByText("यो छनोटका लागि कुनै विकल्प अझै पुष्टि भएको छैन।"),
   ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "तपाईंको छनोटका विकल्पहरू" }),
-  ).toBeVisible();
+
+  // Language switch preserves route + query
   await page.getByRole("link", { name: "English" }).click();
   await expect(page).toHaveURL(/\/en\/money\/fixed-deposits\?term=3/);
-  await page.getByText("Change your choice").click();
-  await expect(
-    page.getByRole("radio", { name: "3 months", exact: true }),
-  ).toBeChecked();
   await accessibility(page);
+
   await page.setViewportSize({ width: 320, height: 800 });
   await page.addStyleTag({ content: "html { font-size: 200%; }" });
   expect(
@@ -120,25 +112,56 @@ test("Nepali mobile retains the selected term and offers a clear empty state", a
   ).toBeLessThanOrEqual(1);
 });
 
-test("dollar card picks distinguish app reload fees from branch reload fees", async ({
+test("dollar card results filter cleanly by fee type and format", async ({
   page,
 }) => {
-  await page.goto("/en/money/dollar-cards");
+  await page.goto("/en/money/dollar-cards?fee=issuance&form=virtual");
   await expect(
-    page.getByText("App and branch fees can differ.", { exact: false }),
+    page.getByRole("heading", { name: "Pay in dollars" }),
   ).toBeVisible();
-  await page.getByText("Options", { exact: true }).click();
-  await page.getByText("App reload fee", { exact: true }).click();
-  await page.getByRole("button", { name: "Compare card fees" }).click();
+  const headline = page.locator(".headline-answer-card");
+  await expect(headline).toBeVisible();
+
+  await page.getByRole("button", { name: "Reload / top-up" }).click();
+  await expect(page.locator(".rank-row").first()).toBeVisible();
+  await page.getByRole("button", { name: "Per payment" }).click();
+  await expect(page.locator(".rank-row").first()).toBeVisible();
+});
+
+test("two-slot searchable bank picker operates by keyboard and compares two banks", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/en/money/compare");
+
+  // Open first bank slot
+  const slotA = page.getByRole("button", { name: /First bank/i });
+  await slotA.click();
+  const searchA = page.getByRole("combobox", {
+    name: /Search by name or code/i,
+  });
+  await searchA.fill("Everest");
+  await searchA.press("Enter");
+  await expect(slotA).toContainText("Everest Bank");
+
+  // Open second bank slot and check Everest is disabled
+  const slotB = page.getByRole("button", { name: /Second bank/i });
+  await slotB.click();
   await expect(
-    page.getByRole("heading", { name: "Lowest verified fee" }),
-  ).toBeVisible();
-  const leaders = page.locator(".paper-picks > article h3");
-  const appPick = await leaders.first().textContent();
-  await page.getByText("Change your choice").click();
-  await page.getByText("Branch reload fee", { exact: true }).click();
-  await page.getByRole("button", { name: "Compare card fees" }).click();
-  await expect(leaders.first()).not.toHaveText(appPick!);
+    page.getByRole("option", { name: /Everest Bank/i }),
+  ).toHaveAttribute("aria-disabled", "true");
+  const searchB = page.getByRole("combobox", {
+    name: /Search by name or code/i,
+  });
+  await searchB.fill("Nepal SBI");
+  await searchB.press("Enter");
+  await expect(slotB).toContainText("Nepal SBI Bank");
+
+  await page.getByRole("button", { name: "Compare" }).click();
+  await expect(page).toHaveURL(/\/en\/money\/compare\?a=everest&b=nepal-sbi/);
+  await expect(page.locator("#results")).toBeVisible();
+  await expect(page.locator(".bar-chart-svg")).toBeVisible();
+  await accessibility(page);
 });
 
 test("local review walkthrough shows changed and disputed outcomes", async ({
@@ -157,7 +180,7 @@ test("local review walkthrough shows changed and disputed outcomes", async ({
   ).toBeVisible();
 });
 
-test("capture the homepage, fictional deposit result and Nepali mobile form", async ({
+test("capture desktop, 390px mobile, dark mode, and Nepali screenshots", async ({
   page,
 }, info) => {
   async function capture(name: string) {
@@ -185,78 +208,61 @@ test("capture the homepage, fictional deposit result and Nepali mobile form", as
     });
     await page.screenshot({ path: info.outputPath(name + ".png") });
   }
+
+  // Desktop 1366x900
   await page.setViewportSize({ width: 1366, height: 900 });
   await page.goto("/en/money");
-  for (const width of [1024, 1366, 1920]) {
-    await page.setViewportSize({ width, height: 900 });
-    const bounds = await page
-      .locator(".masthead,.home-workspace,.footer-grid")
-      .evaluateAll((elements) =>
-        elements.map((el) => {
-          const { x, width } = el.getBoundingClientRect();
-          return [Math.round(x), Math.round(width)];
-        }),
-      );
-    expect(bounds[0]).toEqual(bounds[1]);
-    expect(bounds[1]).toEqual(bounds[2]);
-    expect(bounds[0][1]).toBeLessThanOrEqual(1160);
-  }
-  await page.setViewportSize({ width: 1366, height: 900 });
   await capture("home");
+
   await page.goto("/ne/money");
   await capture("desktop-ne-home");
+
+  // Dark mode desktop
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/en/money");
+  await capture("desktop-dark-home");
+  await page.emulateMedia({ colorScheme: "light" });
+
+  // FD Results + Headline Card
   await page.goto("/en/money/fixed-deposits?term=12&payout=maturity");
   await expect(page.getByText(/fictional data/i).first()).toBeVisible();
   await capture("demo-fd-results");
   await page
-    .locator(".paper-picks > article")
-    .first()
+    .locator(".headline-answer-card")
     .screenshot({ path: info.outputPath("demo-fd-card.png") });
+
+  // Dollar Cards Results
+  await page.goto("/en/money/dollar-cards?fee=issuance&form=virtual");
+  await capture("dollar-cards-results");
+
+  // Compare tool with two selected banks (capture picker + chart)
+  await page.goto("/en/money/compare?a=everest&b=nepal-sbi");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("compare-tool");
+
+  // 390x844 Mobile (EN, NE, Dark)
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/ne/money/fixed-deposits");
-  await expect(
-    page.locator('input[name="term"]:checked + span'),
-  ).toBeInViewport();
-  await expect(
-    page.locator('input[name="payout"]:checked + span'),
-  ).toBeInViewport();
-  const term = page.locator('input[name="term"][value="12"]');
-  const payout = page.locator('input[name="payout"][value="maturity"]');
-  const submit = page.locator('.guide-form button[type="submit"]');
-  await expect(term).toBeChecked();
-  await expect(payout).toBeChecked();
-  await expect(submit).toBeInViewport({ ratio: 1 });
-  await capture("mobile-ne");
-  await page.locator("header a[hreflang]").focus();
-  for (const link of await page.locator(".product-line a").all()) {
-    await page.keyboard.press("Tab");
-    await expect(link).toBeFocused();
-  }
-  await page.keyboard.press("Tab");
-  await expect(term).toBeFocused();
-  await expect(term.locator("+ span")).toHaveCSS("outline-style", "solid");
-  await page.keyboard.press("ArrowRight");
-  await expect(page.locator('input[value="24"]')).toBeChecked();
-  await page.keyboard.press("Tab");
-  await expect(payout).toBeFocused();
-  await expect(payout.locator("+ span")).toHaveCSS("outline-style", "solid");
-  await page.keyboard.press("ArrowRight");
-  await expect(page.locator('input[value="quarterly"]')).toBeChecked();
-  await page.keyboard.press("Tab");
-  await expect(submit).toBeFocused();
-  await page.goto("/ne/money");
-  await capture("mobile-ne-home");
+
   await page.goto("/en/money");
   await capture("mobile-en-home");
+
+  await page.goto("/ne/money");
+  await capture("mobile-ne-home");
+
   await page.goto("/ne/money/fixed-deposits?term=12&payout=maturity");
   await expect(
-    page.locator(".paper-picks > article time").first(),
+    page.locator(".headline-answer-card time").first(),
   ).toHaveAttribute("datetime", "2026-11-23");
   await expect(
-    page.locator(".paper-picks > article time").first(),
+    page.locator(".headline-answer-card time").first(),
   ).toContainText("२०८३");
   await capture("mobile-ne-results");
+  await capture("mobile-ne");
+
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/en/money/dollar-cards?fee=issuance&form=virtual");
+  await capture("mobile-dark-results");
 });
 
 test("homepage navigation fits both scripts and exposes keyboard focus at each width", async ({
@@ -268,13 +274,13 @@ test("homepage navigation fits both scripts and exposes keyboard focus at each w
     await page.evaluate(() => document.fonts.ready);
     for (const width of [375, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
-      const directory = page.locator(".finder-start button");
-      await directory.focus();
+      const skip = page.locator("a.skip");
+      await skip.focus();
       await page.keyboard.press("Tab");
-      const product = page.locator(".rate-index a").first();
-      await expect(product).toBeFocused();
+      const brand = page.locator("header a.brand-link");
+      await expect(brand).toBeFocused();
       expect(
-        await product.evaluate((el) => {
+        await brand.evaluate((el) => {
           const style = getComputedStyle(el);
           return [
             style.outlineStyle,

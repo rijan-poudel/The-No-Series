@@ -1,30 +1,115 @@
 "use client";
 
-import { ProductLinks } from "./product-links";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { moneyPath, t, type Locale } from "./copy";
+import { Moon, Sun, Monitor } from "lucide-react";
+import { moneyPath, numberText, t, type Locale } from "./copy";
+import { verificationDate } from "./verification-date";
 
-function LanguageLink({ target, other }: { target: string; other: Locale }) {
+function LanguageSegmented({
+  locale,
+  target,
+  other,
+}: {
+  locale: Locale;
+  target: string;
+  other: Locale;
+}) {
   const query = useSearchParams().toString();
+  const href = target + (query ? "?" + query : "");
   return (
-    <a
-      className="lang-switch"
-      href={target + (query ? "?" + query : "")}
-      lang={other}
-      hrefLang={other}
+    <div
+      className="lang-segmented"
+      role="group"
+      aria-label={locale === "ne" ? "भाषा" : "Language"}
     >
-      {other === "ne" ? "नेपाली" : "English"}
-    </a>
+      {locale === "en" ? (
+        <>
+          <span className="lang-seg active" aria-current="true">
+            EN
+          </span>
+          <a
+            className="lang-seg"
+            href={href}
+            lang="ne"
+            hrefLang="ne"
+            aria-label="नेपाली"
+          >
+            ने
+          </a>
+        </>
+      ) : (
+        <>
+          <a
+            className="lang-seg"
+            href={href}
+            lang="en"
+            hrefLang="en"
+            aria-label="English"
+          >
+            EN
+          </a>
+          <span className="lang-seg active" aria-current="true">
+            ने
+          </span>
+        </>
+      )}
+    </div>
+  );
+}
+
+type ThemeMode = "auto" | "light" | "dark";
+
+function ThemeSwitcher({ locale }: { locale: Locale }) {
+  const [mode, setMode] = useState<ThemeMode>("auto");
+
+  function cycleTheme() {
+    const next: ThemeMode =
+      mode === "auto" ? "dark" : mode === "dark" ? "light" : "auto";
+    setMode(next);
+    if (next === "auto") {
+      delete document.documentElement.dataset.theme;
+    } else {
+      document.documentElement.dataset.theme = next;
+    }
+  }
+
+  const label =
+    mode === "auto"
+      ? t(locale, "themeAuto")
+      : mode === "light"
+        ? t(locale, "themeLight")
+        : t(locale, "themeDark");
+
+  return (
+    <button
+      type="button"
+      className="theme-toggle"
+      onClick={cycleTheme}
+      aria-label={`${t(locale, "themeLabel")}: ${label}`}
+    >
+      {mode === "dark" ? (
+        <Moon size={14} aria-hidden="true" />
+      ) : mode === "light" ? (
+        <Sun size={14} aria-hidden="true" />
+      ) : (
+        <Monitor size={14} aria-hidden="true" />
+      )}
+      <span>{label}</span>
+    </button>
   );
 }
 
 export function SiteShell({
   locale,
+  checkedDate = "2026-11-28",
+  bankCount = 37,
   children,
 }: {
   locale: Locale;
+  checkedDate?: string;
+  bankCount?: number;
   children: React.ReactNode;
 }) {
   const current = usePathname() ?? "";
@@ -33,97 +118,116 @@ export function SiteShell({
   const target =
     current.replace(/^\/(en|ne)(?=\/|$)/, "/" + other) || moneyPath(other);
 
-  const navItems = [
-    { href: home + "/banks", label: t(locale, "banksNav"), match: "/banks" },
-    {
-      href: home + "/usage-cost",
-      label: locale === "ne" ? "शुल्क" : "Fees",
-      match: "/usage-cost",
-    },
-    {
-      href: home + "/banks/compare",
-      label: t(locale, "compareNav"),
-      match: "/banks/compare",
-    },
-    {
-      href: home + "/coverage",
-      label: t(locale, "navCoverage"),
-      match: "/coverage",
-    },
-  ];
-
-  const isActive = (match: string) => {
-    const suffix = current.replace(/^\/(en|ne)\/money/, "");
-    if (match === "/banks")
-      return (
-        suffix === "/banks" ||
-        (suffix.startsWith("/banks/") && suffix !== "/banks/compare")
-      );
-    return suffix === match || suffix.startsWith(match + "/");
-  };
+  const suffix = current.replace(/^\/(en|ne)\/money/, "");
+  const isCompare =
+    suffix === "/compare" ||
+    suffix.startsWith("/compare/") ||
+    suffix === "/banks/compare";
+  const isMethod =
+    suffix === "/methodology" || suffix.startsWith("/methodology/");
 
   return (
     <>
       <a className="skip" href="#content">
         {t(locale, "skip")}
       </a>
-      <header className="site-header quiet-header">
+      <header className="site-header">
         <div className="container masthead">
-          <div className="brand-cluster">
-            <Link
-              href={home}
-              className="quiet-brand"
-              aria-label={t(locale, "home")}
-            >
-              <span className="no-wordmark" aria-hidden="true">
-                No
-              </span>
-            </Link>
-            <div className="brand-meta">
+          <Link
+            href={home}
+            className="brand-link"
+            aria-label={`${t(locale, "home")} · The No Series`}
+          >
+            <span className="no-wordmark" aria-hidden="true">
+              No
+            </span>
+            <span className="brand-meta">
               <strong>{locale === "ne" ? "पैसा" : "Money"}</strong>
-            </div>
-          </div>
-          <nav className="mast-links" aria-label={t(locale, "home")}>
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={isActive(item.match) ? "page" : undefined}
-              >
-                {item.label}
-              </Link>
-            ))}
+              <span>The No Series</span>
+            </span>
+          </Link>
+          <nav
+            className="mast-links"
+            aria-label={locale === "ne" ? "मुख्य नेभिगेसन" : "Primary"}
+          >
+            <Link
+              href={home + "/compare"}
+              aria-current={isCompare ? "page" : undefined}
+            >
+              {t(locale, "compareNav")}
+            </Link>
+            <Link
+              href={home + "/methodology"}
+              aria-current={isMethod ? "page" : undefined}
+            >
+              {t(locale, "howWeRank")}
+            </Link>
             <Suspense
               fallback={
-                <a className="lang-switch" href={target} lang={other}>
-                  {other === "ne" ? "नेपाली" : "English"}
-                </a>
+                <div className="lang-segmented">
+                  <span className="lang-seg active">
+                    {locale === "en" ? "EN" : "ने"}
+                  </span>
+                  <a
+                    className="lang-seg"
+                    href={target}
+                    lang={other}
+                    hrefLang={other}
+                  >
+                    {other === "ne" ? "ने" : "EN"}
+                  </a>
+                </div>
               }
             >
-              <LanguageLink target={target} other={other} />
+              <LanguageSegmented
+                locale={locale}
+                target={target}
+                other={other}
+              />
             </Suspense>
           </nav>
         </div>
       </header>
-      <main id="content">
-        {current !== home && <ProductLinks locale={locale} current={current} />}
+      <main id="content" tabIndex={-1}>
         {children}
       </main>
       <footer className="site-footer">
-        <div className="container footer-grid">
-          <small>{t(locale, "independence")}</small>
-          {(
-            [
-              ["best-for", "bestFor"],
-              ["coverage", "coverage"],
-              ["methodology", "methodology"],
-              ["agents", "navMcp"],
-            ] as const
-          ).map(([slug, key]) => (
-            <Link key={slug} href={home + "/" + slug}>
-              {t(locale, key)}
-            </Link>
-          ))}
+        <div className="container footer-shell">
+          <div className="footer-row-primary">
+            <div className="footer-statement">
+              <span className="no-wordmark no-wordmark-sm" aria-hidden="true">
+                No
+              </span>
+              <p>{t(locale, "independence")}</p>
+            </div>
+            <nav
+              className="footer-nav"
+              aria-label={locale === "ne" ? "फुटर लिङ्कहरू" : "Footer"}
+            >
+              <Link href={home + "/methodology"}>
+                {t(locale, "methodology")}
+              </Link>
+              <Link href={home + "/coverage"}>{t(locale, "coverage")}</Link>
+              <Link href={home + "/branches"}>
+                {t(locale, "branchesAndHelp")}
+              </Link>
+              <Link className="footer-dev-link" href={home + "/agents"}>
+                {t(locale, "forDevelopers")}
+              </Link>
+            </nav>
+          </div>
+          <div className="footer-row-trust">
+            <p className="footer-trust-strip">
+              <span className="trust-dot" aria-hidden="true" />
+              {t(locale, "dataCheckedPrefix")}{" "}
+              <time dateTime={checkedDate}>
+                {verificationDate(locale, checkedDate)}
+              </time>
+              {" · "}
+              {numberText(locale, bankCount)} {t(locale, "banksUnit")}
+            </p>
+            <ThemeSwitcher locale={locale} />
+          </div>
         </div>
       </footer>
     </>

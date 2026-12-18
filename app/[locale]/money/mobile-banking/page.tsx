@@ -1,23 +1,21 @@
-import Link from "next/link";
-import { ChevronDown } from "lucide-react";
 import { notFound } from "next/navigation";
 import { callMcpTool } from "../../../../src/mcp/client";
-import type { NormalizedFee } from "../../../../src/data/market";
-import type { TariffReading } from "../../../../src/data/tariffs";
-import type { Copy } from "../../../../src/domain/model";
 import {
-  amountText,
-  isLocale,
-  local,
-  moneyPath,
-  numberText,
-  t,
-} from "../../../../src/ui/copy";
-import { MobileBankLink } from "../../../../src/ui/mobile-bank-link";
-import { Editorial } from "../../../../src/ui/editorial";
-import { TariffDetails } from "../../../../src/ui/tariff-reading";
+  everydayBankIds,
+  type EverydayTariff,
+} from "../../../../src/data/everyday-tariffs";
+import type { CostBreakdown, NormalizedFee } from "../../../../src/data/market";
+import type { TariffReading } from "../../../../src/data/tariffs";
+import { digits, type Copy } from "../../../../src/domain/model";
+import { completeByCost } from "../../../../src/domain/usage-cost";
+import { isLocale } from "../../../../src/ui/copy";
+import {
+  MobileBankingView,
+  type EverydayEstimateItem,
+  type MobileDecodedBank,
+} from "../../../../src/ui/mobile-banking-view";
+import type { McpListBanksOutput } from "../../../../src/ui/mcp-types";
 import { pageMetadata } from "../../../../src/ui/page-metadata";
-import { StatusBadge } from "../../../../src/ui/status-badge";
 
 export const dynamic = "force-dynamic";
 
@@ -36,13 +34,40 @@ type CompareMobileOutput = {
   }[];
 };
 
-type GetBankReadings = {
-  breakdown: {
+type GetBankOutput = {
+  breakdown: CostBreakdown & {
     mobileBanking: {
       readings: readonly TariffReading[];
     };
   };
 };
+
+type UsageEstimateOutput = {
+  ok: true;
+  bank: { id: string; name: string };
+  atm: number | null;
+  indiaAtm: number | null;
+  renewal: number | null;
+  debit: number | null;
+  ecom: number | null;
+  pinReset: number | null;
+  total: number | null;
+  tariff?: EverydayTariff;
+  source?: string;
+};
+
+function parseWhole(
+  value: string | string[] | undefined,
+  fallback: string,
+  max: number,
+) {
+  const raw = value ?? fallback;
+  if (typeof raw !== "string") return { raw: "", count: NaN, valid: false };
+  const normalized = digits(raw.trim());
+  const count = Number(normalized);
+  const valid = /^\d{1,3}$/.test(normalized) && count <= max;
+  return { raw, count, valid };
+}
 
 export async function generateMetadata({
   params,
@@ -55,165 +80,125 @@ export async function generateMetadata({
 
 export default async function MobileBanking({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
 
-  const data = await callMcpTool<CompareMobileOutput>(
-    "money_compare_mobile_banking",
-  );
-  const decodedRows = data.rows.filter((r) => r.state === "decoded");
-  const decodedDetails = await Promise.all(
-    decodedRows.map(async (row) => {
-      const full = await callMcpTool<GetBankReadings>("money_get_bank", {
-        bank: row.id,
-        locale,
-      });
-      return {
-        id: row.id,
-        name: row.name,
-        reading: full.breakdown.mobileBanking.readings[0],
-      };
-    }),
-  );
+  const fields = await searchParams;
+  const initialView =
+    fields.view === "everyday" || fields.atm !== undefined || fields.bank
+      ? "everyday"
+      : "mobile";
 
-  const missingRows = data.rows.filter((r) => r.state !== "decoded");
+  const [data, listed] = await Promise.all([
+    callMcpTool<CompareMobileOutput>("money_compare_mobile_banking"),
+    callMcpTool<McpListBanksOutput>("money_list_banks", { limit: 100 }),
+  ]);
+
+  const decodedRows = data.rows.filter((r) => r.state === "decoded");
+  const decodedDetails: MobileDecodedBank[] = (
+    await Promise.all(
+      decodedRows.map(async (row) => {
+        const full = await callMcpTool<GetBankOutput>("money_get_bank", {
+          bank: row.id,
+          locale,
+        });
+        const reading = full.breakdown.mobileBanking.readings[0];
+        return reading ? { id: row.id, name: row.name, reading } : null;
+      }),
+    )
+  ).filter((x): x is MobileDecodedBank => x !== null);
+
+  const missingBanks = data.rows
+    .filter((r) => r.state !== "decoded")
+    .map((r) => ({ id: r.id, name: r.name }));
+
+  // Everyday usage estimator params
+  const submitted = fields.atm !== undefined;
+  const atmInput = parseWhole(fields.atm, "12", 365);
+  const indiaInput = parseWhole(fields.india, "0", 50);
+  const pinInput = parseWhole(fields.pin, "0", 10);
+
+  const mobile = submitted ? fields.mobile === "yes" : true;
+  const debit = fields.debit === "yes";
+  const ecom = fields.ecom === "yes";
+
+  const selectedBank = listed.banks.find((b) => b.id === fields.bank);
+  if (fields.bank && !selectedBank) notFound();
+
+  const targetBanks = selectedBank
+    ? [selectedBank]
+    : listed.banks.filter((b) =>
+        (everydayBankIds as readonly string[]).includes(b.id),
+      );
+
+  const allValid = atmInput.valid && indiaInput.valid && pinInput.valid;
+
+  const everydayEstimates: EverydayEstimateItem[] = allValid
+    ? await Promise.all(
+        targetBanks.map(async (b) => {
+          const [estimate, detail] = await Promise.all([
+            callMcpTool<UsageEstimateOutput>("money_estimate_usage_cost", {
+              bank: b.id,
+              withdrawals: atmInput.count,
+              indiaWithdrawals: indiaInput.count,
+              includeMobileRenewal: mobile,
+              includeDebit: debit,
+              includeEcom: ecom,
+              pinResets: pinInput.count,
+              everyday: true,
+            }),
+            callMcpTool<GetBankOutput>("money_get_bank", {
+              bank: b.id,
+              locale,
+            }),
+          ]);
+          const publisher = detail.breakdown.officialSources.find(
+            (s) =>
+              s.kind === "rates" ||
+              s.kind === "deposits" ||
+              s.kind === "website",
+          )?.url;
+          return {
+            bank: { id: b.id, name: b.name },
+            estimate,
+            publisher,
+          };
+        }),
+      )
+    : [];
+
+  const everydayComplete = completeByCost(everydayEstimates);
 
   return (
-    <Editorial
+    <MobileBankingView
       locale={locale}
-      title={t(locale, "mobileBankingFees")}
-      eyebrow={`${numberText(locale, data.withFees)} / ${numberText(locale, data.rows.length)} ${locale === "ne" ? "बैंक व्याख्या" : "banks decoded"}`}
-      lede={t(locale, "methodMobileText")}
-      back={moneyPath(locale)}
-      actions={
-        <Link className="trust-link" href={moneyPath(locale) + "/usage-cost"}>
-          {t(locale, "usageCost")}
-        </Link>
-      }
-    >
-      <section className="panel-card">
-        <details
-          className="paper-disclosure"
-          style={{ marginTop: 0, borderTop: 0 }}
-        >
-          <summary>
-            {t(locale, "compareMobileFees")}
-            <ChevronDown size={16} aria-hidden />
-          </summary>
-          <table
-            className="mobile-fee-table"
-            aria-label={t(locale, "mobileBankingFees")}
-          >
-            <thead>
-              <tr>
-                <th scope="col">{t(locale, "mobileFeeBank")}</th>
-                <th scope="col">{t(locale, "mobileSignupFee")}</th>
-                <th scope="col">{t(locale, "mobileAnnualFee")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {decodedDetails.map(({ id, name, reading }) => (
-                <tr key={id}>
-                  <th scope="row">
-                    <MobileBankLink id={id} name={name} />
-                  </th>
-                  {(["registrationBasis", "annualBasis"] as const).map(
-                    (basis) => {
-                      const fee = reading?.charges.find(
-                        (charge) => charge[basis] && charge.unit === "NPR",
-                      );
-                      return (
-                        <td key={basis}>
-                          {fee
-                            ? amountText(locale, fee.value, "NPR")
-                            : t(locale, "mobileFeeUnknown")}
-                          {fee?.[basis] === "per-account" && (
-                            <small>{t(locale, "feePerAccount")}</small>
-                          )}
-                        </td>
-                      );
-                    },
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </details>
-
-        <details className="paper-disclosure">
-          <summary>
-            {t(locale, "comparePinReset")}
-            <ChevronDown size={16} aria-hidden />
-          </summary>
-          <dl className="line-list tariff-lines">
-            {decodedDetails.map(({ id, name, reading }) => {
-              const resets =
-                reading?.charges.filter(
-                  (charge) => charge.pinResetChannel && charge.unit === "NPR",
-                ) ?? [];
-              return (
-                <div key={id}>
-                  <dt>
-                    <MobileBankLink id={id} name={name} />
-                  </dt>
-                  <dd>
-                    {resets.length === 0 && t(locale, "mobileFeeUnknown")}
-                    {resets.map((fee) => (
-                      <div key={fee.pinResetChannel}>
-                        <small>
-                          {fee.pinResetChannel === "unspecified"
-                            ? t(locale, "pinResetChannelUnknown")
-                            : local(locale, fee.event)}
-                        </small>
-                        <span>{amountText(locale, fee.value, "NPR")}</span>
-                      </div>
-                    ))}
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
-        </details>
-
-        <div className="decoded-card-list">
-          {decodedDetails.map(
-            ({ id, name, reading }) =>
-              reading && (
-                <details key={id}>
-                  <summary
-                    className="mobile-fee-target"
-                    id={`mobile-fees-${id}`}
-                  >
-                    {name} <ChevronDown size={16} aria-hidden />
-                  </summary>
-                  <TariffDetails tariff={reading} locale={locale} />
-                </details>
-              ),
-          )}
-        </div>
-      </section>
-
-      <details className="panel-card panel-card-muted">
-        <summary style={{ cursor: "pointer", fontWeight: 700 }}>
-          {t(locale, "missingBanksTitle")} (
-          {numberText(locale, missingRows.length)})
-        </summary>
-        <div className="preview-bank-grid" style={{ marginTop: 14 }}>
-          {missingRows.map((bank) => (
-            <Link
-              key={bank.id}
-              className="preview-bank-item"
-              href={moneyPath(locale) + "/banks/" + bank.id}
-            >
-              <strong>{bank.name}</strong>
-              <StatusBadge state="not-captured" locale={locale} />
-            </Link>
-          ))}
-        </div>
-      </details>
-    </Editorial>
+      initialView={initialView}
+      decodedDetails={decodedDetails}
+      missingBanks={missingBanks}
+      totalBanks={data.rows.length}
+      everydayInput={{
+        atmRaw: atmInput.raw,
+        indiaRaw: indiaInput.raw,
+        pinRaw: pinInput.raw,
+        atmCount: atmInput.count,
+        indiaCount: indiaInput.count,
+        pinCount: pinInput.count,
+        mobile,
+        debit,
+        ecom,
+        atmValid: atmInput.valid,
+        indiaValid: indiaInput.valid,
+        pinValid: pinInput.valid,
+      }}
+      everydayEstimates={everydayEstimates}
+      everydayComplete={everydayComplete}
+      allBanks={listed.banks.map((b) => ({ id: b.id, name: b.name }))}
+      selectedBankId={selectedBank?.id}
+    />
   );
 }

@@ -1,0 +1,242 @@
+/* ==========================================================================
+   The No Series — Design Tokens (No Blue #3F31D9 + Flat Riso Poster Craft)
+   Single source of truth for colors, type scale, spacing, radii & motion.
+   ========================================================================== */
+
+:root {
+  color-scheme: light dark;
+
+  /* Typography — keeping self-hosted Plus Jakarta Sans & Noto Sans Devanagari */
+  --font-sans:
+    "Plus Jakarta Sans Variable", system-ui, -apple-system, sans-serif;
+  --font-devanagari: "Noto Sans Devanagari Variable", var(--font-sans);
+  --font-mono:
+    ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas,
+    monospace;
+
+  /* Poster + Editorial Type Scale */
+  --text-caption: 0.75rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.85rem;
+  --text-hero: clamp(2.35rem, 5.4vw, 4.15rem);
+  --text-figure: clamp(2.4rem, 4.4vw, 3.5rem);
+
+  /* Spacing scale (4px base unit) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  --gutter: clamp(16px, 4vw, 44px);
+  --container-max: 1180px;
+  --container-prose: 780px;
+
+  /* Flying Papers Radii: sharp 6px blocks vs soft 100px pills */
+  --radius-sm: 6px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 6px;
+  --radius-card: 6px;
+  --radius-pill: 100px;
+  --radius-full: 100px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-hover: 140ms;
+  --dur-enter: 200ms;
+
+  /* Brand Stage + Surfaces (User preference: Logo Blue #3F31D9 + Clean White) */
+  --bg-canvas: #ffffff;
+  --bg-surface: #f9f5f2;
+  --bg-subtle: #f1effc;
+  --bg-sunken: #e9e6fb;
+  --bg-header: #ffffff;
+  --stage-blue: #3f31d9;
+  --stage-blue-deep: #2b20b5;
+
+  /* Ink */
+  --ink-primary: #1a1a1a;
+  --ink-secondary: #2e2e3a;
+  --ink-muted: #525266;
+  --ink-pure: #000000;
+
+  /* Structural dividers only where tables/focus require */
+  --border-subtle: rgba(26, 26, 26, 0.1);
+  --border-strong: #1a1a1a;
+
+  /* Primary Brand Accent (#3F31D9) */
+  --accent: #3f31d9;
+  --accent-hover: #2d21ba;
+  --accent-ink: #3f31d9;
+  --accent-tint: #efedff;
+  --accent-border: #3f31d9;
+  --accent-contrast: #ffffff;
+  --focus-ring: #3f31d9;
+
+  /* Flying Papers Riso Paint Swatches (WCAG AA ink contrast) */
+  --riso-yellow: #f4ed36;
+  --riso-butter: #f9cc73;
+  --riso-matcha: #b5c995;
+  --riso-pink: #f8c1ba;
+  --riso-bone: #f9f5f2;
+  --riso-ink: #1a1a1a;
+
+  /* Semantic Status Tokens */
+  --status-ok-bg: #b5c995;
+  --status-ok-ink: #0f2409;
+  --status-ok-border: transparent;
+  --status-warn-bg: #f9cc73;
+  --status-warn-ink: #1a1a1a;
+  --status-warn-border: transparent;
+  --status-muted-bg: #f1effc;
+  --status-muted-ink: #3c3a52;
+  --status-muted-border: transparent;
+
+  /* Chart Tokens */
+  --chart-bar-best: #3f31d9;
+  --chart-bar-muted: #c7c4ec;
+  --chart-bar-hover: #6d63e6;
+  --chart-bar-secondary: #1a1a1a;
+  --chart-bar-avg: #c94245;
+  --chart-stack-1: #3f31d9;
+  --chart-stack-2: #f9cc73;
+  --chart-stack-3: #f8c1ba;
+  --chart-stack-4: #b5c995;
+  --chart-grid: rgba(26, 26, 26, 0.12);
+
+  /* Flat riso system — no drop shadows */
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+
+  /* Legacy aliases */
+  --canvas: var(--bg-canvas);
+  --paper: var(--bg-surface);
+  --ink: var(--ink-primary);
+  --muted: var(--ink-muted);
+  --rule: var(--border-subtle);
+  --outline: var(--border-strong);
+  --forest: var(--accent-ink);
+  --forest-hover: var(--accent-hover);
+  --mint: var(--accent-tint);
+  --caution: var(--status-warn-bg);
+  --caution-ink: var(--status-warn-ink);
+  --danger: #9e1f22;
+  --focus: var(--focus-ring);
+  --radius: var(--radius-card);
+  --sans: var(--font-sans);
+  --devanagari: var(--font-devanagari);
+  --serif: var(--font-sans);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg-canvas: #0f1021;
+    --bg-surface: #171932;
+    --bg-subtle: #202345;
+    --bg-sunken: #14162c;
+    --bg-header: #0f1021;
+    --stage-blue: #2e24ad;
+    --stage-blue-deep: #211985;
+
+    --ink-primary: #f9f5f2;
+    --ink-secondary: #dedae8;
+    --ink-muted: #aba8c2;
+    --ink-pure: #ffffff;
+
+    --border-subtle: rgba(249, 245, 242, 0.14);
+    --border-strong: #f9f5f2;
+
+    --accent: #5c51ff;
+    --accent-hover: #7066ff;
+    --accent-ink: #b9b4ff;
+    --accent-tint: #222052;
+    --accent-border: #8b84ff;
+    --accent-contrast: #ffffff;
+    --focus-ring: #f4ed36;
+
+    --riso-bone: #1c1f3d;
+    --riso-ink: #f9f5f2;
+
+    --status-ok-bg: #274423;
+    --status-ok-ink: #d9f2b8;
+    --status-warn-bg: #4f3a12;
+    --status-warn-ink: #fde293;
+    --status-muted-bg: #202345;
+    --status-muted-ink: #c7c4de;
+
+    --chart-bar-best: #766dff;
+    --chart-bar-muted: #343761;
+    --chart-bar-hover: #9791ff;
+    --chart-bar-secondary: #f9cc73;
+    --chart-bar-avg: #ff7b7e;
+    --chart-stack-1: #766dff;
+    --chart-stack-2: #f9cc73;
+    --chart-stack-3: #f8c1ba;
+    --chart-stack-4: #b5c995;
+    --chart-grid: rgba(249, 245, 242, 0.14);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-canvas: #0f1021;
+  --bg-surface: #171932;
+  --bg-subtle: #202345;
+  --bg-sunken: #14162c;
+  --bg-header: #0f1021;
+  --stage-blue: #2e24ad;
+  --stage-blue-deep: #211985;
+
+  --ink-primary: #f9f5f2;
+  --ink-secondary: #dedae8;
+  --ink-muted: #aba8c2;
+  --ink-pure: #ffffff;
+
+  --border-subtle: rgba(249, 245, 242, 0.14);
+  --border-strong: #f9f5f2;
+
+  --accent: #5c51ff;
+  --accent-hover: #7066ff;
+  --accent-ink: #b9b4ff;
+  --accent-tint: #222052;
+  --accent-border: #8b84ff;
+  --accent-contrast: #ffffff;
+  --focus-ring: #f4ed36;
+
+  --riso-bone: #1c1f3d;
+  --riso-ink: #f9f5f2;
+
+  --status-ok-bg: #274423;
+  --status-ok-ink: #d9f2b8;
+  --status-warn-bg: #4f3a12;
+  --status-warn-ink: #fde293;
+  --status-muted-bg: #202345;
+  --status-muted-ink: #c7c4de;
+
+  --chart-bar-best: #766dff;
+  --chart-bar-muted: #343761;
+  --chart-bar-hover: #9791ff;
+  --chart-bar-secondary: #f9cc73;
+  --chart-bar-avg: #ff7b7e;
+  --chart-stack-1: #766dff;
+  --chart-stack-2: #f9cc73;
+  --chart-stack-3: #f8c1ba;
+  --chart-stack-4: #b5c995;
+  --chart-grid: rgba(249, 245, 242, 0.14);
+}
