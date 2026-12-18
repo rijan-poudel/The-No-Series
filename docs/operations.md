@@ -88,3 +88,9 @@ The Actions summary groups results by bank. The 30-day artifact includes URLs, S
 Review changes against the original edition and effective date. A line match can include navigation or omit adjacent table context. Neither missing text nor a removed line establishes a zero fee or a withdrawal. Continue through the existing editorial approval and release process. This workflow cannot write public terms.
 
 The report’s `gaps` and job summary identify banks without any complete read containing a numeric fee, recurring charge, threshold or rate candidate. This is a screening heuristic. Inspect the matched lines before relying on them.
+
+### Official backup for four publishers
+
+When Machhapuchchhre, NMB, Siddhartha or Garima appears in `gaps`, the runner checks Nepal Rastra Bank’s [commercial bank indicators](https://www.nrb.org.np/category/key-financial-indicators/?department=bsd) or [development bank highlights](https://www.nrb.org.np/category/key-financial-highlights/?department=fisd). It follows the first matching report in directory order and records the report link, resolved PDF, hash and unique bank row under `regulatory`. Check the reporting period in the PDF. The scan time is not the period end. A row change can reflect any column, including balance sheet totals.
+
+`missing` lists banks with neither a numeric candidate nor a regulator row. Keep the original `gaps` visible even when `missing` is empty. Regulator rows have separate snapshots and cannot establish customer rates, fees or waivers. A failed lookup retains the previous snapshot. The workflow retries the bank pages on every scheduled scan. Connection diagnostics in the job log describe the first configured page only.

@@ -182,3 +182,9 @@ The [targeted Ubuntu run](https://github.com/rijan-poudel/The-No-Series/actions/
 The follow-up sitemap and coverage checks use local fixtures. Numeric matches are discovery signals and can include dates or unrelated numbers. The monitor cannot approve or publish them.
 
 Node 24 `npm run verify:agent` passed all 81 tests. Replaying both reports through the coverage check identified the two local gaps and four hosted gaps above.
+
+### Hosted backup verification, 18 December 2026 (Nepal)
+
+The fixed-deposit demo returned demo-2026-11-23-v1. Node 24 `npm run verify:agent` passed 83 tests. The [connection check](https://github.com/rijan-poudel/The-No-Series/actions/runs/50117389981) recorded UND_ERR_CONNECT_TIMEOUT for Machhapuchchhre, NMB and Siddhartha and HTTP 403 for Garima. These results do not establish the operators’ network policies.
+
+The [Ubuntu scan at 6681f84](https://github.com/rijan-poudel/The-No-Series/actions/runs/50117817033) returned direct candidates for NIMB, Jyoti and Green Development. The downloaded report contained four direct gaps, four distinct NRB rows and zero banks missing both sources. Direct retail schedules for those four remain unverified. No change to public evidence or comparison math.
