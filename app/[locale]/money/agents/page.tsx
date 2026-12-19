@@ -7,10 +7,11 @@ import {
   toolCatalog,
 } from "../../../../src/mcp/manifest";
 import { Editorial } from "../../../../src/ui/editorial";
-import { isLocale, moneyPath, numberText, t } from "../../../../src/ui/copy";
+import { isLocale, numberText, t } from "../../../../src/ui/copy";
 import type { McpStatusOutput } from "../../../../src/ui/mcp-types";
 import { pageMetadata } from "../../../../src/ui/page-metadata";
 import { CopySnippet, McpPlayground } from "../../../../src/ui/mcp-playground";
+import { Fold } from "../../../../src/ui/fold";
 
 export const dynamic = "force-dynamic";
 
@@ -60,7 +61,6 @@ export default async function AgentsPage({
       title={t(locale, "agentsTitle")}
       eyebrow={`${mcpServerInfo.name} v${mcpServerInfo.version} · ${numberText(locale, status.summary.institutions.total)} ${t(locale, "banksNav").toLowerCase()}`}
       lede={t(locale, "agentsLede")}
-      back={moneyPath(locale)}
     >
       <div className="mcp-grid">
         <section className="panel-card">
@@ -124,21 +124,23 @@ export default async function AgentsPage({
             {numberText(locale, toolCatalog.length)} tools
           </span>
         </div>
-        <div className="tool-list-grid">
-          {toolCatalog.map((tool) => (
-            <article className="tool-item-card" key={tool.name}>
-              <div className="panel-header-row" style={{ marginBottom: 0 }}>
-                <code>{tool.name}</code>
-                <span className="mini-tag">{tool.category}</span>
-              </div>
-              <strong>{tool.title}</strong>
-              <p className="editorial-meta">{tool.description}</p>
-              <small className="editorial-meta">
-                <strong>In:</strong> {tool.inputs}
-              </small>
-            </article>
-          ))}
-        </div>
+        <Fold label={t(locale, "showList")}>
+          <div className="tool-list-grid">
+            {toolCatalog.map((tool) => (
+              <article className="tool-item-card" key={tool.name}>
+                <div className="panel-header-row" style={{ marginBottom: 0 }}>
+                  <code>{tool.name}</code>
+                  <span className="mini-tag">{tool.category}</span>
+                </div>
+                <strong>{tool.title}</strong>
+                <p className="editorial-meta">{tool.description}</p>
+                <small className="editorial-meta">
+                  <strong>In:</strong> {tool.inputs}
+                </small>
+              </article>
+            ))}
+          </div>
+        </Fold>
       </section>
 
       <div className="mcp-grid">
@@ -162,16 +164,18 @@ export default async function AgentsPage({
 
         <section className="panel-card">
           <h2>{t(locale, "promptsLabel")}</h2>
-          <dl className="line-list">
-            {promptCatalog.map((prompt) => (
-              <div key={prompt.name}>
-                <dt>
-                  <code>{prompt.name}</code>
-                </dt>
-                <dd style={{ textAlign: "left" }}>{prompt.description}</dd>
-              </div>
-            ))}
-          </dl>
+          <Fold label={t(locale, "showList")}>
+            <dl className="line-list">
+              {promptCatalog.map((prompt) => (
+                <div key={prompt.name}>
+                  <dt>
+                    <code>{prompt.name}</code>
+                  </dt>
+                  <dd style={{ textAlign: "left" }}>{prompt.description}</dd>
+                </div>
+              ))}
+            </dl>
+          </Fold>
         </section>
       </div>
 

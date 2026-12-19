@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, BadgeInfo, ChevronDown } from "lucide-react";
+import { BadgeInfo, ChevronDown } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { CardScenarioResult } from "../domain/card-scenario";
 import type { Release } from "../domain/model";
@@ -25,6 +25,7 @@ import {
 } from "./rate-chart";
 import {
   CategorySwitcherBar,
+  DemoNotice,
   HeadlineAnswerCard,
   PaginationBar,
   RankedResultRow,
@@ -36,7 +37,7 @@ import { verificationDate } from "./verification-date";
 type CardPickRow = ReturnType<typeof editorialPicks>["rows"][number];
 type FeeFilter = "issuance" | "reload" | "payment" | "renewal" | "all";
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 6;
 
 export function DollarCardsView({
   locale,
@@ -270,13 +271,7 @@ export function DollarCardsView({
 
       <header className="results-header">
         <div className="results-title-row">
-          <div>
-            <p className="eyebrow">
-              {t(locale, "intentDollarMeta")} ·{" "}
-              {numberText(locale, cardRows.length)} {t(locale, "banksUnit")}
-            </p>
-            <h1>{t(locale, "payInDollarsTitle")}</h1>
-          </div>
+          <h1>{t(locale, "payInDollarsTitle")}</h1>
           <div
             className="mode-tabs"
             role="tablist"
@@ -303,12 +298,7 @@ export function DollarCardsView({
           </div>
         </div>
 
-        {isDemo && (
-          <div className="status-banner status-banner-warn" role="status">
-            <AlertTriangle size={16} aria-hidden="true" />
-            <span>{t(locale, "demo")}</span>
-          </div>
-        )}
+        {isDemo && <DemoNotice locale={locale} />}
       </header>
 
       {tab === "fees" ? (
@@ -367,7 +357,7 @@ export function DollarCardsView({
                     qualifier={chargeQualifier(topTariff.displayCharge)}
                     catchText={local(locale, topTariff.reading.catch)}
                     sourceUrl={topTariff.reading.source}
-                    sourceLabel={`${local(locale, topTariff.reading.edition)} · ${topTariff.reading.section}`}
+                    sourceLabel={`${t(locale, "officialSchedule")} · ${topTariff.reading.section}`}
                     checkedLabel={local(locale, topTariff.reading.edition)}
                     compareHref={`${home}/compare?a=${topTariff.id}&product=dollarCardFees`}
                   />

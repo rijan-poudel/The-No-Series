@@ -1,4 +1,10 @@
+import Decimal from "decimal.js-light";
 import type { DollarCardScenarioTariff } from "../data/dollar-card-scenarios.ts";
+
+const D = Decimal.clone({ precision: 48, rounding: Decimal.ROUND_HALF_UP });
+// Money arithmetic is exact, as in the deposit engine: round half-up to cents
+const cents = (value: Decimal) => value.toDecimalPlaces(2, D.ROUND_HALF_UP);
+const exact = (value: number) => new D(String(value));
 
 export type CardScenarioInput = {
   form: "virtual" | "physical";
@@ -45,8 +51,11 @@ export function evaluateCardScenario(
       : tariff.issuance.physical;
   const issuanceNpr = iss ? (iss.unit === "NPR" ? iss.amount : 0) : null;
   const issuanceUsd = iss
-    ? (iss.unit === "USD" ? iss.amount : 0) +
-      (tariff.issuance.extraSetupUsd ?? 0)
+    ? cents(
+        exact(iss.unit === "USD" ? iss.amount : 0).plus(
+          tariff.issuance.extraSetupUsd ?? 0,
+        ),
+      ).toNumber()
     : null;
 
   const billableReloads =
@@ -58,43 +67,41 @@ export function evaluateCardScenario(
 
   const rel =
     input.channel === "app" ? tariff.reload.app : tariff.reload.branch;
-  const reloadsNpr =
+  const reloadCost = (unit: "NPR" | "USD") =>
     billableReloads === 0
       ? 0
       : rel
-        ? rel.unit === "NPR"
-          ? rel.amount * billableReloads
+        ? rel.unit === unit
+          ? cents(exact(rel.amount).times(billableReloads)).toNumber()
           : 0
         : null;
-  const reloadsUsd =
-    billableReloads === 0
-      ? 0
-      : rel
-        ? rel.unit === "USD"
-          ? rel.amount * billableReloads
-          : 0
-        : null;
+  const reloadsNpr = reloadCost("NPR");
+  const reloadsUsd = reloadCost("USD");
 
   let paymentsUsd: number | null = null;
   if (input.payments === 0) {
     paymentsUsd = 0;
   } else if (tariff.payment.percent !== null) {
-    const rawPerPayment = (input.avgUsd * tariff.payment.percent) / 100;
-    const effectivePerPayment =
+    const rawPerPayment = exact(input.avgUsd)
+      .times(tariff.payment.percent)
+      .div(100);
+    const minimum =
       tariff.payment.minimumUsd != null
-        ? Math.max(rawPerPayment, tariff.payment.minimumUsd)
-        : rawPerPayment;
-    paymentsUsd = Number((effectivePerPayment * input.payments).toFixed(2));
+        ? exact(tariff.payment.minimumUsd)
+        : null;
+    const effectivePerPayment =
+      minimum && minimum.gt(rawPerPayment) ? minimum : rawPerPayment;
+    paymentsUsd = cents(effectivePerPayment.times(input.payments)).toNumber();
   }
 
   const totalNpr =
     issuanceNpr === null || reloadsNpr === null
       ? null
-      : issuanceNpr + reloadsNpr;
+      : cents(exact(issuanceNpr).plus(reloadsNpr)).toNumber();
   const totalUsd =
     issuanceUsd === null || reloadsUsd === null || paymentsUsd === null
       ? null
-      : Number((issuanceUsd + reloadsUsd + paymentsUsd).toFixed(2));
+      : cents(exact(issuanceUsd).plus(reloadsUsd).plus(paymentsUsd)).toNumber();
 
   return {
     tariff,

@@ -1,7 +1,7 @@
 import { Info } from "lucide-react";
 import Link from "next/link";
 
-import { moneyPath, t, type Locale } from "./copy";
+import { t, type Locale } from "./copy";
 import { CategorySwitcherBar } from "./results-primitives";
 
 export function Editorial({
@@ -28,11 +28,14 @@ export function Editorial({
       {activeCategory && (
         <CategorySwitcherBar locale={locale} active={activeCategory} />
       )}
-      <div className="page-top-bar">
-        <div className="trail">
-          <Link href={back ?? moneyPath(locale)}>{t(locale, "back")}</Link>
+      {/* A return path only where a page sits below another one */}
+      {back && (
+        <div className="page-top-bar">
+          <div className="trail">
+            <Link href={back}>{t(locale, "back")}</Link>
+          </div>
         </div>
-      </div>
+      )}
       <header className="page-hero-head">
         {eyebrow && <p className="eyebrow">{eyebrow}</p>}
         <div className="heading-tools">

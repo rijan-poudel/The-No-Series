@@ -4,7 +4,7 @@ import {
   everydayBankIds,
   type EverydayTariff,
 } from "../../../../src/data/everyday-tariffs";
-import type { CostBreakdown, NormalizedFee } from "../../../../src/data/market";
+import type { NormalizedFee } from "../../../../src/data/market";
 import type { TariffReading } from "../../../../src/data/tariffs";
 import { digits, type Copy } from "../../../../src/domain/model";
 import { completeByCost } from "../../../../src/domain/usage-cost";
@@ -14,7 +14,10 @@ import {
   type EverydayEstimateItem,
   type MobileDecodedBank,
 } from "../../../../src/ui/mobile-banking-view";
-import type { McpListBanksOutput } from "../../../../src/ui/mcp-types";
+import type {
+  McpListBanksOutput,
+  McpStatusOutput,
+} from "../../../../src/ui/mcp-types";
 import { pageMetadata } from "../../../../src/ui/page-metadata";
 
 export const dynamic = "force-dynamic";
@@ -28,18 +31,11 @@ type CompareMobileOutput = {
     name: string;
     state: "decoded" | "not-captured";
     edition?: Copy;
+    readings: readonly TariffReading[];
     fees: NormalizedFee[];
     catch?: Copy;
     source?: string;
   }[];
-};
-
-type GetBankOutput = {
-  breakdown: CostBreakdown & {
-    mobileBanking: {
-      readings: readonly TariffReading[];
-    };
-  };
 };
 
 type UsageEstimateOutput = {
@@ -54,6 +50,7 @@ type UsageEstimateOutput = {
   total: number | null;
   tariff?: EverydayTariff;
   source?: string;
+  publisher?: string;
 };
 
 function parseWhole(
@@ -94,24 +91,19 @@ export default async function MobileBanking({
       ? "everyday"
       : "mobile";
 
-  const [data, listed] = await Promise.all([
+  const [data, listed, status] = await Promise.all([
     callMcpTool<CompareMobileOutput>("money_compare_mobile_banking"),
     callMcpTool<McpListBanksOutput>("money_list_banks", { limit: 100 }),
+    callMcpTool<McpStatusOutput>("money_get_status"),
   ]);
 
-  const decodedRows = data.rows.filter((r) => r.state === "decoded");
-  const decodedDetails: MobileDecodedBank[] = (
-    await Promise.all(
-      decodedRows.map(async (row) => {
-        const full = await callMcpTool<GetBankOutput>("money_get_bank", {
-          bank: row.id,
-          locale,
-        });
-        const reading = full.breakdown.mobileBanking.readings[0];
-        return reading ? { id: row.id, name: row.name, reading } : null;
-      }),
-    )
-  ).filter((x): x is MobileDecodedBank => x !== null);
+  // Each comparison row already carries the bank's readings
+  const decodedDetails: MobileDecodedBank[] = data.rows.flatMap((row) => {
+    const reading = row.readings[0];
+    return row.state === "decoded" && reading
+      ? [{ id: row.id, name: row.name, reading }]
+      : [];
+  });
 
   const missingBanks = data.rows
     .filter((r) => r.state !== "decoded")
@@ -141,8 +133,9 @@ export default async function MobileBanking({
   const everydayEstimates: EverydayEstimateItem[] = allValid
     ? await Promise.all(
         targetBanks.map(async (b) => {
-          const [estimate, detail] = await Promise.all([
-            callMcpTool<UsageEstimateOutput>("money_estimate_usage_cost", {
+          const estimate = await callMcpTool<UsageEstimateOutput>(
+            "money_estimate_usage_cost",
+            {
               bank: b.id,
               withdrawals: atmInput.count,
               indiaWithdrawals: indiaInput.count,
@@ -151,22 +144,12 @@ export default async function MobileBanking({
               includeEcom: ecom,
               pinResets: pinInput.count,
               everyday: true,
-            }),
-            callMcpTool<GetBankOutput>("money_get_bank", {
-              bank: b.id,
-              locale,
-            }),
-          ]);
-          const publisher = detail.breakdown.officialSources.find(
-            (s) =>
-              s.kind === "rates" ||
-              s.kind === "deposits" ||
-              s.kind === "website",
-          )?.url;
+            },
+          );
           return {
             bank: { id: b.id, name: b.name },
             estimate,
-            publisher,
+            publisher: estimate.publisher,
           };
         }),
       )
@@ -180,7 +163,6 @@ export default async function MobileBanking({
       initialView={initialView}
       decodedDetails={decodedDetails}
       missingBanks={missingBanks}
-      totalBanks={data.rows.length}
       everydayInput={{
         atmRaw: atmInput.raw,
         indiaRaw: indiaInput.raw,
@@ -199,6 +181,7 @@ export default async function MobileBanking({
       everydayComplete={everydayComplete}
       allBanks={listed.banks.map((b) => ({ id: b.id, name: b.name }))}
       selectedBankId={selectedBank?.id}
+      releaseKind={status.release.kind}
     />
   );
 }

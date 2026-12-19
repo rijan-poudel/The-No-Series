@@ -4,7 +4,10 @@ import { savingsBalance } from "../../../../src/domain/savings-balance";
 import type { Copy } from "../../../../src/domain/model";
 import { isLocale } from "../../../../src/ui/copy";
 import { pageMetadata } from "../../../../src/ui/page-metadata";
-import type { McpListBanksOutput } from "../../../../src/ui/mcp-types";
+import type {
+  McpListBanksOutput,
+  McpStatusOutput,
+} from "../../../../src/ui/mcp-types";
 import {
   SavingsView,
   type SavingsViewRow,
@@ -17,34 +20,13 @@ type CompareSavingsOutput = {
   checked: string;
   withReading: number;
   withoutReading: number;
-  rows: {
-    id: string;
-    name: string;
-    state: string;
-    account?: string;
-    annualPercent?: string;
-    minimumNpr: string | null;
-    belowMinimumFeeNpr?: string;
-    checked?: string;
-    source?: string;
-    minimumSource?: string;
-    belowMinimumFeeSource?: string;
-  }[];
+  rows: SavingsViewRow[];
   missing: {
     id: string;
     name: string;
     state: string;
     officialRatePage?: string;
   }[];
-};
-
-type GetBankSavings = {
-  breakdown: {
-    savings: {
-      minimumChecked?: string;
-      belowMinimumFeeChecked?: string;
-    };
-  };
 };
 
 type Params = Promise<{ locale: string }>;
@@ -59,7 +41,7 @@ export default async function Savings({
 }: {
   params: Params;
   searchParams: Promise<{
-    bank?: string;
+    bank?: string | string[];
     balance?: string | string[];
   }>;
 }) {
@@ -72,53 +54,34 @@ export default async function Savings({
     invalid: invalidBalance,
   } = savingsBalance(value);
 
-  const [listed, savingsData] = await Promise.all([
+  // Resolve the bank before the comparison so an unknown or repeated ?bank=
+  // is a 404 rather than an engine input error
+  const [listed, status] = await Promise.all([
     callMcpTool<McpListBanksOutput>("money_list_banks", { limit: 100 }),
-    callMcpTool<CompareSavingsOutput>("money_compare_savings", {
-      ...(id ? { banks: [id] } : {}),
-      ...(normalized ? { balance: normalized } : {}),
-    }),
+    callMcpTool<McpStatusOutput>("money_get_status"),
   ]);
-
-  const selected = listed.banks.find((bank) => bank.id === id);
+  const selected =
+    typeof id === "string"
+      ? listed.banks.find((bank) => bank.id === id)
+      : undefined;
   if (id && !selected) notFound();
 
-  const extraDates = new Map<
-    string,
-    { minimumChecked?: string; belowMinimumFeeChecked?: string }
-  >();
-  if (
-    savingsData.rows.some((r) => r.minimumSource || r.belowMinimumFeeSource)
-  ) {
-    const detailed = await Promise.all(
-      savingsData.rows
-        .filter((r) => r.minimumSource || r.belowMinimumFeeSource)
-        .map(async (r) => {
-          const detail = await callMcpTool<GetBankSavings>("money_get_bank", {
-            bank: r.id,
-            locale,
-          });
-          return [r.id, detail.breakdown.savings] as const;
-        }),
-    );
-    for (const [bankId, info] of detailed) {
-      extraDates.set(bankId, info);
-    }
-  }
+  const savingsData = await callMcpTool<CompareSavingsOutput>(
+    "money_compare_savings",
+    {
+      ...(selected ? { banks: [selected.id] } : {}),
+      ...(normalized ? { balance: normalized } : {}),
+    },
+  );
 
-  const missingMap = new Map(
+  const officialRatePage = new Map(
     savingsData.missing.map((m) => [m.id, m.officialRatePage]),
   );
 
-  const viewRows: SavingsViewRow[] = savingsData.rows.map((row) => {
-    const dates = extraDates.get(row.id);
-    return {
-      ...row,
-      minimumChecked: dates?.minimumChecked,
-      belowMinimumFeeChecked: dates?.belowMinimumFeeChecked,
-      officialRatePage: missingMap.get(row.id),
-    };
-  });
+  const viewRows: SavingsViewRow[] = savingsData.rows.map((row) => ({
+    ...row,
+    officialRatePage: officialRatePage.get(row.id),
+  }));
 
   return (
     <SavingsView
@@ -131,8 +94,7 @@ export default async function Savings({
       normalizedBalance={normalized}
       invalidBalance={invalidBalance}
       checkedDate={savingsData.checked}
-      editionLabel={savingsData.edition[locale]}
-      totalBanks={listed.total}
+      releaseKind={status.release.kind}
     />
   );
 }

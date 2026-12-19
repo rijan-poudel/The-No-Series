@@ -1,11 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronDown, GitCompare, Search } from "lucide-react";
+import { AlertTriangle, ChevronDown, GitCompare, Search } from "lucide-react";
 import { useState } from "react";
 import { BankAvatar } from "./bank-avatar";
 import { moneyPath, numberText, t, type Locale } from "./copy";
 import { InfoTip } from "./info-tip";
+
+/** A demo build must say so above its first result */
+export function DemoNotice({ locale }: { locale: Locale }) {
+  return (
+    <div className="status-banner status-banner-warn" role="status">
+      <AlertTriangle size={16} aria-hidden="true" />
+      <span>{t(locale, "demo")}</span>
+    </div>
+  );
+}
 
 export function CategorySwitcherBar({
   locale,
@@ -128,29 +138,25 @@ export function HeadlineAnswerCard({
         )}
       </div>
 
-      <div className="headline-main">
-        <div className="headline-bank-col">
-          <div className="headline-bank-id">
-            <BankAvatar id={bankId} name={bankName} highlight size="lg" />
-            <div>
-              <h2>{bankName}</h2>
-              {subtitle && <p className="headline-subtitle">{subtitle}</p>}
-            </div>
-          </div>
-          {qualifier && <p className="headline-qualifier">{qualifier}</p>}
-        </div>
-
-        <div className="headline-figure-col">
-          <div className="headline-figure tabular">
-            {figure}
-            {figureUnit && <span className="headline-unit">{figureUnit}</span>}
-          </div>
+      <div className="headline-bank-id">
+        <BankAvatar id={bankId} name={bankName} highlight size="lg" />
+        <div>
+          <h2>{bankName}</h2>
+          {subtitle && <p className="headline-subtitle">{subtitle}</p>}
         </div>
       </div>
 
+      <p className="headline-figure tabular">
+        {figure}
+        {figureUnit && <span className="headline-unit">{figureUnit}</span>}
+      </p>
+
+      {qualifier && <p className="headline-qualifier">{qualifier}</p>}
+
       {catchText && (
         <p className="headline-catch-line">
-          <strong>{t(locale, "catch")}:</strong> {catchText}
+          <span className="headline-catch-label">{t(locale, "catch")}</span>{" "}
+          {catchText}
         </p>
       )}
 

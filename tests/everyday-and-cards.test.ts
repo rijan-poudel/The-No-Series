@@ -212,6 +212,33 @@ test("evaluateCardScenario distinguishes reload structures, minimums, and unconf
   assert.equal(adbl.totalNpr, 1500);
 });
 
+test("card payment fees round half-up to the cent, like the deposit engine", () => {
+  const nmb = dollarCardScenarioTariffs.find((t) => t.bankId === "nmb")!;
+  const input = {
+    form: "virtual" as const,
+    channel: "app" as const,
+    reloads: 0,
+    avgUsd: 1.5,
+    payments: 1,
+  };
+  // 1% of USD 1.50 is exactly 1.5 cents; float toFixed(2) reported USD 0.01
+  assert.equal(evaluateCardScenario(nmb, input).paymentsUsd, 0.02);
+  // 1% of USD 4.50 across 12 payments: 0.045 × 12
+  assert.equal(
+    evaluateCardScenario(nmb, { ...input, avgUsd: 4.5, payments: 12 })
+      .paymentsUsd,
+    0.54,
+  );
+  // Reload counts multiply exactly: the first load is free, then NPR 400 each
+  const laxmi = dollarCardScenarioTariffs.find(
+    (t) => t.bankId === "laxmi-sunrise",
+  )!;
+  assert.equal(
+    evaluateCardScenario(laxmi, { ...input, reloads: 3 }).reloadsNpr,
+    800,
+  );
+});
+
 test("bank-catches rules reference valid banks, official HTTPS sources, and bilingual copy", () => {
   const bankIds = new Set(banks.map((b) => b.id));
   for (const list of [
@@ -270,6 +297,11 @@ test("simulateMinimumDue and evaluateLoanSwap compute exact compounding and NRB 
   assert.equal(exemptPrepay.nrbPrepaymentExempt, true);
   assert.equal(exemptPrepay.exitPenaltyPercent, 0);
   assert.equal(exemptPrepay.totalSwitchCostNpr, "0.00");
+  // A prepayment closes the loan: no replacement rate means nothing to compare.
+  // It used to report the swap's rate saving and a one-month break-even.
+  assert.equal(exemptPrepay.breakEvenMonths, null);
+  assert.equal(exemptPrepay.annualInterestDifferenceNpr, "0.00");
+  assert.equal(exemptPrepay.netOneYearGainNpr, "0.00");
 
   const rateHikeExit = evaluateLoanSwap({
     principalNpr: 12_000_000,

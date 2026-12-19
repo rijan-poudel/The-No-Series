@@ -7,6 +7,7 @@ import { pageMetadata } from "../../../../src/ui/page-metadata";
 import { isLocale, moneyPath, numberText, t } from "../../../../src/ui/copy";
 import { BankDirectory } from "../../../../src/ui/bank-directory";
 import { Editorial } from "../../../../src/ui/editorial";
+import { Fold } from "../../../../src/ui/fold";
 import { StatusBadge } from "../../../../src/ui/status-badge";
 import type {
   McpListBanksOutput,
@@ -194,55 +195,56 @@ export default async function Coverage({
             {t(locale, "banksNav").toLowerCase()}
           </span>
         </div>
-        <div className="coverage-matrix-wrap">
-          <table className="mobile-fee-table">
-            <thead>
-              <tr>
-                <th scope="col">{t(locale, "mobileFeeBank")}</th>
-                <th scope="col">{t(locale, "savingsNav")}</th>
-                <th scope="col">{t(locale, "fixed")}</th>
-                <th scope="col">{t(locale, "cards")}</th>
-                <th scope="col">{locale === "ne" ? "मोबाइल" : "Mobile"}</th>
-                <th scope="col">{t(locale, "navBranches")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {coverageData.matrix.map((row) => (
-                <tr key={row.id}>
-                  <th scope="row">
-                    <Link href={home + "/banks/" + row.id}>{row.name}</Link>
-                    <small>
-                      {t(
-                        locale,
-                        row.kind === "commercial"
-                          ? "commercialFilter"
-                          : "developmentFilter",
-                      )}
-                    </small>
-                  </th>
-                  <td>
-                    <StatusBadge state={row.savings} locale={locale} />
-                  </td>
-                  <td>
-                    <StatusBadge state={row.fixedDeposits} locale={locale} />
-                  </td>
-                  <td>
-                    <StatusBadge state={row.dollarCards} locale={locale} />
-                  </td>
-                  <td>
-                    <StatusBadge state={row.mobileBanking} locale={locale} />
-                  </td>
-                  <td>{numberText(locale, row.branches)}</td>
+        <Fold label={t(locale, "showList")}>
+          <div className="coverage-matrix-wrap">
+            <table className="mobile-fee-table">
+              <thead>
+                <tr>
+                  <th scope="col">{t(locale, "mobileFeeBank")}</th>
+                  <th scope="col">{t(locale, "savingsNav")}</th>
+                  <th scope="col">{t(locale, "fixed")}</th>
+                  <th scope="col">{t(locale, "cards")}</th>
+                  <th scope="col">{locale === "ne" ? "मोबाइल" : "Mobile"}</th>
+                  <th scope="col">{t(locale, "navBranches")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {coverageData.matrix.map((row) => (
+                  <tr key={row.id}>
+                    <th scope="row">
+                      <Link href={home + "/banks/" + row.id}>{row.name}</Link>
+                      <small>
+                        {t(
+                          locale,
+                          row.kind === "commercial"
+                            ? "commercialFilter"
+                            : "developmentFilter",
+                        )}
+                      </small>
+                    </th>
+                    <td>
+                      <StatusBadge state={row.savings} locale={locale} />
+                    </td>
+                    <td>
+                      <StatusBadge state={row.fixedDeposits} locale={locale} />
+                    </td>
+                    <td>
+                      <StatusBadge state={row.dollarCards} locale={locale} />
+                    </td>
+                    <td>
+                      <StatusBadge state={row.mobileBanking} locale={locale} />
+                    </td>
+                    <td>{numberText(locale, row.branches)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Fold>
       </section>
 
       <section className="panel-card">
         <h2>{t(locale, "fdMarket")}</h2>
-        <p>{t(locale, "fdMarketIntro")}</p>
         {(
           [
             ["observed", "pendingReview"],
@@ -282,7 +284,6 @@ export default async function Coverage({
 
       <section className="panel-card">
         <h2>{t(locale, "availableBreakdowns")}</h2>
-        <p>{t(locale, "coverageBreakdownIntro")}</p>
         {(
           [
             ["dollarCardFees", decodedCards, "dollarCardFees"],

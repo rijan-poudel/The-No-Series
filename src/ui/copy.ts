@@ -34,10 +34,6 @@ const words = {
     "The published bands overlap at exactly one year and quote different rates. This comparison awaits clarification.",
     "प्रकाशित दुई अवधि ठीक एक वर्षमा जुध्छन् र ब्याजदर फरक छन्। बैंकको स्पष्टीकरण आउन बाँकी छ।",
   ],
-  fdMarketIntro: [
-    "Select a group to see the latest check for each bank. Each check covers an ordinary individual NPR deposit for exactly 12 months.",
-    "प्रत्येक बैंकको पछिल्लो जाँच हेर्न समूह छान्नुहोस्। जाँचले ठीक १२ महिनाको व्यक्तिगत साधारण रुपैयाँ मुद्दती निक्षेप समेट्छ।",
-  ],
   otherBankTerms: ["Other published terms", "अन्य प्रकाशित सर्तहरू"],
   balanceGoal: [
     "Find accounts for my balance",
@@ -146,10 +142,6 @@ const words = {
     "Which banks have fee details?",
     "कुन बैंकका शुल्क विवरण उपलब्ध छन्?",
   ],
-  coverageBreakdownIntro: [
-    "Choose a bank below to start a comparison. Each product lists the edition used for its fee details.",
-    "तुलना सुरु गर्न तल बैंक छान्नुहोस्। प्रत्येक सेवाको शुल्क कुन सूचीबाट लिइएको हो भन्ने पनि देखाइएको छ।",
-  ],
   copyComparison: ["Copy comparison link", "तुलनाको लिङ्क कपी गर्नुहोस्"],
   linkCopied: ["Link copied", "लिङ्क कपी भयो"],
   copyManually: ["Select and copy this link", "यो लिङ्क छानेर कपी गर्नुहोस्"],
@@ -176,8 +168,8 @@ const words = {
   officialSources: ["Official bank sources", "बैंकका आधिकारिक स्रोत"],
   branchFinder: ["Find a bank branch", "बैंकको शाखा खोज्नुहोस्"],
   branchScope: [
-    "Search branch names and codes listed for NCHL-IPS payments. Check opening hours and available services with the bank.",
-    "NCHL-IPS भुक्तानी सूचीमा भएका शाखाको नाम र कोड खोज्नुहोस्। खुल्ने समय र उपलब्ध सेवा बैंकसँग पुष्टि गर्नुहोस्।",
+    "Branch names and codes listed for NCHL-IPS payments.",
+    "NCHL-IPS भुक्तानी सूचीमा भएका शाखाको नाम र कोड।",
   ],
   branchEdition: ["NCHL list · 12 January 2026", "NCHL सूची · १२ जनवरी २०२६"],
   anyBank: ["All banks", "सबै बैंक"],
@@ -236,10 +228,6 @@ const words = {
   mobileGoal: [
     "Check registration, renewal and PIN reset fees",
     "दर्ता, नवीकरण र पिन रिसेट शुल्क हेर्नुहोस्",
-  ],
-  feeContext: [
-    "Amounts come from the linked editions. Check the applicable product and billing period.",
-    "रकम सम्बन्धित शुल्क सूचीको संस्करणबाट लिइएको हो। लागू हुने सेवा र शुल्क अवधि हेर्नुहोस्।",
   ],
   publisherRates: ["Bank’s interest notices", "बैंकका ब्याजदर सूचना"],
   publisherDeposits: ["Bank’s deposit products", "बैंकका निक्षेप योजना"],
@@ -419,8 +407,8 @@ const words = {
 
   bankNotices: ["Published bank notices", "बैंकका प्रकाशित सूचनाहरू"],
   noticeScope: [
-    "Advertised annual rates in official notices for personal NPR deposits. Payout and withdrawal terms still need separate confirmation.",
-    "व्यक्तिगत नेपाली रुपैयाँ निक्षेपका लागि आधिकारिक सूचनामा प्रकाशित वार्षिक ब्याजदर। भुक्तानी र रकम निकाल्ने सर्त छुट्टै पुष्टि गर्नुपर्छ।",
+    "Advertised rates for personal NPR deposits. Payout and withdrawal terms need separate confirmation.",
+    "व्यक्तिगत नेपाली रुपैयाँ निक्षेपका लागि प्रकाशित दर। भुक्तानी र रकम निकाल्ने सर्त छुट्टै पुष्टि गर्नुपर्छ।",
   ],
   noBankNotices: [
     "Current notices are unavailable. Check back later.",
@@ -906,7 +894,6 @@ const words = {
   ],
   branchesLabel: ["branches", "शाखा"],
   dataDepth: ["Data depth", "विवरणको गहिराइ"],
-  onThisPage: ["On this page", "यो पृष्ठमा"],
   atAGlance: ["At a glance", "एक नजरमा"],
   costLedger: ["Cost ledger", "शुल्क विवरण"],
   officialLinks: ["Official links", "आधिकारिक लिङ्क"],
@@ -924,7 +911,6 @@ const words = {
   ],
   sourceCount: ["sources", "स्रोत"],
   reading: ["Reading", "पढाइ"],
-  compareDesk: ["Comparison desk", "तुलना डेस्क"],
   chooseTwo: [
     "Choose two banks. Keep the scope.",
     "दुई बैंक छान्नुहोस्। दायरा सँगै राख्नुहोस्।",
@@ -1160,12 +1146,8 @@ const words = {
     "रु ५० लाखसम्मका कर्जा वा ब्याजदर परिवर्तनमा राष्ट्र बैंकले समयपूर्व भुक्तानी शुल्क माफ गर्छ। सोभन्दा माथि र कर्जा स्वापमा अवधिअनुसार शुल्क लाग्छ; ख वर्गका बैंकमा खुद्रा प्रशासनिक शुल्क प्रायः १.००% छ।",
   ],
   debtChecksTitle: [
-    "Credit card minimum-due & loan swap checks",
-    "क्रेडिट कार्ड न्यूनतम भुक्तानी र कर्जा स्वाप जाँच",
-  ],
-  debtChecksIntro: [
-    "Estimate how revolving credit card interest compounds versus a fixed payoff plan, or calculate when a loan swap recovers its exit and admin fees.",
-    "न्यूनतम रकम मात्र तिर्दा क्रेडिट कार्ड ब्याज कसरी थुप्रिन्छ वा कर्जा सार्दा (स्वाप) शुल्क कति महिनामा उठ्छ हिसाब गर्नुहोस्।",
+    "Cost checks for cards & loans",
+    "कार्ड र कर्जाको लागत जाँच",
   ],
   ccSimTitle: [
     "Credit card minimum-due trap check",
@@ -1175,14 +1157,8 @@ const words = {
   ccSimRate: ["Monthly interest (%)", "मासिक ब्याज (%)"],
   ccSimMonths: ["Fixed payoff plan (months)", "निश्चित किस्ता अवधि (महिना)"],
   ccSimSubmit: ["Compare payoff", "भुक्तानी तुलना गर्नुहोस्"],
-  ccMinDueHeading: [
-    "12-month snapshot paying 10% minimum due",
-    "१०% न्यूनतम तिर्दा १२ महिनाको नतिजा",
-  ],
-  ccFixedPayHeading: [
-    "Clearing in fixed installments",
-    "निश्चित मासिक किस्तामा तिर्दा",
-  ],
+  ccMinDueShort: ["Minimum due", "न्यूनतम भुक्तानी"],
+  ccFixedShort: ["Fixed plan", "निश्चित किस्ता"],
   ccEndingBalance: ["Remaining balance after 12m", "१२ महिनापछि बाँकी साँवा"],
   ccInterestLabel: ["Interest charged", "लागेको ब्याज"],
   ccMonthsToClear: [
@@ -1258,6 +1234,10 @@ const words = {
     "No rate reduction — switching costs exceed savings",
     "ब्याजदर घटेको छैन — सार्ने लागत उठ्दैन",
   ],
+  loanSwapPrepayNote: [
+    "Prepayment closes the loan, so there is no rate saving or break-even to compare.",
+    "समयपूर्व भुक्तानीमा अर्को ऋण नहुने भएकाले ब्याज बचत र लागत उठ्ने अवधि तुलना गरिँदैन।",
+  ],
   adminRateEv: ["0.50% (EV / Corporate)", "०.५०% (विद्युतीय / कर्पोरेट)"],
   adminRateCommercial: ["0.75% (A-class retail)", "०.७५% (क वर्ग खुद्रा)"],
   adminRateDev: ["1.00% (B-class retail)", "१.००% (ख वर्ग खुद्रा)"],
@@ -1267,6 +1247,7 @@ const words = {
   forDevelopers: ["For developers", "डेभलपरका लागि"],
   dataCheckedPrefix: ["Data checked", "तथ्याङ्क जाँच"],
   banksUnit: ["banks", "बैंक"],
+  showList: ["Show list", "सूची देखाउनुहोस्"],
   themeLabel: ["Theme", "थिम"],
   themeAuto: ["Auto", "स्वतः"],
   themeLight: ["Light", "उज्यालो"],
@@ -1284,32 +1265,14 @@ const words = {
     "नेपालका इजाजतप्राप्त बैंकहरूको प्रमाणित ब्याजदर, प्रकाशित शुल्क र भित्री सर्तहरू एउटै ठाउँमा तुलना गर्नुहोस्।",
   ],
   intentParkTitle: ["Park money", "पैसा सुरक्षित राख्नुहोस्"],
-  intentParkDesc: [
-    "Compare fixed deposit returns and savings account minimums.",
-    "मुद्दती निक्षेपको ब्याजदर र बचत खाताको न्यूनतम मौज्दात तुलना गर्नुहोस्।",
-  ],
-  intentParkMeta: [
-    "Fixed deposits & savings · 12-month default",
-    "मुद्दती निक्षेप र बचत · १२ महिने आधार",
-  ],
+  intentParkMeta: ["Fixed deposits & savings", "मुद्दती निक्षेप र बचत"],
   intentParkCta: ["See deposit rates", "ब्याजदर हेर्नुहोस्"],
   intentDollarTitle: ["Pay in dollars", "डलरमा भुक्तानी गर्नुहोस्"],
-  intentDollarDesc: [
-    "See issuance, reload, payment, and renewal fees for prepaid USD cards.",
-    "प्रिपेड डलर कार्ड लिने, रकम थप्ने, तिर्ने र नवीकरण शुल्क हेर्नुहोस्।",
-  ],
-  intentDollarMeta: [
-    "Prepaid dollar cards · Virtual & physical",
-    "प्रिपेड डलर कार्ड · भर्चुअल र भौतिक",
-  ],
+  intentDollarMeta: ["Prepaid dollar cards", "प्रिपेड डलर कार्ड"],
   intentDollarCta: ["Compare card fees", "कार्ड शुल्क हेर्नुहोस्"],
   intentMobileTitle: ["Bank from my phone", "मोबाइलबाट बैंकिङ गर्नुहोस्"],
-  intentMobileDesc: [
-    "Check mobile banking sign-up, annual renewal, PIN resets, and everyday ATM fees.",
-    "मोबाइल बैंकिङ दर्ता, वार्षिक नवीकरण, पिन रिसेट र दैनिक एटीएम शुल्क हेर्नुहोस्।",
-  ],
   intentMobileMeta: [
-    "Mobile banking & everyday account costs",
+    "Mobile banking & everyday costs",
     "मोबाइल बैंकिङ र दैनिक खाता खर्च",
   ],
   intentMobileCta: [
@@ -1317,8 +1280,6 @@ const words = {
     "मोबाइल र दैनिक शुल्क हेर्नुहोस्",
   ],
   parkMoneyTitle: ["Park money", "पैसा सुरक्षित राख्नुहोस्"],
-  parkMoneyTabFd: ["Fixed deposits", "मुद्दती निक्षेप"],
-  parkMoneyTabSavings: ["Savings accounts", "बचत खाता"],
   payInDollarsTitle: ["Pay in dollars", "डलरमा भुक्तानी गर्नुहोस्"],
   bankFromPhoneTitle: ["Bank from my phone", "मोबाइलबाट बैंकिङ गर्नुहोस्"],
   phoneTabMobile: ["Mobile banking fees", "मोबाइल बैंकिङ शुल्क"],
@@ -1367,10 +1328,6 @@ const words = {
   helpTabProblems: ["Problems & NRB Gunaso", "समस्या र राष्ट्र बैंक गुनासो"],
   coverageTabDirectory: ["All 37 banks", "सबै ३७ बैंक"],
   coverageTabMatrix: ["Data & sources", "तथ्याङ्क र स्रोत"],
-  homeKicker: [
-    "Compare Nepal bank rates & fees in 1 click.",
-    "नेपालका बैंक ब्याजदर र शुल्क १ क्लिकमा तुलना गर्नुहोस्।",
-  ],
   homeComparePill: [
     "Compare any 2 banks side by side",
     "कुनै २ बैंक आमनेसामने तुलना गर्नुहोस्",
@@ -1381,7 +1338,6 @@ const words = {
   navDollarShort: ["Dollar cards", "डलर कार्ड"],
   navPhoneShort: ["Phone & ATM", "मोबाइल र एटीएम"],
   navCompareShort: ["Compare 2 banks", "२ बैंक तुलना"],
-  chartBestShort: ["Best", "शीर्ष"],
   chartAvgShort: ["Avg", "औसत"],
   chartBetterTag: ["Better", "बेहतर"],
   chartSpreadNote: [

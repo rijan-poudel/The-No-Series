@@ -212,14 +212,19 @@ export function evaluateLoanSwap(input: LoanSwapInput): LoanSwapResult {
   const newAdminFee = principal.times(effectiveNewAdmin).div(100);
   const totalSwitchCost = exitPenalty.plus(newAdminFee);
 
+  // Only a swap or a rate change replaces one rate with another. A prepayment
+  // closes the loan, so it has no rate saving or break-even to report.
+  const comparable = reason !== "prepay";
   const rateDiff = new Decimal(input.currentRatePercent).minus(
     input.newRatePercent,
   );
-  const annualSaving = principal.times(rateDiff).div(100);
+  const annualSaving = comparable
+    ? principal.times(rateDiff).div(100)
+    : new Decimal(0);
   const monthlySaving = annualSaving.div(12);
 
   let breakEvenMonths: number | null = null;
-  if (monthlySaving.gt(0)) {
+  if (comparable && monthlySaving.gt(0)) {
     breakEvenMonths = totalSwitchCost.eq(0)
       ? 0
       : Math.ceil(Number(totalSwitchCost.div(monthlySaving).toFixed(4)));
@@ -241,7 +246,9 @@ export function evaluateLoanSwap(input: LoanSwapInput): LoanSwapResult {
     annualInterestDifferenceNpr: annualSaving.toFixed(2),
     monthlyInterestSavedNpr: monthlySaving.toFixed(2),
     breakEvenMonths,
-    netOneYearGainNpr: annualSaving.minus(totalSwitchCost).toFixed(2),
+    netOneYearGainNpr: comparable
+      ? annualSaving.minus(totalSwitchCost).toFixed(2)
+      : "0.00",
   };
 }
 

@@ -65,7 +65,7 @@ test("homepage asks one question and leads to pre-filtered answer-first FD resul
   await expect(headline).toBeVisible();
   await expect(headline).toContainText("Ember Example");
   await expect(headline.locator("time[datetime]")).toBeVisible();
-  await expect(page.locator(".bar-chart-svg")).toBeVisible();
+  await expect(page.locator(".bar-chart")).toBeVisible();
 
   // Expand a ranked row to inspect sources and evidence
   const firstRow = page.locator(".rank-row").first();
@@ -160,7 +160,7 @@ test("two-slot searchable bank picker operates by keyboard and compares two bank
   await page.getByRole("button", { name: "Compare" }).click();
   await expect(page).toHaveURL(/\/en\/money\/compare\?a=everest&b=nepal-sbi/);
   await expect(page.locator("#results")).toBeVisible();
-  await expect(page.locator(".bar-chart-svg")).toBeVisible();
+  await expect(page.locator(".bar-chart")).toBeVisible();
   await accessibility(page);
 });
 
@@ -292,4 +292,70 @@ test("homepage navigation fits both scripts and exposes keyboard focus at each w
       ).toEqual(["solid", "3px", "0s", width]);
     }
   }
+});
+
+test("reference pages stay narrow with their disclosures closed and open", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const locale of ["en", "ne"]) {
+    for (const path of [
+      "/agents",
+      "/resolve",
+      "/coverage",
+      "/banks/citizens",
+      "/branches",
+      "/compare?a=everest&b=nepal-sbi",
+    ]) {
+      await page.goto("/" + locale + "/money" + path);
+      const overflow = () =>
+        page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      expect(await overflow(), locale + path + " closed").toBeLessThanOrEqual(
+        1,
+      );
+      // Opened by the reader, one disclosure at a time
+      const summaries = page.locator("details > summary:visible");
+      const count = await summaries.count();
+      for (let index = 0; index < count; index++) {
+        await summaries.nth(index).click();
+      }
+      expect(await page.locator("details[open]").count()).toBe(count);
+      expect(await overflow(), locale + path + " open").toBeLessThanOrEqual(1);
+    }
+  }
+});
+
+test("every page with fictional figures says so in a demo build", async ({
+  page,
+}) => {
+  for (const path of [
+    "/fixed-deposits?term=12&payout=maturity",
+    "/savings",
+    "/dollar-cards?fee=issuance&form=virtual",
+    "/mobile-banking",
+    "/compare?a=everest&b=nepal-sbi",
+    "/banks/citizens",
+  ]) {
+    await page.goto("/en/money" + path);
+    await expect(
+      page.getByText("Fictional data · demonstration only"),
+    ).toBeVisible();
+  }
+});
+
+test("a cost check shows its result only once it has been run", async ({
+  page,
+}) => {
+  await page.goto("/en/money/resolve");
+  const results = page.locator("#debt-checks dl");
+  await expect(page.locator("#debt-checks h3")).toHaveCount(3);
+  await expect(results).toHaveCount(0);
+
+  await page.locator("#debt-checks form").nth(1).getByRole("button").click();
+  await expect(page).toHaveURL(/loan-swap-heading/);
+  await expect(results).toHaveCount(1);
+  // One fact per row
+  await expect(results.first().locator(":scope > div")).toHaveCount(6);
+  await expect(results.first()).toContainText("Months to break even");
+  await expect(results.first()).toContainText("Total upfront switch cost");
 });

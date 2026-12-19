@@ -10,7 +10,7 @@ Read the [next-version coverage plan](docs/next-version.md) for implemented feat
 
 ## See the application
 
-These screenshots were captured locally in Chromium on 17 December 2026.
+These screenshots were captured locally in Chromium on 19 December 2026.
 
 ![Desktop bank comparison homepage](docs/screenshots/home.png)
 
@@ -20,7 +20,7 @@ These screenshots were captured locally in Chromium on 17 December 2026.
 
 ### Nepali mobile experience
 
-<img src="docs/screenshots/mobile-ne.png" width="320" alt="Nepali fixed deposit form with term and payout choices">
+<img src="docs/screenshots/mobile-ne.png" width="320" alt="Nepali fixed deposit result with its answer card and rate chart">
 
 The example rates in the demonstration screenshot are fictional, not current bank offers.
 

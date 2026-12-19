@@ -14,6 +14,7 @@ import {
 } from "../domain/picks.ts";
 import {
   nepalDate,
+  nepalTimeZone,
   payouts,
   scenarioSchema,
   type Product,
@@ -510,6 +511,10 @@ export function compareSavings(
       source: record.savings.reading?.source,
       minimumSource: record.savings.reading?.minimumSource,
       belowMinimumFeeSource: record.savings.reading?.belowMinimumFeeSource,
+      // The same per-reading check dates money_get_bank reports, so a reader
+      // of this comparison never needs one follow-up call per bank
+      minimumChecked: record.savings.reading?.minimumChecked,
+      belowMinimumFeeChecked: record.savings.reading?.belowMinimumFeeChecked,
       fitsBalance: balance ? statusFor(record) : undefined,
     }))
     .filter((row) => {
@@ -771,6 +776,14 @@ export function estimateUsage(input: {
         pinResets: input.pinResets ?? 0,
         ...breakdown,
         source: breakdown.tariff?.source,
+        // The bank's own published page, after the regulator register, so a
+        // caller can link the estimate to the bank without a second call
+        publisher: resolved.record.officialSources.find(
+          (source) =>
+            source.kind === "rates" ||
+            source.kind === "deposits" ||
+            source.kind === "website",
+        )?.url,
         scope:
           "Everyday account fees: Nepal off-us ATM, India ATM, mobile banking renewal, debit annual installment, e-commerce annual fee, and branch PIN resets.",
         warning:
@@ -1111,8 +1124,15 @@ export function snapshot() {
   };
 }
 
+/** What the tool and resource descriptions promise: version, freshness
+ *  windows, and the calculation rules the engine enforces. */
 export function methodologyDetail() {
-  return methodology;
+  return {
+    ...methodology,
+    timeZone: nepalTimeZone,
+    rounding: "period-half-up",
+    yearBasis: "contract-months",
+  };
 }
 
 export function search(input: { query: string; limit?: number }): ToolOutcome<{

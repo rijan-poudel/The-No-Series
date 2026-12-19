@@ -15,7 +15,12 @@ export function normalizeAmount(input: string) {
   const grouped =
     /^(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?:\.\d{1,2})?$/;
   if (!plain.test(normalized) && !grouped.test(normalized)) return undefined;
-  const amount = normalized.replaceAll(",", "");
+  const amount = normalized
+    .replaceAll(",", "")
+    // "0499" and "00.50" are the amounts "499" and "0.50"; keep the canonical
+    // form so every consumer that accepts amounts agrees on what is valid
+    .replace(/^0+(?=\d)/, "")
+    .replace(/^0+(?=\.)/, "0");
   return plain.test(amount) && !/^0+(\.0+)?$/.test(amount) ? amount : undefined;
 }
 
@@ -30,9 +35,11 @@ export const calendarDate = z
     );
   });
 
+export const nepalTimeZone = "Asia/Kathmandu";
+
 export function nepalDate(clock: Date) {
   return new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Asia/Kathmandu",
+    timeZone: nepalTimeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",

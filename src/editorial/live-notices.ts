@@ -1,4 +1,5 @@
 import { calendarDate, nepalDate } from "../domain/model.ts";
+import { methodology } from "../domain/methodology.ts";
 import { depositTerms } from "../domain/picks.ts";
 import { pilotSources } from "./pilot-sources.ts";
 
@@ -46,7 +47,7 @@ export function parseNotice(bank: Bank, html: string, clock: Date) {
     normalized.size !== 1 ||
     !calendarDate.safeParse(effective).success ||
     age < 0 ||
-    age > 31
+    age > methodology.rateMaxDays
   )
     return null;
 

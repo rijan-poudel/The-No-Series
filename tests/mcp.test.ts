@@ -228,3 +228,32 @@ test("in-process MCP client bridge exposes every bank and tool for the UI", asyn
   );
   assert.equal(coverage.totalBanks, 37);
 });
+
+test("methodology tool and resource state the freshness and rules the engine enforces", async () => {
+  const methodology = await callMcpTool<Record<string, unknown>>(
+    "money_get_methodology",
+  );
+  assert.equal(methodology.version, "1.0");
+  assert.equal(methodology.rateMaxDays, 31);
+  assert.equal(methodology.tariffMaxDays, 90);
+  assert.equal(methodology.timeZone, "Asia/Kathmandu");
+  assert.equal(methodology.rounding, "period-half-up");
+  assert.equal(methodology.yearBasis, "contract-months");
+  assert.deepEqual(
+    await readMcpResource("money://catalog/methodology"),
+    methodology,
+  );
+});
+
+test("a short alias fragment is ambiguous instead of resolving to the first bank that contains it", async () => {
+  // The tool fails cleanly and names the candidates
+  const vague = await callMcpTool<{ candidates: { id: string }[] }>(
+    "money_get_bank",
+    { bank: "ne" },
+  ).catch((error: Error) => error);
+  assert.ok(vague instanceof Error, "ne should not resolve to a bank");
+  const whole = await callMcpTool<{ bank: { id: string } }>("money_get_bank", {
+    bank: "shine",
+  });
+  assert.equal(whole.bank.id, "shine-resunga");
+});
