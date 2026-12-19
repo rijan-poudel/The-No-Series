@@ -188,3 +188,61 @@ Node 24 `npm run verify:agent` passed all 81 tests. Replaying both reports throu
 The fixed-deposit demo returned demo-2026-11-23-v1. Node 24 `npm run verify:agent` passed 83 tests. The [connection check](https://github.com/rijan-poudel/The-No-Series/actions/runs/50117389981) recorded UND_ERR_CONNECT_TIMEOUT for Machhapuchchhre, NMB and Siddhartha and HTTP 403 for Garima. These results do not establish the operators’ network policies.
 
 The [Ubuntu scan at 6681f84](https://github.com/rijan-poudel/The-No-Series/actions/runs/50117817033) returned direct candidates for NIMB, Jyoti and Green Development. The downloaded report contained four direct gaps, four distinct NRB rows and zero banks missing both sources. Direct retail schedules for those four remain unverified. No change to public evidence or comparison math.
+
+## Interface and engine pass, 18 December 2026
+
+Local run on Windows with Node 22.24.0 and npm 10.9.9. The project targets Node 24, which was not installed on this machine, so `verify:agent` and `verify:release` were not run as single commands.
+
+| Check | Observed result |
+| --- | --- |
+| `npx tsc --noEmit` | Passed |
+| `npm test` | 88 passed. Five new tests cover leading-zero amounts, bank resolution, the methodology contract, card fee rounding and loan prepayment |
+| `npm run review:demo` | Passed |
+| Prettier on the 29 changed source files with `--end-of-line auto` | Passed |
+| `npm run format:check` | Fails on this checkout before any change. `core.autocrlf=true` converts files to CRLF, the repo has no `.gitattributes`, and Prettier requires LF |
+| `npm run build` | Passed with Next.js 15.5.25 |
+| `npx playwright test` | 7 passed: axe on the homepage and a compared pair, no overflow at 320 px with 200% text, the keyboard bank picker, and focus at four widths in both scripts |
+| `MONEY_E2E_PUBLIC=1 npx playwright test` | 7 passed against the production build |
+| `npm run test:production` | 5 passed, including the 180 KiB route budget |
+
+Pages were also read in the in-app browser in light and dark mode at 1280 px and 390 px in both scripts. In development mode the mobile-banking page fell from 0.32–0.52 s to 0.23–0.26 s server time. `/en/money/savings?balance=0499` answers 200 and `/en/money/banks/ne` answers 404. These are fixture checks. Live validation, native Nepali review and independent source review remain in the release track.
+
+## Text reduction pass, 19 December 2026
+
+Local run on Windows with Node 22.24.0. `verify:agent` and `verify:release` were again not run as single commands, for the reasons above.
+
+Visible text was counted in the in-app browser on the demo build at 1280 px in English: words inside `main`, skipping screen-reader-only text, closed disclosures and dropdown options. The same rule produced both columns.
+
+| Page                 | Before | After |
+| -------------------- | ------ | ----- |
+| Home                 | 91     | 60    |
+| Fixed deposits       | 182    | 147   |
+| Dollar cards         | 336    | 258   |
+| Mobile banking       | 301    | 225   |
+| Savings              | 164    | 161   |
+| Compare, no pair     | 62     | 67    |
+| Compare, two banks   | 498    | 380   |
+| Problems guide       | 2,848  | 227   |
+| Coverage             | 1,071  | 502   |
+| Bank profile         | 333    | 280   |
+| Methodology          | 195    | 195   |
+| Branch finder        | 292    | 132   |
+| Agents               | 863    | 189   |
+| Review lab           | 59     | 59    |
+
+Mobile banking, savings and compare each gained the five-word fictional-data notice. The problems guide fell from about 8,700 px to about 2,700 px and coverage from about 7,100 px to about 4,600 px. Methodology and the review lab are unchanged.
+
+| Check                                                    | Observed result                                                                                                                                                                                   |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npx tsc --noEmit`                                      | Passed                                                                                                                                                                                            |
+| `npm test`                                              | 88 passed, unchanged                                                                                                                                                                              |
+| `npm run review:demo`                                   | Passed                                                                                                                                                                                            |
+| Prettier on the changed files with `--end-of-line auto` | Passed. `npm run format:check` still fails on this CRLF checkout                                                                                                                                  |
+| `npx playwright test`                                   | 10 passed. Three new journeys: reference pages fit at 390 px in both scripts with disclosures closed and open, each page with fictional figures shows the notice, and a cost check shows a result only once run |
+| `npm run build`                                         | Passed                                                                                                                                                                                            |
+| `MONEY_E2E_PUBLIC=1 npx playwright test`                | 7 passed against the production build                                                                                                                                                             |
+| `npm run test:production`                               | 5 passed, including the 180 KiB route budget                                                                                                                                                      |
+
+The developer page overflowed to 1,585 px at 390 px once its instructions were opened. With the layout fix removed, the new narrow-page journey fails on that page, so the test covers the defect.
+
+Not verified: a native Nepali review of the shortened sentences, and word counts on a public release, whose real edition names are longer than those of the demo build. The README screenshots were recaptured from the demo journey.

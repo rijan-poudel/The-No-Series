@@ -14,6 +14,7 @@ import {
   scenarioSchema,
 } from "../src/domain/model.ts";
 import type { Deposit, Scenario } from "../src/domain/model.ts";
+import { savingsBalance } from "../src/domain/savings-balance.ts";
 
 const release = demoRelease();
 const clock = demoClock();
@@ -250,6 +251,18 @@ test("locale input supports both grouping conventions and rejects ambiguous pric
     scenarioSchema.parse({ ...fixed, amount: "१,००,०००" }),
     fixed,
   );
+});
+
+test("amounts with leading zeros canonicalise to the form the engine accepts", () => {
+  assert.equal(normalizeAmount("0499"), "499");
+  assert.equal(normalizeAmount("०४९९"), "499");
+  assert.equal(normalizeAmount("0500"), "500");
+  assert.equal(normalizeAmount("00.50"), "0.50");
+  assert.equal(normalizeAmount("000.00"), undefined);
+  // The savings page used to pass "0499" through and the tool input rejected it
+  assert.equal(savingsBalance("0499").amount, "499");
+  assert.equal(savingsBalance("0499").invalid, false);
+  assert.equal(savingsBalance("00.50").amount, "0.50");
 });
 
 test("card channel and frequency affect cost; unknown charge stays unranked", () => {

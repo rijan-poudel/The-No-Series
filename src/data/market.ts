@@ -1,6 +1,12 @@
 import { coverageStateLabels } from "./coverage-labels.ts";
 import type { Copy } from "../domain/model.ts";
-import { banks, findBanks, registrySource, type BankEntry } from "./banks.ts";
+import {
+  banks,
+  findBanks,
+  normalizeBankText,
+  registrySource,
+  type BankEntry,
+} from "./banks.ts";
 import { bankCardSources } from "./bank-card-sources.ts";
 import { bankPublishers } from "./bank-publishers.ts";
 import {
@@ -540,12 +546,15 @@ export function findBankRecords(input: string) {
 }
 
 export function resolveBank(input: string) {
-  const needle = input.trim().toLowerCase();
+  const id = input.trim().toLowerCase();
+  const needle = normalizeBankText(input);
+  // An acronym or short name counts only when the whole input is one. Matching
+  // it as a substring resolved "ne" to whichever bank listed "shine" first.
   const exact = records.find(
     (record) =>
-      record.bank.id === needle ||
-      record.bank.name.toLowerCase() === needle ||
-      record.bank.aliases.toLowerCase().includes(needle),
+      record.bank.id === id ||
+      normalizeBankText(record.bank.name) === needle ||
+      normalizeBankText(record.bank.aliases).split(" ").includes(needle),
   );
   const matches = exact
     ? [exact]

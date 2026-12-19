@@ -4,6 +4,7 @@ import { callMcpTool } from "../../../../src/mcp/client";
 import type { CostBreakdown } from "../../../../src/data/market";
 import type { TariffReading } from "../../../../src/data/tariffs";
 import { depositTerms } from "../../../../src/domain/picks";
+import { noticeBanks as noticeBankLinks } from "../../../../src/editorial/live-notices";
 import {
   savingsBalance,
   minimumStatus,
@@ -21,6 +22,7 @@ import {
   PairComparisonChart,
   type PairChartRow,
 } from "../../../../src/ui/rate-chart";
+import { DemoNotice } from "../../../../src/ui/results-primitives";
 import { verificationDate } from "../../../../src/ui/verification-date";
 import {
   t,
@@ -36,6 +38,7 @@ import type {
   McpBankSummary,
   McpListBanksOutput,
   McpLiveNoticesOutput,
+  McpStatusOutput,
 } from "../../../../src/ui/mcp-types";
 
 export const dynamic = "force-dynamic";
@@ -81,35 +84,51 @@ function feeCell(
   entries: { reading: TariffReading; fee: Charge }[],
 ) {
   if (!entries.length) return t(locale, "mobileFeeUnknown");
-  return entries.map(({ reading, fee }) => (
-    <div className="fee-cell" key={reading.product + fee.event.en}>
-      <strong>
-        {fee.unit === "percent"
-          ? numberText(locale, fee.value) + "%"
-          : amountText(locale, fee.value, fee.unit)}
-      </strong>
-      <span>{local(locale, fee.event)}</span>
-      {(fee.registrationBasis === "per-account" ||
-        fee.annualBasis === "per-account") && (
-        <small>{t(locale, "feePerAccount")}</small>
-      )}
-      {fee.pinResetChannel === "unspecified" && (
-        <small>{t(locale, "pinResetChannelUnknown")}</small>
-      )}
-      {fee.cardFee?.scope && <span>{t(locale, fee.cardFee.scope)}</span>}
-      {fee.minimumUsd && (
-        <span>
-          {t(locale, "feeMinimum")} {amountText(locale, fee.minimumUsd, "USD")}
-        </span>
-      )}
-      <small>
-        {reading.product} ·{" "}
-        <a href={reading.source}>
-          {local(locale, reading.edition)} · {reading.section}
-        </a>
-      </small>
-    </div>
-  ));
+  // Charges in one cell usually share a reading, so the product is named only
+  // when they differ and the source link appears once per reading; the dated
+  // edition is listed once per bank in the sources row
+  const mixed = new Set(entries.map((entry) => entry.reading)).size > 1;
+  const linked = new Set<TariffReading>();
+  return entries.map(({ reading, fee }) => {
+    const firstUse = !linked.has(reading);
+    linked.add(reading);
+    return (
+      <div className="fee-cell" key={reading.product + fee.event.en}>
+        <strong>
+          {fee.unit === "percent"
+            ? numberText(locale, fee.value) + "%"
+            : amountText(locale, fee.value, fee.unit)}
+        </strong>
+        <span>{local(locale, fee.event)}</span>
+        {(fee.registrationBasis === "per-account" ||
+          fee.annualBasis === "per-account") && (
+          <small>{t(locale, "feePerAccount")}</small>
+        )}
+        {fee.pinResetChannel === "unspecified" && (
+          <small>{t(locale, "pinResetChannelUnknown")}</small>
+        )}
+        {fee.cardFee?.scope && <span>{t(locale, fee.cardFee.scope)}</span>}
+        {fee.minimumUsd && (
+          <span>
+            {t(locale, "feeMinimum")}{" "}
+            {amountText(locale, fee.minimumUsd, "USD")}
+          </span>
+        )}
+        {firstUse && (
+          <small>
+            <a
+              href={reading.source}
+              title={local(locale, reading.edition)}
+              aria-label={`${reading.section} · ${reading.product} · ${local(locale, reading.edition)}`}
+            >
+              {mixed && reading.product + " · "}
+              {reading.section}
+            </a>
+          </small>
+        )}
+      </div>
+    );
+  });
 }
 
 type GetBankOutput = { bank: McpBankSummary; breakdown: CostBreakdown };
@@ -139,11 +158,13 @@ export default async function CompareBanks({
     balance,
   } = await searchParams;
 
-  const [listed, liveNoticeRes] = await Promise.all([
+  const [listed, status] = await Promise.all([
     callMcpTool<McpListBanksOutput>("money_list_banks", { limit: 100 }),
-    callMcpTool<McpLiveNoticesOutput>("money_get_live_notices"),
+    callMcpTool<McpStatusOutput>("money_get_status"),
   ]);
-  const noticeBanks = liveNoticeRes.banks;
+  // Which banks publish a live rate notice is static knowledge; the notices
+  // themselves need a network read and are only fetched when a pair uses them
+  const noticeBanks: McpLiveNoticesOutput["banks"] = noticeBankLinks;
   const options: PickerBankOption[] = listed.banks.map((bank) => {
     const coverage: PairProduct[] = [];
     if (bank.coverage.savings === "decoded") coverage.push("savingsAccounts");
@@ -192,19 +213,22 @@ export default async function CompareBanks({
           ),
         )
       : [];
-  const notices =
+  const liveNoticeRes =
     showDeposits &&
     validPair.some((bank) => Object.hasOwn(noticeBanks, bank.id))
-      ? liveNoticeRes.notices.filter(
-          (
-            row,
-          ): row is {
-            bank: string;
-            effective: string;
-            rates: { term: number; rate: string }[];
-          } => Array.isArray(row.rates),
-        )
-      : [];
+      ? await callMcpTool<McpLiveNoticesOutput>("money_get_live_notices")
+      : null;
+  const notices = liveNoticeRes
+    ? liveNoticeRes.notices.filter(
+        (
+          row,
+        ): row is {
+          bank: string;
+          effective: string;
+          rates: { term: number; rate: string }[];
+        } => Array.isArray(row.rates),
+      )
+    : [];
 
   const path = moneyPath(locale);
   const bankBase = path + "/banks";
@@ -231,6 +255,16 @@ export default async function CompareBanks({
   const shownFees = feeRows.filter(
     (row) => filter === "all" || row.both === (filter === "both"),
   );
+  // Each dated source the shown fee rows rely on, once per bank
+  const readingsUsed = (index: number) => {
+    const seen = new Map<string, TariffReading>();
+    for (const row of shownFees) {
+      for (const { reading } of row.cells[index] ?? []) {
+        if (!seen.has(reading.source)) seen.set(reading.source, reading);
+      }
+    }
+    return [...seen.values()];
+  };
 
   function filterHref(value: string) {
     const query = new URLSearchParams({
@@ -325,11 +359,11 @@ export default async function CompareBanks({
     <Editorial
       locale={locale}
       title={t(locale, "intentCompare")}
-      eyebrow={t(locale, "compareDesk")}
       lede={t(locale, "pairIntro")}
-      back={path}
       activeCategory="compare"
     >
+      {status.release.kind === "demo" && <DemoNotice locale={locale} />}
+
       <div className="quick-bank-chips">
         <span className="editorial-meta">{t(locale, "quickPresets")}:</span>
         <Link href={path + "/compare?a=everest&b=nepal-sbi#results"}>
@@ -393,9 +427,6 @@ export default async function CompareBanks({
           )}
 
           <div className="panel-card">
-            {feeRows.length > 0 && (
-              <p className="editorial-meta">{t(locale, "feeContext")}</p>
-            )}
             {showDeposits && (
               <p className="editorial-meta">{t(locale, "noticeScope")}</p>
             )}
@@ -626,7 +657,7 @@ export default async function CompareBanks({
                   ))}
                   <tr>
                     <th scope="row">{t(locale, "officialSources")}</th>
-                    {pairDetails.map(({ bank, breakdown }) => {
+                    {pairDetails.map(({ bank, breakdown }, index) => {
                       const publisher = breakdown.officialSources.find(
                         (s) =>
                           s.kind === "rates" ||
@@ -636,8 +667,17 @@ export default async function CompareBanks({
                       const tariff = breakdown.officialSources.find(
                         (s) => s.kind === "tariff",
                       );
+                      const used = readingsUsed(index);
                       return (
                         <td key={bank.id}>
+                          {used.map((reading) => (
+                            <div key={reading.source}>
+                              <a href={reading.source}>
+                                {reading.product} ·{" "}
+                                {local(locale, reading.edition)}
+                              </a>
+                            </div>
+                          ))}
                           {(showDeposits || showSavings || !tariff) &&
                             publisher && (
                               <a href={publisher.url}>
@@ -651,13 +691,17 @@ export default async function CompareBanks({
                                 )}
                               </a>
                             )}
-                          {feeRows.length > 0 && tariff && (
-                            <div>
-                              <a href={tariff.url}>
-                                {t(locale, "officialSchedule")}
-                              </a>
-                            </div>
-                          )}
+                          {feeRows.length > 0 &&
+                            tariff &&
+                            !used.some(
+                              (reading) => reading.source === tariff.url,
+                            ) && (
+                              <div>
+                                <a href={tariff.url}>
+                                  {t(locale, "officialSchedule")}
+                                </a>
+                              </div>
+                            )}
                         </td>
                       );
                     })}

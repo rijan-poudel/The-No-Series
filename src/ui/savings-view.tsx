@@ -7,6 +7,7 @@ import { amountText, moneyPath, numberText, t, type Locale } from "./copy";
 import { HorizontalBarChart, type ChartDatum } from "./rate-chart";
 import {
   CategorySwitcherBar,
+  DemoNotice,
   HeadlineAnswerCard,
   PaginationBar,
   RankedResultRow,
@@ -41,8 +42,7 @@ export function SavingsView({
   normalizedBalance,
   invalidBalance,
   checkedDate,
-  editionLabel,
-  totalBanks,
+  releaseKind,
 }: {
   locale: Locale;
   rows: SavingsViewRow[];
@@ -51,8 +51,7 @@ export function SavingsView({
   normalizedBalance?: string;
   invalidBalance: boolean;
   checkedDate: string;
-  editionLabel: string;
-  totalBanks: number;
+  releaseKind: "public" | "demo";
 }) {
   const [search, setSearch] = useState("");
   const [filterGroup, setFilterGroup] = useState<
@@ -114,32 +113,9 @@ export function SavingsView({
 
       <header className="results-header">
         <div className="results-title-row">
-          <div>
-            <p className="eyebrow">
-              {editionLabel} · {numberText(locale, decoded.length)} /{" "}
-              {numberText(locale, totalBanks)} {t(locale, "banksUnit")}
-            </p>
-            <h1>{t(locale, "parkMoneyTitle")}</h1>
-          </div>
-          <nav
-            className="mode-tabs"
-            aria-label={locale === "ne" ? "उत्पादन छान्नुहोस्" : "Deposit type"}
-          >
-            <Link
-              href={home + "/fixed-deposits?term=12&payout=maturity"}
-              className="mode-tab"
-            >
-              {t(locale, "parkMoneyTabFd")}
-            </Link>
-            <Link
-              href={home + "/savings"}
-              className="mode-tab"
-              aria-current="page"
-            >
-              {t(locale, "parkMoneyTabSavings")}
-            </Link>
-          </nav>
+          <h1>{t(locale, "parkMoneyTitle")}</h1>
         </div>
+        {releaseKind === "demo" && <DemoNotice locale={locale} />}
       </header>
 
       {/* Answer-first Headline + Chart Side-by-Side Above the Fold */}
@@ -160,10 +136,10 @@ export function SavingsView({
               subtitle={topAccount.account}
               figure={numberText(locale, topAccount.annualPercent, 2)}
               figureUnit="%"
-              qualifier={`${t(locale, "savingsMinimum")}: ${
+              qualifier={`${
                 topAccount.minimumNpr === null
                   ? t(locale, "balanceUnknown")
-                  : amountText(locale, topAccount.minimumNpr)
+                  : `${t(locale, "savingsMinimum")}: ${amountText(locale, topAccount.minimumNpr)}`
               }${
                 normalizedBalance
                   ? " · " +

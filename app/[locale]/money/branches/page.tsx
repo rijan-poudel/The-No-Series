@@ -82,6 +82,18 @@ export default async function Branches({
 
   const ipsSource = result.sources.ips;
   const nrbBranchDirectory = result.sources.nrbDirectory;
+  // Rows arrive grouped by bank, so a run of rows for one bank names it once
+  const rowSpans = result.rows.map((row, idx) => {
+    if (idx > 0 && result.rows[idx - 1].bankId === row.bankId) return 0;
+    let length = 1;
+    while (
+      idx + length < result.rows.length &&
+      result.rows[idx + length].bankId === row.bankId
+    ) {
+      length += 1;
+    }
+    return length;
+  });
   const branchUrl = bankDetail?.breakdown.bank
     ? (bankDetail.breakdown.officialSources.find(
         (s) =>
@@ -95,7 +107,6 @@ export default async function Branches({
     <Editorial
       locale={locale}
       title={t(locale, "branchFinder")}
-      eyebrow={t(locale, "branchEdition")}
       back={bank ? home + "/banks/" + bank.id : home + "/coverage"}
       actions={
         <nav className="mode-tabs" aria-label={t(locale, "branchesAndHelp")}>
@@ -158,16 +169,18 @@ export default async function Branches({
                   </tr>
                 </thead>
                 <tbody>
-                  {result.rows.map((row) => (
+                  {result.rows.map((row, idx) => (
                     <tr key={row.bankCode + "/" + row.branchCode}>
-                      <td>
-                        <a href={home + "/banks/" + row.bankId}>
-                          {row.bankName}
-                        </a>
-                        <small>
-                          {t(locale, "ipsBankCode")} {row.bankCode}
-                        </small>
-                      </td>
+                      {rowSpans[idx] > 0 && (
+                        <td rowSpan={rowSpans[idx]}>
+                          <a href={home + "/banks/" + row.bankId}>
+                            {row.bankName}
+                          </a>
+                          <small>
+                            {t(locale, "ipsBankCode")} {row.bankCode}
+                          </small>
+                        </td>
+                      )}
                       <th scope="row">{row.branchName}</th>
                       <td>{row.branchCode}</td>
                     </tr>

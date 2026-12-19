@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { banks, findBanks } from "../src/data/banks.ts";
+import { resolveBank } from "../src/data/market.ts";
 import { discoverSources, sourceSeeds } from "../src/editorial/discovery.ts";
 
 test("bank registry covers A and B classes and matches acronyms and Nepali aliases", () => {
@@ -12,6 +13,19 @@ test("bank registry covers A and B classes and matches acronyms and Nepali alias
   assert.equal(findBanks("Shine res")[0]?.id, "shine-resunga");
   assert.deepEqual(findBanks("unknown"), []);
   assert.deepEqual(findBanks("  ! "), []);
+});
+
+test("bank resolution needs an id, a full name or a whole alias", () => {
+  assert.equal(resolveBank("nepal-sbi").record?.bank.id, "nepal-sbi");
+  assert.equal(resolveBank("Nepal SBI Bank").record?.bank.id, "nepal-sbi");
+  assert.equal(resolveBank("ADBL").record?.bank.id, "adbl");
+  assert.equal(resolveBank("कृषि").record?.bank.id, "adbl");
+  assert.equal(resolveBank("shine").record?.bank.id, "shine-resunga");
+  assert.equal(resolveBank("resung").record?.bank.id, "shine-resunga");
+  // A fragment of an alias used to resolve to whichever bank listed it first
+  assert.equal(resolveBank("ne").record, undefined);
+  assert.equal(resolveBank("bank").record, undefined);
+  assert.ok(resolveBank("bank").candidates.length > 1);
 });
 
 test("discovery prioritizes evidence and ignores foreign origins and duplicate links", () => {

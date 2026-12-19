@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, BadgeInfo } from "lucide-react";
+import { BadgeInfo } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { Release } from "../domain/model";
 import { depositTerms, editorialPicks } from "../domain/picks";
@@ -18,6 +18,7 @@ import { InfoTip } from "./info-tip";
 import { HorizontalBarChart, type ChartDatum } from "./rate-chart";
 import {
   CategorySwitcherBar,
+  DemoNotice,
   HeadlineAnswerCard,
   PaginationBar,
   RankedResultRow,
@@ -168,32 +169,10 @@ export function ParkMoneyView({
 
       <header className="results-header">
         <div className="results-title-row">
-          <div>
-            <p className="eyebrow">
-              {t(locale, "parkMoneyTabFd")} · {numberText(locale, term)}{" "}
-              {t(locale, "months")} · {t(locale, payout)}
-            </p>
-            <h1>{t(locale, "parkMoneyTitle")}</h1>
-          </div>
-          <nav
-            className="mode-tabs"
-            aria-label={locale === "ne" ? "उत्पादन छान्नुहोस्" : "Deposit type"}
-          >
-            <Link href={path + query} className="mode-tab" aria-current="page">
-              {t(locale, "parkMoneyTabFd")}
-            </Link>
-            <Link href={home + "/savings"} className="mode-tab">
-              {t(locale, "parkMoneyTabSavings")}
-            </Link>
-          </nav>
+          <h1>{t(locale, "parkMoneyTitle")}</h1>
         </div>
 
-        {isDemo && (
-          <div className="status-banner status-banner-warn" role="status">
-            <AlertTriangle size={16} aria-hidden="true" />
-            <span>{t(locale, "demo")}</span>
-          </div>
-        )}
+        {isDemo && <DemoNotice locale={locale} />}
       </header>
 
       {/* Answer-First Headline + Rich Chart Side-by-Side Above the Fold */}
@@ -442,12 +421,7 @@ export function ParkMoneyView({
                       isBest={isLeader}
                       bankId={row.institution.id}
                       bankName={local(locale, row.institution.name)}
-                      subtitle={
-                        local(locale, row.offer.name) +
-                        (row.verified
-                          ? ` · ${t(locale, "verifiedOn")} ${verificationDate(locale, row.verified)}`
-                          : "")
-                      }
+                      subtitle={local(locale, row.offer.name)}
                       badge={
                         row.institution.fictional
                           ? t(locale, "demoShort")
@@ -456,7 +430,6 @@ export function ParkMoneyView({
                             : undefined
                       }
                       primaryFigure={`${numberText(locale, row.value, 2)}%`}
-                      primaryNote={t(locale, payout)}
                       compareHref={`${home}/compare?a=${row.institution.id}&product=fixed&term=${term}`}
                       profileHref={`${home}/banks/${row.institution.id}`}
                     >
@@ -551,7 +524,6 @@ export function ParkMoneyView({
                     bankName={row.bankName}
                     subtitle={`${row.channel ?? (locale === "ne" ? "मानक" : "Standard")} · ${verificationDate(locale, row.checkedOn)}`}
                     primaryFigure={`${numberText(locale, row.annualRate, 2)}%`}
-                    primaryNote={t(locale, payout)}
                     compareHref={`${home}/compare?a=${row.bankId}&product=fixed&term=${term}`}
                     profileHref={`${home}/banks/${row.bankId}`}
                   >

@@ -300,7 +300,7 @@ export const banks = [
 ].sort((a, b) => a.name.localeCompare(b.name, "en"));
 export type BankEntry = (typeof banks)[number];
 
-const normalize = (value: string) =>
+export const normalizeBankText = (value: string) =>
   value
     .normalize("NFKC")
     .toLowerCase()
@@ -308,13 +308,13 @@ const normalize = (value: string) =>
     .trim();
 
 export function findBanks(input: string) {
-  const query = normalize(input.slice(0, 100));
+  const query = normalizeBankText(input.slice(0, 100));
   if (!query) return [];
   const tokens = query.split(" ");
   return banks
     .flatMap((bank) => {
-      const name = normalize(bank.name);
-      const aliases = normalize(bank.aliases).split(" ");
+      const name = normalizeBankText(bank.name);
+      const aliases = normalizeBankText(bank.aliases).split(" ");
       const words = [...name.split(" "), ...aliases];
       if (
         !tokens.every((token) => words.some((word) => word.startsWith(token)))

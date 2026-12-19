@@ -37,7 +37,6 @@ export function MoneyHome({
                 <p>{t(locale, "homeSubtitle")}</p>
               </InfoTip>
             </div>
-            <p className="home-kicker">{t(locale, "homeKicker")}</p>
             <h1>{t(locale, "homeQuestion")}</h1>
           </div>
           <div className="home-hero-mascot">
@@ -65,7 +64,6 @@ export function MoneyHome({
             </div>
             <div className="intent-tile-body">
               <h2>{t(locale, "intentParkTitle")}</h2>
-              <p>{t(locale, "intentParkDesc")}</p>
             </div>
             <span className="intent-pill-cta">
               {t(locale, "intentParkCta")}
@@ -86,7 +84,6 @@ export function MoneyHome({
             </div>
             <div className="intent-tile-body">
               <h2>{t(locale, "intentDollarTitle")}</h2>
-              <p>{t(locale, "intentDollarDesc")}</p>
             </div>
             <span className="intent-pill-cta">
               {t(locale, "intentDollarCta")}
@@ -107,7 +104,6 @@ export function MoneyHome({
             </div>
             <div className="intent-tile-body">
               <h2>{t(locale, "intentMobileTitle")}</h2>
-              <p>{t(locale, "intentMobileDesc")}</p>
             </div>
             <span className="intent-pill-cta">
               {t(locale, "intentMobileCta")}

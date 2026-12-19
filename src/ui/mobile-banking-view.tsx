@@ -22,6 +22,7 @@ import {
 } from "./rate-chart";
 import {
   CategorySwitcherBar,
+  DemoNotice,
   HeadlineAnswerCard,
   PaginationBar,
   RankedResultRow,
@@ -53,25 +54,24 @@ export type EverydayEstimateItem = {
 };
 
 type MobileFeeKind = "annual" | "registration" | "pin-reset" | "all";
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 6;
 
 export function MobileBankingView({
   locale,
   initialView,
   decodedDetails,
   missingBanks,
-  totalBanks,
   everydayInput,
   everydayEstimates,
   everydayComplete,
   allBanks,
   selectedBankId,
+  releaseKind,
 }: {
   locale: Locale;
   initialView: "mobile" | "everyday";
   decodedDetails: MobileDecodedBank[];
   missingBanks: { id: string; name: string }[];
-  totalBanks: number;
   everydayInput: {
     atmRaw: string;
     indiaRaw: string;
@@ -90,6 +90,7 @@ export function MobileBankingView({
   everydayComplete: EverydayEstimateItem[];
   allBanks: { id: string; name: string }[];
   selectedBankId?: string;
+  releaseKind: "public" | "demo";
 }) {
   const [view, setView] = useState<"mobile" | "everyday">(initialView);
   const [feeKind, setFeeKind] = useState<MobileFeeKind>("annual");
@@ -235,14 +236,7 @@ export function MobileBankingView({
 
       <header className="results-header">
         <div className="results-title-row">
-          <div>
-            <p className="eyebrow">
-              {numberText(locale, decodedDetails.length)} /{" "}
-              {numberText(locale, totalBanks)} {t(locale, "banksUnit")} ·{" "}
-              {t(locale, "intentMobileMeta")}
-            </p>
-            <h1>{t(locale, "bankFromPhoneTitle")}</h1>
-          </div>
+          <h1>{t(locale, "bankFromPhoneTitle")}</h1>
           <div
             className="mode-tabs"
             role="tablist"
@@ -268,6 +262,7 @@ export function MobileBankingView({
             </button>
           </div>
         </div>
+        {releaseKind === "demo" && <DemoNotice locale={locale} />}
       </header>
 
       {view === "mobile" ? (
@@ -294,7 +289,7 @@ export function MobileBankingView({
                   }`}
                   catchText={local(locale, topMobile.reading.catch)}
                   sourceUrl={topMobile.reading.source}
-                  sourceLabel={`${local(locale, topMobile.reading.edition)} · ${topMobile.reading.section}`}
+                  sourceLabel={`${t(locale, "officialSchedule")} · ${topMobile.reading.section}`}
                   checkedLabel={local(locale, topMobile.reading.edition)}
                   compareHref={`${home}/compare?a=${topMobile.id}&product=mobileBankingFees`}
                 />
@@ -446,7 +441,6 @@ export function MobileBankingView({
               bankName={topEveryday.bank.name}
               subtitle={t(locale, "selectedCosts")}
               figure={amountText(locale, String(topEveryday.estimate.total))}
-              qualifier={t(locale, "usageScope")}
               sourceUrl={topEveryday.estimate.source ?? topEveryday.publisher}
               sourceLabel={
                 topEveryday.estimate.source

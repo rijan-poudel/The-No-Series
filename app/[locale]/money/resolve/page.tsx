@@ -23,6 +23,7 @@ import {
   type Locale,
 } from "../../../../src/ui/copy";
 import { Editorial } from "../../../../src/ui/editorial";
+import { Fold } from "../../../../src/ui/fold";
 import { pageMetadata } from "../../../../src/ui/page-metadata";
 
 type Params = Promise<{ locale: string }>;
@@ -182,29 +183,33 @@ function RuleList({
   locale: Locale;
 }) {
   const base = moneyPath(locale);
+  // The bank-by-bank table stays folded until the reader asks for it
+  const banks = new Set(rules.map((rule) => rule.bankId)).size;
   return (
     <section className="panel-card" id={id} aria-labelledby={id + "-heading"}>
       <h2 id={id + "-heading"}>{title}</h2>
-      <p className="editorial-meta" style={{ marginBottom: 14 }}>
-        {intro}
-      </p>
-      <dl className="line-list">
-        {rules.map((rule) => (
-          <div key={rule.bankId + ":" + rule.section}>
-            <dt>
-              <Link href={base + "/banks/" + rule.bankId}>
-                {bankNames.get(rule.bankId) ?? rule.bankId}
-              </Link>
-              <small>
-                <a href={rule.source} rel="noreferrer">
-                  {local(locale, rule.edition)} · {rule.section}
-                </a>
-              </small>
-            </dt>
-            <dd>{local(locale, rule.summary)}</dd>
-          </div>
-        ))}
-      </dl>
+      <Fold label={`${numberText(locale, banks)} ${t(locale, "banksUnit")}`}>
+        <p className="editorial-meta" style={{ marginBottom: 14 }}>
+          {intro}
+        </p>
+        <dl className="line-list">
+          {rules.map((rule) => (
+            <div key={rule.bankId + ":" + rule.section}>
+              <dt>
+                <Link href={base + "/banks/" + rule.bankId}>
+                  {bankNames.get(rule.bankId) ?? rule.bankId}
+                </Link>
+                <small>
+                  <a href={rule.source} rel="noreferrer">
+                    {local(locale, rule.edition)} · {rule.section}
+                  </a>
+                </small>
+              </dt>
+              <dd>{local(locale, rule.summary)}</dd>
+            </div>
+          ))}
+        </dl>
+      </Fold>
     </section>
   );
 }
@@ -235,8 +240,11 @@ function parseNumParam(
   max: number,
 ) {
   if (typeof raw !== "string") return fallback;
-  const n = Number(digits(raw.trim()));
-  return Number.isFinite(n) && n >= min && n <= max ? n : fallback;
+  const text = digits(raw.trim());
+  // Only a plain decimal counts: Number("") is 0 and Number("0x10") is 16
+  if (!/^\d+(?:\.\d{1,2})?$/.test(text)) return fallback;
+  const n = Number(text);
+  return n >= min && n <= max ? n : fallback;
 }
 
 export const dynamic = "force-dynamic";
@@ -252,6 +260,9 @@ export default async function Resolve({
   if (!isLocale(locale)) notFound();
   const fields = await searchParams;
   const base = moneyPath(locale);
+  // Each calculator shows its result only after it has been run
+  const submitted = (...names: string[]) =>
+    names.some((name) => fields[name] !== undefined);
   const catalog = await callMcpTool<CatalogCatchesOutput>("money_get_catalog");
   const bankNames = new Map<string, string>(
     catalog.banks.map((b) => [b.id, b.name]),
@@ -316,7 +327,6 @@ export default async function Resolve({
     <Editorial
       locale={locale}
       title={t(locale, "resolveTitle")}
-      back={base}
       actions={
         <nav className="mode-tabs" aria-label={t(locale, "branchesAndHelp")}>
           <Link href={base + "/branches"} className="mode-tab">
@@ -332,19 +342,6 @@ export default async function Resolve({
         </nav>
       }
     >
-      <p>{t(locale, "resolveIntro")}</p>
-
-      <nav className="jump-nav" aria-label={t(locale, "onThisPage")}>
-        <a href="#checklists">{t(locale, "resolveProblemsHeading")}</a>
-        <a href="#debt-checks">{t(locale, "debtChecksTitle")}</a>
-        <a href="#gunaso">{t(locale, "resolveGunasoHeading")}</a>
-        <a href="#fd-premature">{t(locale, "fdPrematureTitle")}</a>
-        <a href="#inward-remit">{t(locale, "inwardRemitTitle")}</a>
-        <a href="#cheque-account">{t(locale, "chequeAccountTitle")}</a>
-        <a href="#credit-card-catches">{t(locale, "creditCardCatchTitle")}</a>
-        <a href="#loan-catches">{t(locale, "loanAndValTitle")}</a>
-      </nav>
-
       <section
         className="panel-card"
         id="checklists"
@@ -374,240 +371,363 @@ export default async function Resolve({
         aria-labelledby="debt-checks-heading"
       >
         <h2 id="debt-checks-heading">{t(locale, "debtChecksTitle")}</h2>
-        <p className="editorial-meta" style={{ marginBottom: 14 }}>
-          {t(locale, "debtChecksIntro")}
-        </p>
 
-        <h3 id="cc-sim-heading">{t(locale, "ccSimTitle")}</h3>
-        <form className="pair-form" action={base + "/resolve#cc-sim-heading"}>
-          <label>
-            {t(locale, "ccSimBalance")}
-            <input
-              name="cc_bal"
-              inputMode="numeric"
-              defaultValue={String(ccBal)}
-            />
-          </label>
-          <label>
-            {t(locale, "ccSimRate")}
-            <select name="cc_rate" defaultValue={String(ccRate)}>
-              <option value="2">
-                {numberText(locale, 2, 1)}% ({numberText(locale, 24)}% p.a.)
-              </option>
-              <option value="2.5">
-                {numberText(locale, 2.5, 1)}% ({numberText(locale, 30)}% p.a.)
-              </option>
-              <option value="3">
-                {numberText(locale, 3, 1)}% ({numberText(locale, 36)}% p.a.)
-              </option>
-            </select>
-          </label>
-          <label>
-            {t(locale, "ccSimMonths")}
-            <input
-              name="cc_months"
-              inputMode="numeric"
-              defaultValue={String(ccMonths)}
-            />
-          </label>
-          <button>{t(locale, "ccSimSubmit")}</button>
-        </form>
-
-        <dl className="line-list" style={{ marginTop: 12, marginBottom: 20 }}>
-          <div>
-            <dt>{t(locale, "ccMinDueHeading")}</dt>
-            <dd>
-              {t(locale, "ccInterestLabel")}:{" "}
-              {amountText(locale, ccSim.minDueSnapshot.interestPaidNpr)} ·{" "}
-              {t(locale, "ccEndingBalance")}:{" "}
-              {amountText(locale, ccSim.minDueSnapshot.endingBalanceNpr)}
-            </dd>
-          </div>
-          <div>
-            <dt>{t(locale, "ccMonthsToClear")}</dt>
-            <dd>
-              {ccSim.minDueSnapshot.monthsToClearFull === null
-                ? t(locale, "ccOver180Months")
-                : numberText(locale, ccSim.minDueSnapshot.monthsToClearFull) +
-                  " " +
-                  t(locale, "monthsUnit")}{" "}
-              · {t(locale, "ccLifetimeInterest")}:{" "}
-              {amountText(locale, ccSim.minDueSnapshot.lifetimeInterestNpr)}
-            </dd>
-          </div>
-          <div>
-            <dt>
-              {t(locale, "ccFixedPayHeading")} ({numberText(locale, ccMonths)}{" "}
-              {t(locale, "monthsUnit")})
-            </dt>
-            <dd>
-              {t(locale, "ccMonthlyInstallment")}:{" "}
-              {amountText(locale, ccSim.fixedPayoff.monthlyPaymentNpr)} ·{" "}
-              {t(locale, "ccInterestLabel")}:{" "}
-              {amountText(locale, ccSim.fixedPayoff.interestPaidNpr)}
-              {ccSim.interestSavedOverLifetimeNpr !== null &&
-                ` · ${t(locale, "ccInterestSaved")}: ${amountText(locale, ccSim.interestSavedOverLifetimeNpr)}`}
-            </dd>
-          </div>
-        </dl>
-
-        <h3 id="loan-swap-heading">{t(locale, "loanSwapTitle")}</h3>
-        <form
-          className="pair-form"
-          action={base + "/resolve#loan-swap-heading"}
+        {/* Each check is its own block; a result appears beside the form once run */}
+        <div
+          className="calc-block"
+          role="group"
+          aria-labelledby="cc-sim-heading"
         >
-          <label>
-            {t(locale, "loanSwapPrincipal")}
-            <input
-              name="loan_amt"
-              inputMode="numeric"
-              defaultValue={String(loanAmt)}
-            />
-          </label>
-          <label>
-            {t(locale, "loanSwapOldRate")}
-            <input
-              name="loan_old"
-              inputMode="decimal"
-              defaultValue={String(loanOld)}
-            />
-          </label>
-          <label>
-            {t(locale, "loanSwapNewRate")}
-            <input
-              name="loan_new"
-              inputMode="decimal"
-              defaultValue={String(loanNew)}
-            />
-          </label>
-          <label>
-            {t(locale, "loanSwapYears")}
-            <input
-              name="loan_yrs"
-              inputMode="decimal"
-              defaultValue={String(loanYrs)}
-            />
-          </label>
-          <label>
-            {t(locale, "loanSwapMode")}
-            <select name="loan_mode" defaultValue={loanMode}>
-              <option value="swap">{t(locale, "loanSwapModeSwap")}</option>
-              <option value="prepay">{t(locale, "loanSwapModePrepay")}</option>
-              <option value="rate_change">
-                {t(locale, "loanSwapModeRateChange")}
-              </option>
-            </select>
-          </label>
-          <label>
-            {t(locale, "loanSwapOldAdmin")}
-            <select name="loan_orig_admin" defaultValue={String(loanOrigAdmin)}>
-              <option value="0.5">{t(locale, "adminRateEv")}</option>
-              <option value="0.75">{t(locale, "adminRateCommercial")}</option>
-              <option value="1">{t(locale, "adminRateDev")}</option>
-            </select>
-          </label>
-          <label>
-            {t(locale, "loanSwapNewAdmin")}
-            <input
-              name="loan_admin"
-              inputMode="decimal"
-              defaultValue={String(loanAdmin)}
-            />
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              name="loan_fixed"
-              value="yes"
-              defaultChecked={loanFixed}
-            />{" "}
-            {t(locale, "loanSwapFixed")}
-          </label>
-          <button>{t(locale, "loanSwapSubmit")}</button>
-        </form>
-
-        <dl className="line-list" style={{ marginTop: 12, marginBottom: 20 }}>
-          {swapCheck.nrbPrepaymentExempt && (
+          <div className="calc-body">
             <div>
-              <dt>{t(locale, "loanSwapExitFee")}</dt>
-              <dd>{t(locale, "loanSwapExemptBadge")}</dd>
+              <h3 id="cc-sim-heading">{t(locale, "ccSimTitle")}</h3>
+              <form
+                className="pair-form"
+                action={base + "/resolve#cc-sim-heading"}
+              >
+                <label>
+                  {t(locale, "ccSimBalance")}
+                  <input
+                    name="cc_bal"
+                    inputMode="numeric"
+                    defaultValue={String(ccBal)}
+                  />
+                </label>
+                <label>
+                  {t(locale, "ccSimRate")}
+                  <select name="cc_rate" defaultValue={String(ccRate)}>
+                    <option value="2">
+                      {numberText(locale, 2, 1)}% ({numberText(locale, 24)}%
+                      p.a.)
+                    </option>
+                    <option value="2.5">
+                      {numberText(locale, 2.5, 1)}% ({numberText(locale, 30)}%
+                      p.a.)
+                    </option>
+                    <option value="3">
+                      {numberText(locale, 3, 1)}% ({numberText(locale, 36)}%
+                      p.a.)
+                    </option>
+                  </select>
+                </label>
+                <label>
+                  {t(locale, "ccSimMonths")}
+                  <input
+                    name="cc_months"
+                    inputMode="numeric"
+                    defaultValue={String(ccMonths)}
+                  />
+                </label>
+                <button>{t(locale, "ccSimSubmit")}</button>
+              </form>
             </div>
-          )}
-          <div>
-            <dt>{t(locale, "loanSwapTotalCost")}</dt>
-            <dd>
-              {amountText(locale, swapCheck.totalSwitchCostNpr)} (
-              {t(locale, "loanSwapExitFee")}:{" "}
-              {amountText(locale, swapCheck.exitPenaltyNpr)} /{" "}
-              {numberText(locale, swapCheck.exitPenaltyPercent, 3)}% ·{" "}
-              {t(locale, "loanSwapAdminCost")}:{" "}
-              {amountText(locale, swapCheck.newBankAdminFeeNpr)})
-            </dd>
-          </div>
-          <div>
-            <dt>{t(locale, "loanSwapBreakEven")}</dt>
-            <dd>
-              {swapCheck.breakEvenMonths === null
-                ? t(locale, "loanSwapNoSaving")
-                : `${numberText(locale, swapCheck.breakEvenMonths)} ${t(locale, "monthsUnit")} · ${t(locale, "loanSwapYearSave")}: ${amountText(locale, swapCheck.annualInterestDifferenceNpr)} · ${t(locale, "loanSwapNetYear")}: ${amountText(locale, swapCheck.netOneYearGainNpr)}`}
-            </dd>
-          </div>
-        </dl>
 
-        <h3 id="loan-upfront-heading">{t(locale, "loanUpfrontTitle")}</h3>
-        <form
-          className="pair-form"
-          action={base + "/resolve#loan-upfront-heading"}
+            {submitted("cc_bal", "cc_rate", "cc_months") && (
+              <dl className="line-list">
+                <div>
+                  <dt>
+                    {t(locale, "ccInterestLabel")} ·{" "}
+                    {t(locale, "ccMinDueShort")} ({numberText(locale, 12)}{" "}
+                    {t(locale, "monthsUnit")})
+                  </dt>
+                  <dd>
+                    {amountText(locale, ccSim.minDueSnapshot.interestPaidNpr)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t(locale, "ccEndingBalance")}</dt>
+                  <dd>
+                    {amountText(locale, ccSim.minDueSnapshot.endingBalanceNpr)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t(locale, "ccMonthsToClear")}</dt>
+                  <dd>
+                    {ccSim.minDueSnapshot.monthsToClearFull === null
+                      ? t(locale, "ccOver180Months")
+                      : numberText(
+                          locale,
+                          ccSim.minDueSnapshot.monthsToClearFull,
+                        ) +
+                        " " +
+                        t(locale, "monthsUnit")}
+                  </dd>
+                </div>
+                <div>
+                  <dt>
+                    {t(locale, "ccLifetimeInterest")} ·{" "}
+                    {t(locale, "ccMinDueShort")}
+                  </dt>
+                  <dd>
+                    {amountText(
+                      locale,
+                      ccSim.minDueSnapshot.lifetimeInterestNpr,
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>
+                    {t(locale, "ccMonthlyInstallment")} ·{" "}
+                    {t(locale, "ccFixedShort")} ({numberText(locale, ccMonths)}{" "}
+                    {t(locale, "monthsUnit")})
+                  </dt>
+                  <dd>
+                    {amountText(locale, ccSim.fixedPayoff.monthlyPaymentNpr)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>
+                    {t(locale, "ccInterestLabel")} · {t(locale, "ccFixedShort")}
+                  </dt>
+                  <dd>
+                    {amountText(locale, ccSim.fixedPayoff.interestPaidNpr)}
+                  </dd>
+                </div>
+                {ccSim.interestSavedOverLifetimeNpr !== null && (
+                  <div>
+                    <dt>{t(locale, "ccInterestSaved")}</dt>
+                    <dd>
+                      {amountText(locale, ccSim.interestSavedOverLifetimeNpr)}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            )}
+          </div>
+        </div>
+
+        <div
+          className="calc-block"
+          role="group"
+          aria-labelledby="loan-swap-heading"
         >
-          <label>
-            {t(locale, "loanSwapPrincipal")}
-            <input
-              name="up_loan"
-              inputMode="numeric"
-              defaultValue={String(upLoan)}
-            />
-          </label>
-          <label>
-            {t(locale, "loanUpfrontCollateral")}
-            <input
-              name="up_collat"
-              inputMode="numeric"
-              defaultValue={String(upCollat)}
-            />
-          </label>
-          <label>
-            {t(locale, "loanUpfrontAdminPct")}
-            <select name="up_admin" defaultValue={String(upAdmin)}>
-              <option value="0.5">{t(locale, "adminRateEv")}</option>
-              <option value="0.75">{t(locale, "adminRateCommercial")}</option>
-              <option value="1">{t(locale, "adminRateDev")}</option>
-            </select>
-          </label>
-          <button>{t(locale, "loanUpfrontSubmit")}</button>
-        </form>
+          <div className="calc-body">
+            <div>
+              <h3 id="loan-swap-heading">{t(locale, "loanSwapTitle")}</h3>
+              <form
+                className="pair-form"
+                action={base + "/resolve#loan-swap-heading"}
+              >
+                <label>
+                  {t(locale, "loanSwapPrincipal")}
+                  <input
+                    name="loan_amt"
+                    inputMode="numeric"
+                    defaultValue={String(loanAmt)}
+                  />
+                </label>
+                <label>
+                  {t(locale, "loanSwapOldRate")}
+                  <input
+                    name="loan_old"
+                    inputMode="decimal"
+                    defaultValue={String(loanOld)}
+                  />
+                </label>
+                <label>
+                  {t(locale, "loanSwapNewRate")}
+                  <input
+                    name="loan_new"
+                    inputMode="decimal"
+                    defaultValue={String(loanNew)}
+                  />
+                </label>
+                <label>
+                  {t(locale, "loanSwapYears")}
+                  <input
+                    name="loan_yrs"
+                    inputMode="decimal"
+                    defaultValue={String(loanYrs)}
+                  />
+                </label>
+                <label>
+                  {t(locale, "loanSwapMode")}
+                  <select name="loan_mode" defaultValue={loanMode}>
+                    <option value="swap">
+                      {t(locale, "loanSwapModeSwap")}
+                    </option>
+                    <option value="prepay">
+                      {t(locale, "loanSwapModePrepay")}
+                    </option>
+                    <option value="rate_change">
+                      {t(locale, "loanSwapModeRateChange")}
+                    </option>
+                  </select>
+                </label>
+                <label>
+                  {t(locale, "loanSwapOldAdmin")}
+                  <select
+                    name="loan_orig_admin"
+                    defaultValue={String(loanOrigAdmin)}
+                  >
+                    <option value="0.5">{t(locale, "adminRateEv")}</option>
+                    <option value="0.75">
+                      {t(locale, "adminRateCommercial")}
+                    </option>
+                    <option value="1">{t(locale, "adminRateDev")}</option>
+                  </select>
+                </label>
+                <label>
+                  {t(locale, "loanSwapNewAdmin")}
+                  <input
+                    name="loan_admin"
+                    inputMode="decimal"
+                    defaultValue={String(loanAdmin)}
+                  />
+                </label>
+                <label className="check-row">
+                  <input
+                    type="checkbox"
+                    name="loan_fixed"
+                    value="yes"
+                    defaultChecked={loanFixed}
+                  />{" "}
+                  {t(locale, "loanSwapFixed")}
+                </label>
+                <button>{t(locale, "loanSwapSubmit")}</button>
+              </form>
+            </div>
 
-        <dl className="line-list" style={{ marginTop: 12 }}>
-          <div>
-            <dt>{t(locale, "loanUpfrontAdminFee")}</dt>
-            <dd>
-              {amountText(locale, upfrontEstimate.adminFeeNpr)} (
-              {numberText(locale, upfrontEstimate.adminFeePercent, 2)}%)
-            </dd>
+            {submitted(
+              "loan_amt",
+              "loan_old",
+              "loan_new",
+              "loan_yrs",
+              "loan_mode",
+              "loan_orig_admin",
+              "loan_admin",
+              "loan_fixed",
+            ) && (
+              <dl className="line-list">
+                <div>
+                  <dt>{t(locale, "loanSwapExitFee")}</dt>
+                  <dd>
+                    {swapCheck.nrbPrepaymentExempt
+                      ? t(locale, "loanSwapExemptBadge")
+                      : amountText(locale, swapCheck.exitPenaltyNpr) +
+                        " (" +
+                        numberText(locale, swapCheck.exitPenaltyPercent, 3) +
+                        "%)"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t(locale, "loanSwapAdminCost")}</dt>
+                  <dd>{amountText(locale, swapCheck.newBankAdminFeeNpr)}</dd>
+                </div>
+                <div>
+                  <dt>{t(locale, "loanSwapTotalCost")}</dt>
+                  <dd>{amountText(locale, swapCheck.totalSwitchCostNpr)}</dd>
+                </div>
+                <div>
+                  <dt>{t(locale, "loanSwapBreakEven")}</dt>
+                  <dd>
+                    {swapCheck.breakEvenMonths === null
+                      ? t(
+                          locale,
+                          loanMode === "prepay"
+                            ? "loanSwapPrepayNote"
+                            : "loanSwapNoSaving",
+                        )
+                      : numberText(locale, swapCheck.breakEvenMonths) +
+                        " " +
+                        t(locale, "monthsUnit")}
+                  </dd>
+                </div>
+                {swapCheck.breakEvenMonths !== null && (
+                  <>
+                    <div>
+                      <dt>{t(locale, "loanSwapYearSave")}</dt>
+                      <dd>
+                        {amountText(
+                          locale,
+                          swapCheck.annualInterestDifferenceNpr,
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t(locale, "loanSwapNetYear")}</dt>
+                      <dd>{amountText(locale, swapCheck.netOneYearGainNpr)}</dd>
+                    </div>
+                  </>
+                )}
+              </dl>
+            )}
           </div>
-          <div>
-            <dt>{t(locale, "loanUpfrontValFee")}</dt>
-            <dd>{amountText(locale, upfrontEstimate.adblValuationFeeNpr)}</dd>
+        </div>
+
+        <div
+          className="calc-block"
+          role="group"
+          aria-labelledby="loan-upfront-heading"
+        >
+          <div className="calc-body">
+            <div>
+              <h3 id="loan-upfront-heading">{t(locale, "loanUpfrontTitle")}</h3>
+              <form
+                className="pair-form"
+                action={base + "/resolve#loan-upfront-heading"}
+              >
+                <label>
+                  {t(locale, "loanSwapPrincipal")}
+                  <input
+                    name="up_loan"
+                    inputMode="numeric"
+                    defaultValue={String(upLoan)}
+                  />
+                </label>
+                <label>
+                  {t(locale, "loanUpfrontCollateral")}
+                  <input
+                    name="up_collat"
+                    inputMode="numeric"
+                    defaultValue={String(upCollat)}
+                  />
+                </label>
+                <label>
+                  {t(locale, "loanUpfrontAdminPct")}
+                  <select name="up_admin" defaultValue={String(upAdmin)}>
+                    <option value="0.5">{t(locale, "adminRateEv")}</option>
+                    <option value="0.75">
+                      {t(locale, "adminRateCommercial")}
+                    </option>
+                    <option value="1">{t(locale, "adminRateDev")}</option>
+                  </select>
+                </label>
+                <button>{t(locale, "loanUpfrontSubmit")}</button>
+              </form>
+            </div>
+
+            {submitted("up_loan", "up_collat", "up_admin") && (
+              <div className="calc-result">
+                <dl className="line-list">
+                  <div>
+                    <dt>{t(locale, "loanUpfrontAdminFee")}</dt>
+                    <dd>
+                      {amountText(locale, upfrontEstimate.adminFeeNpr)} (
+                      {numberText(locale, upfrontEstimate.adminFeePercent, 2)}%)
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t(locale, "loanUpfrontValFee")}</dt>
+                    <dd>
+                      {amountText(locale, upfrontEstimate.adblValuationFeeNpr)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t(locale, "loanUpfrontTotal")}</dt>
+                    <dd>
+                      {amountText(
+                        locale,
+                        upfrontEstimate.totalAdminPlusValuationNpr,
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+                <p className="editorial-meta">{t(locale, "loanUpfrontNote")}</p>
+              </div>
+            )}
           </div>
-          <div>
-            <dt>{t(locale, "loanUpfrontTotal")}</dt>
-            <dd>
-              {amountText(locale, upfrontEstimate.totalAdminPlusValuationNpr)}
-            </dd>
-          </div>
-        </dl>
-        <p className="editorial-meta" style={{ marginTop: 8 }}>
-          {t(locale, "loanUpfrontNote")}
-        </p>
+        </div>
       </section>
 
       <section
@@ -641,37 +761,41 @@ export default async function Resolve({
         <h3 id="grievance-directory" style={{ marginTop: 18 }}>
           {t(locale, "grievanceDirHeading")}
         </h3>
-        <p className="editorial-meta" style={{ marginBottom: 10 }}>
-          {t(locale, "grievanceDirIntro")}
-        </p>
-        <dl className="line-list">
-          {bankGrievanceSources.map((entry) => (
-            <div key={entry.bankId}>
-              <dt>
-                <Link href={base + "/banks/" + entry.bankId}>
-                  {bankNames.get(entry.bankId) ?? entry.bankId}
-                </Link>
-              </dt>
-              <dd>
-                <a href={entry.portalUrl} rel="noreferrer">
-                  {t(locale, "grievanceOfficerLink")}{" "}
-                </a>
-                {entry.secondaryUrl && (
-                  <>
-                    {" · "}
-                    <a href={entry.secondaryUrl} rel="noreferrer">
-                      {t(locale, "disputePortalLink")}{" "}
-                    </a>
-                  </>
-                )}
-                {" · "}
-                <span className="editorial-meta">
-                  {local(locale, entry.checkedAt)}
-                </span>
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <Fold
+          label={`${numberText(locale, bankGrievanceSources.length)} ${t(locale, "banksUnit")}`}
+        >
+          <p className="editorial-meta" style={{ marginBottom: 10 }}>
+            {t(locale, "grievanceDirIntro")}
+          </p>
+          <dl className="line-list">
+            {bankGrievanceSources.map((entry) => (
+              <div key={entry.bankId}>
+                <dt>
+                  <Link href={base + "/banks/" + entry.bankId}>
+                    {bankNames.get(entry.bankId) ?? entry.bankId}
+                  </Link>
+                </dt>
+                <dd>
+                  <a href={entry.portalUrl} rel="noreferrer">
+                    {t(locale, "grievanceOfficerLink")}{" "}
+                  </a>
+                  {entry.secondaryUrl && (
+                    <>
+                      {" · "}
+                      <a href={entry.secondaryUrl} rel="noreferrer">
+                        {t(locale, "disputePortalLink")}{" "}
+                      </a>
+                    </>
+                  )}
+                  {" · "}
+                  <span className="editorial-meta">
+                    {local(locale, entry.checkedAt)}
+                  </span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Fold>
       </section>
 
       <RuleList

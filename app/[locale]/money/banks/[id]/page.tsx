@@ -1,8 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 
 import { callMcpTool } from "../../../../../src/mcp/client";
-import type { CostBreakdown } from "../../../../../src/data/market";
+import {
+  coverageLabels,
+  type CostBreakdown,
+} from "../../../../../src/data/market";
 import { grievanceSourceForBank } from "../../../../../src/data/bank-catches";
 import type { BankEntry } from "../../../../../src/data/banks";
 import { pageMetadata } from "../../../../../src/ui/page-metadata";
@@ -17,8 +21,13 @@ import {
 } from "../../../../../src/ui/copy";
 import { TariffDetails } from "../../../../../src/ui/tariff-reading";
 import { Editorial } from "../../../../../src/ui/editorial";
+import { Fold } from "../../../../../src/ui/fold";
 import { StatusBadge } from "../../../../../src/ui/status-badge";
-import type { McpBankSummary } from "../../../../../src/ui/mcp-types";
+import { DemoNotice } from "../../../../../src/ui/results-primitives";
+import type {
+  McpBankSummary,
+  McpStatusOutput,
+} from "../../../../../src/ui/mcp-types";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +39,11 @@ type GetBankOutput = {
   hasNoticeCheck: boolean;
 };
 
+// Metadata and the page both need the bank: read it once per request
+const readBank = cache((id: string, locale: string) =>
+  callMcpTool<GetBankOutput>("money_get_bank", { bank: id, locale }),
+);
+
 export async function generateMetadata({
   params,
 }: {
@@ -38,10 +52,7 @@ export async function generateMetadata({
   const { locale, id } = await params;
   if (!isLocale(locale)) notFound();
   try {
-    const data = await callMcpTool<GetBankOutput>("money_get_bank", {
-      bank: id,
-      locale,
-    });
+    const data = await readBank(id, locale);
     return pageMetadata(locale, "bankFeesTitle", "searchHint", data.bank.name);
   } catch {
     notFound();
@@ -58,15 +69,14 @@ export default async function BankPage({
 
   let data: GetBankOutput;
   try {
-    data = await callMcpTool<GetBankOutput>("money_get_bank", {
-      bank: id,
-      locale,
-    });
+    data = await readBank(id, locale);
   } catch {
     notFound();
   }
 
   const { bank, breakdown, registrySource, hasNoticeCheck } = data;
+  // A demo build shows fictional fees under real bank names, so it must say so
+  const status = await callMcpTool<McpStatusOutput>("money_get_status");
   const home = moneyPath(locale);
   const {
     savings,
@@ -114,14 +124,7 @@ export default async function BankPage({
         </>
       }
     >
-      <nav className="jump-nav" aria-label={t(locale, "onThisPage")}>
-        <a href="#savings-breakdown">{t(locale, "savingsAccounts")}</a>
-        <a href="#fd-breakdown">{t(locale, "oneYearDeposit")}</a>
-        <a href="#card-breakdown">{t(locale, "dollarCardFees")}</a>
-        <a href="#mobile-breakdown">{t(locale, "mobileBankingFees")}</a>
-        <a href="#usage-breakdown">{t(locale, "everydayUsageTitle")}</a>
-        <a href="#official-sources">{t(locale, "officialLinks")}</a>
-      </nav>
+      {status.release.kind === "demo" && <DemoNotice locale={locale} />}
 
       <div className="cost-breakdown-grid">
         {/* Savings breakdown */}
@@ -433,23 +436,25 @@ export default async function BankPage({
       {otherTerms.length > 0 && (
         <section className="panel-card" aria-labelledby="other-terms-heading">
           <h2 id="other-terms-heading">{t(locale, "otherBankTerms")}</h2>
-          <dl className="line-list">
-            {otherTerms.map((term) => (
-              <div key={term.subject.en}>
-                <dt>{term.subject[locale]}</dt>
-                <dd style={{ textAlign: "left", maxWidth: "60ch" }}>
-                  {term.detail[locale]}{" "}
-                  <a href={term.url} rel="noreferrer">
-                    {t(locale, "officialSource")}
-                  </a>
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <p className="editorial-meta">
-            {t(locale, "savingsChecked")}{" "}
-            {verificationDate(locale, "2026-11-26")}
-          </p>
+          <Fold label={t(locale, "showList")}>
+            <dl className="line-list">
+              {otherTerms.map((term) => (
+                <div key={term.subject.en}>
+                  <dt>{term.subject[locale]}</dt>
+                  <dd style={{ textAlign: "left", maxWidth: "60ch" }}>
+                    {term.detail[locale]}{" "}
+                    <a href={term.url} rel="noreferrer">
+                      {t(locale, "officialSource")}
+                    </a>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className="editorial-meta">
+              {t(locale, "savingsChecked")}{" "}
+              {verificationDate(locale, "2026-11-26")}
+            </p>
+          </Fold>
         </section>
       )}
 
@@ -475,7 +480,7 @@ export default async function BankPage({
           <dl className="line-list">
             {gaps.map((gap) => (
               <div key={gap.product}>
-                <dt>{gap.product}</dt>
+                <dt>{local(locale, coverageLabels[gap.product])}</dt>
                 <dd style={{ textAlign: "left" }}>
                   <StatusBadge state={gap.state} locale={locale} />{" "}
                   <span
@@ -504,21 +509,23 @@ export default async function BankPage({
             {t(locale, "sourceCount")}
           </span>
         </div>
-        <div className="source-chip-list">
-          {officialSources.map((src) => (
-            <a
-              key={src.url + src.kind}
-              className="source-chip"
-              href={src.url}
-              rel="noreferrer"
-            >
-              <span>
-                <strong>{local(locale, src.label)}</strong>
-                <small>{src.kind}</small>
-              </span>
-            </a>
-          ))}
-        </div>
+        <Fold label={t(locale, "showList")}>
+          <div className="source-chip-list">
+            {officialSources.map((src) => (
+              <a
+                key={src.url + src.kind}
+                className="source-chip"
+                href={src.url}
+                rel="noreferrer"
+              >
+                <span>
+                  <strong>{local(locale, src.label)}</strong>
+                  <small>{src.kind}</small>
+                </span>
+              </a>
+            ))}
+          </div>
+        </Fold>
       </section>
       <section className="panel-card" aria-labelledby="glance-heading">
         <div className="panel-header-row">
