@@ -1,4 +1,6 @@
 import { coverageStateLabels } from "./coverage-labels.ts";
+import { catalogVersion } from "./catalog-version.ts";
+import { readingCheckedOn } from "./checked-on.ts";
 import type { Copy } from "../domain/model.ts";
 import {
   banks,
@@ -44,7 +46,7 @@ import {
   type BankCatchRule,
 } from "./bank-catches.ts";
 
-export const catalogVersion = "2026-11-28";
+export { catalogVersion };
 
 export const productKeys = [
   "savings",
@@ -55,16 +57,10 @@ export const productKeys = [
 export type CoverageProduct = (typeof productKeys)[number];
 
 export const coverageLabels: Record<CoverageProduct, Copy> = {
-  savings: { en: "Savings accounts", ne: "बचत खाता" },
-  "fixed-deposits": {
-    en: "Individual 12-month fixed deposit",
-    ne: "व्यक्तिगत १२ महिने मुद्दती निक्षेप",
-  },
-  "dollar-cards": { en: "Dollar card fees", ne: "डलर कार्ड शुल्क" },
-  "mobile-banking": {
-    en: "Mobile banking fees",
-    ne: "मोबाइल बैंकिङ शुल्क",
-  },
+  savings: "Savings accounts",
+  "fixed-deposits": "Individual 12-month fixed deposit",
+  "dollar-cards": "Dollar card fees",
+  "mobile-banking": "Mobile banking fees",
 };
 
 export type CoverageState =
@@ -114,6 +110,8 @@ export type NormalizedFee = {
     section: string;
     product: string;
     source: string;
+    /** The day this reading was last checked against its source. */
+    checkedOn: string;
   };
   catch: Copy;
 };
@@ -144,8 +142,8 @@ export type BankCoverage = {
   fixedDeposits: CoverageEntry & {
     observations: readonly FixedDepositObservation[];
   };
-  dollarCards: CoverageEntry & { readings: readonly TariffReading[] };
-  mobileBanking: CoverageEntry & { readings: readonly TariffReading[] };
+  dollarCards: CoverageEntry & { readings: readonly CheckedReading[] };
+  mobileBanking: CoverageEntry & { readings: readonly CheckedReading[] };
   branches: { total: number; state: "listed" | "not-captured" };
   schedule: CoverageEntry;
 };
@@ -168,7 +166,26 @@ export type BankRecord = BankCoverage & {
   };
 };
 
-const sourceCopy = (en: string, ne: string): Copy => ({ en, ne });
+const sourceCopy = (en: string, _ne: string): Copy => en;
+
+/** A reading with the day it was last checked resolved. */
+export type CheckedReading = TariffReading & { checkedOn: string };
+
+/** Attach the day each reading was last checked, resolved once at load time. */
+const withCheckedOn = (reading: TariffReading): CheckedReading => ({
+  ...reading,
+  checkedOn: readingCheckedOn(reading),
+});
+
+// A bank's coverage carries the oldest check among its readings, matching the
+// rule that a figure's verification date is the oldest one among its citations.
+const oldestCheck = (readings: readonly TariffReading[]) =>
+  readings.length
+    ? readings
+        .map((reading) => readingCheckedOn(reading))
+        .sort()
+        .at(0)
+    : undefined;
 
 function eventFor(
   reading: TariffReading,
@@ -178,7 +195,7 @@ function eventFor(
   if (charge.registrationBasis) return "registration" as const;
   if (charge.annualBasis) return "annual" as const;
   if (charge.pinResetChannel) return "pin-reset" as const;
-  if (/scheduled/i.test(charge.event.en)) return "scheduled" as const;
+  if (/scheduled/i.test(charge.event)) return "scheduled" as const;
   return "other" as const;
 }
 
@@ -210,6 +227,7 @@ function bankFees(bank: BankEntry): NormalizedFee[] {
         section: reading.section,
         product: reading.product,
         source: reading.source,
+        checkedOn: readingCheckedOn(reading),
       },
       catch: reading.catch,
     })),
@@ -221,10 +239,7 @@ function officialSources(bank: BankEntry): OfficialSource[] {
   const sources: OfficialSource[] = [
     {
       kind: "register",
-      label: sourceCopy(
-        "Nepal Rastra Bank register",
-        "नेपाल राष्ट्र बैंकको सूची",
-      ),
+      label: sourceCopy("Nepal Rastra Bank register", "नेपाल राष्ट्र बैंकको सूची"),
       url: registrySource,
     },
     {
@@ -297,10 +312,7 @@ function officialSources(bank: BankEntry): OfficialSource[] {
   if (saving?.belowMinimumFeeSource)
     sources.push({
       kind: "savings-terms",
-      label: sourceCopy(
-        "Below-minimum fee schedule",
-        "न्यूनतमभन्दा कम शुल्क सूची",
-      ),
+      label: sourceCopy("Below-minimum fee schedule", "न्यूनतमभन्दा कम शुल्क सूची"),
       url: saving.belowMinimumFeeSource,
     });
   for (const reading of readingsForBank(bank.id))
@@ -384,12 +396,12 @@ function coverageFor(bank: BankEntry): BankCoverage {
   const saving = savingsReadings[bank.id];
   const check = checks[bank.id as keyof typeof checks];
   const observations = fixedDepositObservations[bank.id] ?? [];
-  const cardReadings = readingsForBank(bank.id).filter(
-    (reading) => reading.subject !== "mobile-banking",
-  );
-  const mobileReadings = readingsForBank(bank.id).filter(
-    (reading) => reading.subject === "mobile-banking",
-  );
+  const cardReadings = readingsForBank(bank.id)
+    .filter((reading) => reading.subject !== "mobile-banking")
+    .map(withCheckedOn);
+  const mobileReadings = readingsForBank(bank.id)
+    .filter((reading) => reading.subject === "mobile-banking")
+    .map(withCheckedOn);
   const branchTotal = searchBranches(bank.id, "", 1).total;
   const schedule = tariffCatalog[bank.id];
   const fixedState: CoverageState =
@@ -413,8 +425,8 @@ function coverageFor(bank: BankEntry): BankCoverage {
         ? {}
         : {
             note: sourceCopy(
-              "No named savings account has been captured for this edition.",
-              "यस संस्करणका लागि कुनै नामित बचत खाता संकलन भएको छैन।",
+              "No named savings account from this edition has been read yet.",
+              "यस संस्करणको कुनै नामित बचत खाता अझै पढिएको छैन।",
             ),
           }),
       ...(saving ? { reading: saving } : {}),
@@ -435,8 +447,8 @@ function coverageFor(bank: BankEntry): BankCoverage {
       note:
         fixedState === "observed"
           ? sourceCopy(
-              "Rate row captured from the dated notice. It awaits independent review before it can be ranked.",
-              "मिति खुलेको सूचनाबाट दरको हरफ संकलित छ। वरीयतामा राख्नुअघि स्वतन्त्र समीक्षा बाँकी छ।",
+              "Rate row read from the dated notice. It awaits independent review before it can be ranked.",
+              "मिति खुलेको सूचनाबाट दरको हरफ पढिएको छ। वरीयतामा राख्नुअघि स्वतन्त्र समीक्षा बाँकी छ।",
             )
           : fixedState === "missing"
             ? sourceCopy(
@@ -449,20 +461,21 @@ function coverageFor(bank: BankEntry): BankCoverage {
                   "पुनः जाँचमा आधिकारिक ब्याजदर पृष्ठ उपलब्ध भएन।",
                 )
               : sourceCopy(
-                  "No dated fixed-deposit notice has been captured.",
-                  "मिति खुलेको मुद्दती निक्षेप सूचना संकलन भएको छैन।",
+                  "No dated fixed-deposit notice has been read yet.",
+                  "मिति खुलेको मुद्दती निक्षेप सूचना अझै पढिएको छैन।",
                 ),
       observations,
     },
     dollarCards: {
       product: "dollar-cards",
       state: cardReadings.length ? "decoded" : "not-captured",
+      checked: oldestCheck(cardReadings),
       ...(cardReadings[0]
         ? { edition: cardReadings[0].edition, source: cardReadings[0].source }
         : {
             note: sourceCopy(
-              "No decoded card tariff yet. The official schedule is linked below.",
-              "अझै डलर कार्डको शुल्क सूची व्याख्या भएको छैन। आधिकारिक सूची तल जोडिएको छ।",
+              "This bank’s card fee schedule has not been read yet. The official schedule is linked below.",
+              "यस बैंकको डलर कार्ड शुल्क सूची अझै पढिएको छैन। आधिकारिक सूची तल जोडिएको छ।",
             ),
           }),
       readings: cardReadings,
@@ -470,6 +483,7 @@ function coverageFor(bank: BankEntry): BankCoverage {
     mobileBanking: {
       product: "mobile-banking",
       state: mobileReadings.length ? "decoded" : "not-captured",
+      checked: oldestCheck(mobileReadings),
       ...(mobileReadings[0]
         ? {
             edition: mobileReadings[0].edition,
@@ -477,8 +491,8 @@ function coverageFor(bank: BankEntry): BankCoverage {
           }
         : {
             note: sourceCopy(
-              "No decoded mobile banking tariff yet. The official schedule is linked below.",
-              "अझै मोबाइल बैंकिङको शुल्क सूची व्याख्या भएको छैन। आधिकारिक सूची तल जोडिएको छ।",
+              "This bank’s mobile banking fee schedule has not been read yet. The official schedule is linked below.",
+              "यस बैंकको मोबाइल बैंकिङ शुल्क सूची अझै पढिएको छैन। आधिकारिक सूची तल जोडिएको छ।",
             ),
           }),
       readings: mobileReadings,

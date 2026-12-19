@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { minimumStatus } from "../domain/savings-balance";
-import { amountText, moneyPath, numberText, t, type Locale } from "./copy";
+import { amountText, moneyPath, numberText, t } from "./copy";
 import { HorizontalBarChart, type ChartDatum } from "./rate-chart";
+import { RecheckNote } from "./freshness";
 import {
   CategorySwitcherBar,
   DemoNotice,
@@ -35,7 +36,6 @@ export type SavingsViewRow = {
 const PAGE_SIZE = 5;
 
 export function SavingsView({
-  locale,
   rows,
   selectedBank,
   balanceText,
@@ -44,7 +44,6 @@ export function SavingsView({
   checkedDate,
   releaseKind,
 }: {
-  locale: Locale;
   rows: SavingsViewRow[];
   selectedBank?: { id: string; name: string };
   balanceText: string;
@@ -59,7 +58,7 @@ export function SavingsView({
   >("allAccounts");
   const [limit, setLimit] = useState(PAGE_SIZE);
 
-  const home = moneyPath(locale);
+  const home = moneyPath();
   const q = search.trim().toLowerCase();
 
   const decoded = useMemo(
@@ -102,20 +101,20 @@ export function SavingsView({
       id: row.id,
       label: row.name,
       value: Number(row.annualPercent),
-      displayValue: `${numberText(locale, row.annualPercent!, 2)}%`,
+      displayValue: `${numberText(row.annualPercent!, 2)}%`,
       isBest: row.annualPercent === maxRate,
     }));
-  }, [filtered, locale]);
+  }, [filtered]);
 
   return (
     <div className="container results-page">
-      <CategorySwitcherBar locale={locale} active="savings" />
+      <CategorySwitcherBar active="savings" />
 
       <header className="results-header">
         <div className="results-title-row">
-          <h1>{t(locale, "parkMoneyTitle")}</h1>
+          <h1>{t("parkMoneyTitle")}</h1>
         </div>
-        {releaseKind === "demo" && <DemoNotice locale={locale} />}
+        {releaseKind === "demo" && <DemoNotice />}
       </header>
 
       {/* Answer-first Headline + Chart Side-by-Side Above the Fold */}
@@ -125,37 +124,38 @@ export function SavingsView({
           topAccount.state === "decoded" &&
           topAccount.annualPercent ? (
             <HeadlineAnswerCard
-              locale={locale}
               badge={
                 selectedBank
-                  ? (topAccount.account ?? t(locale, "savingsAccounts"))
-                  : t(locale, "savingsAccounts")
+                  ? (topAccount.account ?? t("savingsAccounts"))
+                  : t("savingsAccounts")
               }
               bankId={topAccount.id}
               bankName={topAccount.name}
               subtitle={topAccount.account}
-              figure={numberText(locale, topAccount.annualPercent, 2)}
+              figure={numberText(topAccount.annualPercent, 2)}
               figureUnit="%"
               qualifier={`${
                 topAccount.minimumNpr === null
-                  ? t(locale, "balanceUnknown")
-                  : `${t(locale, "savingsMinimum")}: ${amountText(locale, topAccount.minimumNpr)}`
+                  ? t("balanceUnknown")
+                  : `${t("savingsMinimum")}: ${amountText(topAccount.minimumNpr)}`
               }${
                 normalizedBalance
                   ? " · " +
                     t(
-                      locale,
                       minimumStatus(normalizedBalance, topAccount.minimumNpr),
                     )
                   : ""
               }`}
               sourceUrl={topAccount.source}
-              sourceLabel={t(locale, "rateNotice")}
+              sourceLabel={t("rateNotice")}
               checkedLabel={verificationDate(
-                locale,
                 topAccount.checked ?? checkedDate,
               )}
               checkedDatetime={topAccount.checked ?? checkedDate}
+              recheck={{
+                checkedOn: topAccount.checked ?? checkedDate,
+                kind: "rate",
+              }}
               compareHref={`${home}/compare?a=${topAccount.id}&product=savingsAccounts${
                 normalizedBalance ? "&balance=" + normalizedBalance : ""
               }`}
@@ -165,7 +165,7 @@ export function SavingsView({
               <div className="verification-gate-notice" role="status">
                 <div>
                   <strong>{selectedBank.name}</strong>
-                  <p>{t(locale, "noSavingsReading")}</p>
+                  <p>{t("noSavingsReading")}</p>
                 </div>
               </div>
             )
@@ -175,14 +175,13 @@ export function SavingsView({
         {chartData.length > 0 && (
           <div className="results-top-right">
             <HorizontalBarChart
-              title={t(locale, "chartTitleSavings")}
-              summary={`${t(locale, "chartTitleSavings")}: ${chartData
+              title={t("chartTitleSavings")}
+              summary={`${t("chartTitleSavings")}: ${chartData
                 .slice(0, 3)
                 .map((d) => `${d.label} ${d.displayValue}`)
                 .join(", ")}`}
               data={chartData.slice(0, 7)}
-              locale={locale}
-              unitHeader={t(locale, "yearlyRate")}
+              unitHeader={t("yearlyRate")}
             />
           </div>
         )}
@@ -190,35 +189,30 @@ export function SavingsView({
 
       {/* Sticky filter bar + planned balance checker */}
       <StickyFilterBar
-        locale={locale}
         searchValue={search}
         onSearchChange={(v) => {
           setSearch(v);
           setLimit(PAGE_SIZE);
         }}
-        searchPlaceholder={
-          locale === "ne"
-            ? "बैंक वा खाता खोज्नुहोस्…"
-            : "Filter by bank or account…"
-        }
+        searchPlaceholder="Filter by bank or account…"
       >
         <form action={home + "/savings"} className="inline-balance-form">
           {selectedBank && (
             <input type="hidden" name="bank" value={selectedBank.id} />
           )}
           <label className="inline-balance-label">
-            <span className="visually-hidden">{t(locale, "myBalance")}</span>
+            <span className="visually-hidden">{t("myBalance")}</span>
             <input
               name="balance"
               inputMode="decimal"
               maxLength={30}
               defaultValue={balanceText}
-              placeholder={t(locale, "myBalance")}
+              placeholder={t("myBalance")}
               className="filter-balance-input"
             />
           </label>
           <button type="submit" className="btn btn-secondary btn-sm">
-            {t(locale, "showAccounts")}
+            {t("showAccounts")}
           </button>
         </form>
 
@@ -226,7 +220,7 @@ export function SavingsView({
           <div
             className="filter-group"
             role="group"
-            aria-label={t(locale, "balanceFilters")}
+            aria-label={t("balanceFilters")}
           >
             {(
               [
@@ -246,7 +240,7 @@ export function SavingsView({
                   setLimit(PAGE_SIZE);
                 }}
               >
-                {t(locale, key)}
+                {t(key)}
               </button>
             ))}
           </div>
@@ -255,21 +249,21 @@ export function SavingsView({
 
       {invalidBalance && (
         <p role="alert" className="field-error">
-          {t(locale, "balanceInvalid")}
+          {t("balanceInvalid")}
         </p>
       )}
 
       <section className="ranked-list-section" id="accounts">
         <div className="section-subhead">
-          <h2>{t(locale, "accountTerms")}</h2>
+          <h2>{t("accountTerms")}</h2>
           <span className="section-meta-count tabular">
-            {numberText(locale, filtered.length)}{" "}
-            {locale === "ne" ? "खाता" : "accounts"}
+            {numberText(filtered.length)}{" "}
+            {"accounts"}
           </span>
         </div>
 
         {visible.length === 0 ? (
-          <p className="empty-filter-msg">{t(locale, "emptyBalanceGroup")}</p>
+          <p className="empty-filter-msg">{t("emptyBalanceGroup")}</p>
         ) : (
           <>
             <div className="ranked-list">
@@ -281,22 +275,21 @@ export function SavingsView({
                 return (
                   <RankedResultRow
                     key={row.id}
-                    locale={locale}
                     rank={isDecoded ? idx + 1 : null}
                     isBest={Boolean(isDecoded && idx === 0 && !q)}
                     bankId={row.id}
                     bankName={row.name}
-                    subtitle={row.account ?? t(locale, "noSavingsReading")}
-                    badge={statusKey ? t(locale, statusKey) : undefined}
+                    subtitle={row.account ?? t("noSavingsReading")}
+                    badge={statusKey ? t(statusKey) : undefined}
                     primaryFigure={
                       isDecoded
-                        ? `${numberText(locale, row.annualPercent!, 2)}%`
-                        : t(locale, "unknown")
+                        ? `${numberText(row.annualPercent!, 2)}%`
+                        : t("unknown")
                     }
                     primaryNote={
                       row.minimumNpr !== null
-                        ? `${t(locale, "savingsMinimum")}: ${amountText(locale, row.minimumNpr)}`
-                        : t(locale, "balanceUnknown")
+                        ? `${t("savingsMinimum")}: ${amountText(row.minimumNpr)}`
+                        : t("balanceUnknown")
                     }
                     compareHref={`${home}/compare?a=${row.id}&product=savingsAccounts${
                       normalizedBalance ? "&balance=" + normalizedBalance : ""
@@ -307,25 +300,25 @@ export function SavingsView({
                       <>
                         <dl className="detail-dl">
                           <div>
-                            <dt>{t(locale, "savingsMinimum")}</dt>
+                            <dt>{t("savingsMinimum")}</dt>
                             <dd>
                               {row.minimumNpr === null
-                                ? t(locale, "balanceUnknown")
-                                : amountText(locale, row.minimumNpr)}
+                                ? t("balanceUnknown")
+                                : amountText(row.minimumNpr)}
                             </dd>
                           </div>
                           {row.belowMinimumFeeNpr !== undefined && (
                             <div>
-                              <dt>{t(locale, "belowMinimumFee")}</dt>
+                              <dt>{t("belowMinimumFee")}</dt>
                               <dd>
-                                {amountText(locale, row.belowMinimumFeeNpr)}
+                                {amountText(row.belowMinimumFeeNpr)}
                               </dd>
                             </div>
                           )}
                           {normalizedBalance && statusKey && (
                             <div>
-                              <dt>{t(locale, "balanceStatus")}</dt>
-                              <dd>{t(locale, statusKey)}</dd>
+                              <dt>{t("balanceStatus")}</dt>
+                              <dd>{t(statusKey)}</dd>
                             </div>
                           )}
                         </dl>
@@ -334,18 +327,17 @@ export function SavingsView({
                             {row.source && (
                               <li>
                                 <a href={row.source} rel="noreferrer">
-                                  {t(locale, "rateNotice")}
+                                  {t("rateNotice")}
                                 </a>
                               </li>
                             )}
                             {row.minimumSource && (
                               <li>
                                 <a href={row.minimumSource} rel="noreferrer">
-                                  {t(locale, "accountTerms")}
+                                  {t("accountTerms")}
                                   {row.minimumChecked &&
                                     " · " +
                                       verificationDate(
-                                        locale,
                                         row.minimumChecked,
                                       )}
                                 </a>
@@ -357,12 +349,11 @@ export function SavingsView({
                                   href={row.belowMinimumFeeSource}
                                   rel="noreferrer"
                                 >
-                                  {t(locale, "belowMinimumFee")} ·{" "}
-                                  {amountText(locale, row.belowMinimumFeeNpr!)}
+                                  {t("belowMinimumFee")} ·{" "}
+                                  {amountText(row.belowMinimumFeeNpr!)}
                                   {row.belowMinimumFeeChecked &&
                                     " · " +
                                       verificationDate(
-                                        locale,
                                         row.belowMinimumFeeChecked,
                                       )}
                                 </a>
@@ -373,14 +364,14 @@ export function SavingsView({
                       </>
                     ) : (
                       <div className="detail-sources">
-                        <p>{t(locale, "noSavingsReading")}</p>
+                        <p>{t("noSavingsReading")}</p>
                         {row.officialRatePage && (
                           <a
                             href={row.officialRatePage}
                             rel="noreferrer"
                             className="inline-link"
                           >
-                            {t(locale, "publisherSite")}
+                            {t("publisherSite")}
                           </a>
                         )}
                       </div>
@@ -390,7 +381,6 @@ export function SavingsView({
               })}
             </div>
             <PaginationBar
-              locale={locale}
               shown={visible.length}
               total={filtered.length}
               onShowMore={() => setLimit((l) => l + PAGE_SIZE)}
@@ -401,14 +391,14 @@ export function SavingsView({
 
       {selectedBank?.id === "nepal" && (
         <section className="panel-card" style={{ marginTop: 24 }}>
-          <h2>{t(locale, "openingDocs")}</h2>
-          <p>{t(locale, "nepalOpening")}</p>
+          <h2>{t("openingDocs")}</h2>
+          <p>{t("nepalOpening")}</p>
           <a
             href="https://nepalbank.com.np/personal/products/saving-account/normal-saving-account"
             rel="noreferrer"
             className="inline-link"
           >
-            {t(locale, "accountRequirements")}
+            {t("accountRequirements")}
           </a>
         </section>
       )}

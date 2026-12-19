@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Check, Copy, Play } from "lucide-react";
-import { t, type Locale } from "./copy";
+import { t } from "./copy";
 
 export type PlaygroundTool = {
   name: string;
@@ -12,11 +12,9 @@ export type PlaygroundTool = {
 };
 
 export function CopySnippet({
-  locale,
   value,
   label,
 }: {
-  locale: Locale;
   value: string;
   label: string;
 }) {
@@ -40,14 +38,14 @@ export function CopySnippet({
           type="button"
           className="copy-btn"
           onClick={onCopy}
-          aria-label={`${t(locale, "copy")} ${label}`}
+          aria-label={`${t("copy")} ${label}`}
         >
           {copied ? (
             <Check size={15} aria-hidden />
           ) : (
             <Copy size={15} aria-hidden />
           )}
-          <span>{t(locale, copied ? "copied" : "copy")}</span>
+          <span>{t(copied ? "copied" : "copy")}</span>
         </button>
       </div>
       <pre tabIndex={0} className="code-pill" style={{ margin: 0 }}>
@@ -58,10 +56,8 @@ export function CopySnippet({
 }
 
 export function McpPlayground({
-  locale,
   tools,
 }: {
-  locale: Locale;
   tools: readonly PlaygroundTool[];
 }) {
   const [selected, setSelected] = useState(
@@ -130,7 +126,7 @@ export function McpPlayground({
     <div className="playground-grid">
       <form className="playground-form" onSubmit={run}>
         <label>
-          <span>{t(locale, "toolLabel")}</span>
+          <span>{t("toolLabel")}</span>
           <select value={selected} onChange={(e) => selectTool(e.target.value)}>
             {tools.map((tool) => (
               <option key={tool.name} value={tool.name}>
@@ -143,7 +139,7 @@ export function McpPlayground({
           {tools.find((item) => item.name === selected)?.description}
         </p>
         <label>
-          <span>{t(locale, "argumentsLabel")}</span>
+          <span>{t("argumentsLabel")}</span>
           <textarea
             value={argsText}
             onChange={(e) => setArgsText(e.target.value)}
@@ -157,18 +153,18 @@ export function McpPlayground({
         )}
         <button className="button primary" type="submit" disabled={running}>
           <Play size={16} aria-hidden />
-          <span>{t(locale, running ? "runningTool" : "runTool")}</span>
+          <span>{t(running ? "runningTool" : "runTool")}</span>
         </button>
       </form>
 
       <div style={{ display: "grid", gap: 8 }}>
         <strong style={{ fontSize: "0.9rem" }}>
-          {t(locale, "responseLabel")}
+          {t("responseLabel")}
         </strong>
         <pre className="playground-output" aria-live="polite">
           <code>
             {output ||
-              '// Select a tool and click "' + t(locale, "runTool") + '"'}
+              '// Select a tool and click "' + t("runTool") + '"'}
           </code>
         </pre>
       </div>

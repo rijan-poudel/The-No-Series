@@ -9,7 +9,7 @@ const config: NextConfig = {
       ? ".next-demo"
       : ".next",
   async redirects() {
-    return [{ source: "/", destination: "/en/money", permanent: false }];
+    return [{ source: "/", destination: "/money", permanent: true }];
   },
   experimental: { cpus: 2 },
   async headers() {

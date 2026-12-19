@@ -60,5 +60,5 @@ export async function loadPublicRelease(
   const manifest = publicManifest.parse(pointer.manifest);
   if (manifest.id !== pointer.id || pointer.methodology !== methodology.version)
     throw new Error("Manifest identity or methodology mismatch");
-  return manifest;
+  return manifest as Release;
 }

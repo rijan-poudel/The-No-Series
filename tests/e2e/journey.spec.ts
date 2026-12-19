@@ -84,7 +84,7 @@ test("Nepali mobile retains filters, checks contrast/overflow, and switches lang
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/ne/money/fixed-deposits?term=12&payout=maturity");
+  await page.goto("/money/fixed-deposits?term=12&payout=maturity");
 
   await expect(page.getByRole("link", { name: "३म" })).toBeVisible();
   await page.getByRole("link", { name: "३म" }).click();
@@ -115,7 +115,7 @@ test("Nepali mobile retains filters, checks contrast/overflow, and switches lang
 test("dollar card results filter cleanly by fee type and format", async ({
   page,
 }) => {
-  await page.goto("/en/money/dollar-cards?fee=issuance&form=virtual");
+  await page.goto("/money/dollar-cards?fee=issuance&form=virtual");
   await expect(
     page.getByRole("heading", { name: "Pay in dollars" }),
   ).toBeVisible();
@@ -132,7 +132,7 @@ test("two-slot searchable bank picker operates by keyboard and compares two bank
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/en/money/compare");
+  await page.goto("/money/compare");
 
   // Open first bank slot
   const slotA = page.getByRole("button", { name: /First bank/i });
@@ -167,7 +167,7 @@ test("two-slot searchable bank picker operates by keyboard and compares two bank
 test("local review walkthrough shows changed and disputed outcomes", async ({
   page,
 }) => {
-  await page.goto("/en/money/coverage");
+  await page.goto("/money/coverage");
   await page.getByRole("link", { name: "Source review walkthrough" }).click();
   await expect(
     page.getByRole("heading", { name: "Candidate ready" }),
@@ -224,7 +224,7 @@ test("capture desktop, 390px mobile, dark mode, and Nepali screenshots", async (
   await page.emulateMedia({ colorScheme: "light" });
 
   // FD Results + Headline Card
-  await page.goto("/en/money/fixed-deposits?term=12&payout=maturity");
+  await page.goto("/money/fixed-deposits?term=12&payout=maturity");
   await expect(page.getByText(/fictional data/i).first()).toBeVisible();
   await capture("demo-fd-results");
   await page
@@ -232,11 +232,11 @@ test("capture desktop, 390px mobile, dark mode, and Nepali screenshots", async (
     .screenshot({ path: info.outputPath("demo-fd-card.png") });
 
   // Dollar Cards Results
-  await page.goto("/en/money/dollar-cards?fee=issuance&form=virtual");
+  await page.goto("/money/dollar-cards?fee=issuance&form=virtual");
   await capture("dollar-cards-results");
 
   // Compare tool with two selected banks (capture picker + chart)
-  await page.goto("/en/money/compare?a=everest&b=nepal-sbi");
+  await page.goto("/money/compare?a=everest&b=nepal-sbi");
   await page.evaluate(() => window.scrollTo(0, 0));
   await capture("compare-tool");
 
@@ -250,7 +250,7 @@ test("capture desktop, 390px mobile, dark mode, and Nepali screenshots", async (
   await page.goto("/ne/money");
   await capture("mobile-ne-home");
 
-  await page.goto("/ne/money/fixed-deposits?term=12&payout=maturity");
+  await page.goto("/money/fixed-deposits?term=12&payout=maturity");
   await expect(
     page.locator(".headline-answer-card time").first(),
   ).toHaveAttribute("datetime", "2026-11-23");
@@ -261,7 +261,7 @@ test("capture desktop, 390px mobile, dark mode, and Nepali screenshots", async (
   await capture("mobile-ne");
 
   await page.emulateMedia({ colorScheme: "dark" });
-  await page.goto("/en/money/dollar-cards?fee=issuance&form=virtual");
+  await page.goto("/money/dollar-cards?fee=issuance&form=virtual");
   await capture("mobile-dark-results");
 });
 
@@ -346,7 +346,7 @@ test("every page with fictional figures says so in a demo build", async ({
 test("a cost check shows its result only once it has been run", async ({
   page,
 }) => {
-  await page.goto("/en/money/resolve");
+  await page.goto("/money/resolve");
   const results = page.locator("#debt-checks dl");
   await expect(page.locator("#debt-checks h3")).toHaveCount(3);
   await expect(results).toHaveCount(0);

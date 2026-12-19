@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { demoClock, demoRelease } from "../src/data/fixtures.ts";
-import { editorialPicks, readPriority } from "../src/domain/picks.ts";
+import {
+  editorialPicks,
+  highestRateFirst,
+  readPriority,
+} from "../src/domain/picks.ts";
 
 test("deposit picks rank the verified published rate for the requested term and payout", () => {
   const choice = readPriority("fixed-deposits", {
@@ -57,4 +61,20 @@ test("card picks rank each flat fee separately and preserve verified zero", () =
     readPriority("dollar-cards", { fee: ["app", "branch"], form: "virtual" }),
     null,
   );
+});
+
+test("published notices are ordered by rate before a reading is treated as the highest", () => {
+  const notices = [
+    { bank: "nepal", rate: "10.13%" },
+    { bank: "nmb", rate: "11.02%" },
+    { bank: "other", rate: "11.02%" },
+    { bank: "unreadable", rate: "n/a" },
+  ];
+  assert.deepEqual(
+    highestRateFirst(notices).map((row) => row.bank),
+    ["nmb", "other", "nepal", "unreadable"],
+  );
+  // The input keeps its order.
+  assert.equal(notices[0].bank, "nepal");
+  assert.deepEqual(highestRateFirst([]), []);
 });

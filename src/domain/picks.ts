@@ -17,6 +17,24 @@ export type CardChoice = {
 };
 export type Priority = DepositChoice | CardChoice;
 
+/**
+ * Advertised notices are not ranked offers. Order them by rate so the first row
+ * is the highest published reading rather than the first bank in the source list.
+ * Unparseable rates sort last; equal rates keep their source order.
+ */
+export function highestRateFirst<T extends { rate: string }>(
+  rows: readonly T[],
+): T[] {
+  const rate = (row: T) => Number(row.rate.replace("%", ""));
+  return [...rows].sort((left, right) => {
+    const a = rate(left);
+    const b = rate(right);
+    if (Number.isNaN(a)) return Number.isNaN(b) ? 0 : 1;
+    if (Number.isNaN(b)) return -1;
+    return b - a;
+  });
+}
+
 export function priorityQuery(choice: Priority | null) {
   if (!choice) return "";
   const params =

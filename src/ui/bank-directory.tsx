@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { BankAvatar } from "./bank-avatar";
 import { BankSearch, matchBanks } from "./bank-search";
-import { moneyPath, numberText, t, type Locale } from "./copy";
+import { moneyPath, numberText, t } from "./copy";
 import type { McpBankSummary } from "./mcp-types";
 import { ProductMark } from "./product-mark";
 import { coverageStateLabels } from "../data/coverage-labels";
@@ -13,17 +13,15 @@ import { coverageStateLabels } from "../data/coverage-labels";
 type FilterKind = "all" | "commercial" | "development" | "with-data";
 
 export function BankDirectory({
-  locale,
   banks,
   initialQuery = "",
 }: {
-  locale: Locale;
   banks: McpBankSummary[];
   initialQuery?: string;
 }) {
   const [filter, setFilter] = useState<FilterKind>("all");
   const [textFilter, setTextFilter] = useState(initialQuery);
-  const base = moneyPath(locale);
+  const base = moneyPath();
   const bankBase = base + "/banks";
 
   const filtered = useMemo(() => {
@@ -54,17 +52,16 @@ export function BankDirectory({
   );
 
   const filterOptions: { key: FilterKind; label: string }[] = [
-    { key: "all", label: t(locale, "allFilter") },
-    { key: "commercial", label: t(locale, "commercialFilter") },
-    { key: "development", label: t(locale, "developmentFilter") },
-    { key: "with-data", label: t(locale, "withDataFilter") },
+    { key: "all", label: t("allFilter") },
+    { key: "commercial", label: t("commercialFilter") },
+    { key: "development", label: t("developmentFilter") },
+    { key: "with-data", label: t("withDataFilter") },
   ];
 
   return (
     <div className="page-stack">
       <div className="directory-toolbar">
         <BankSearch
-          locale={locale}
           banks={banks}
           query={initialQuery}
           onQuery={setTextFilter}
@@ -72,7 +69,7 @@ export function BankDirectory({
         <div
           className="filter-chips"
           role="group"
-          aria-label={t(locale, "chooseBank")}
+          aria-label={t("chooseBank")}
         >
           {filterOptions.map(({ key, label }) => (
             <button
@@ -83,18 +80,18 @@ export function BankDirectory({
               onClick={() => setFilter(key)}
             >
               <span>{label}</span>
-              <span className="tabular">{numberText(locale, counts[key])}</span>
+              <span className="tabular">{numberText(counts[key])}</span>
             </button>
           ))}
         </div>
         <p className="visually-hidden" role="status">
-          {numberText(locale, filtered.length)} {t(locale, "showingBanks")}
+          {numberText(filtered.length)} {t("showingBanks")}
         </p>
       </div>
 
       {filtered.length === 0 ? (
         <div className="panel-card">
-          <p>{t(locale, "noBankMatch")}</p>
+          <p>{t("noBankMatch")}</p>
         </div>
       ) : (
         <div className="bank-cards-grid">
@@ -107,9 +104,8 @@ export function BankDirectory({
                     <Link href={bankBase + "/" + bank.id}>{bank.name}</Link>
                   </h2>
                   <p className="bank-card-sub">
-                    {bank.office[locale]} ·{" "}
-                    {numberText(locale, bank.coverage.branches)}{" "}
-                    {t(locale, "branchesLabel")}
+                    {bank.office} ·{" "}
+                    {numberText(bank.coverage.branches)} {t("branchesLabel")}
                   </p>
                 </div>
               </div>
@@ -134,9 +130,9 @@ export function BankDirectory({
                 ).map(([key, kind, label, anchor]) => {
                   const state = bank.coverage[key];
                   const description =
-                    t(locale, label) +
+                    t(label) +
                     " · " +
-                    coverageStateLabels[state][locale];
+                    coverageStateLabels[state];
                   return (
                     <Link
                       href={bankBase + "/" + bank.id + "#" + anchor}
@@ -157,7 +153,7 @@ export function BankDirectory({
               </div>
               <div className="bank-card-foot">
                 <Link href={base + "/compare?a=" + bank.id}>
-                  {t(locale, "intentCompare")}
+                  {t("intentCompare")}
                 </Link>
               </div>
             </article>

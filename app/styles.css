@@ -200,16 +200,6 @@ html[lang="ne"] :is(h1, h2, h3) {
   background: var(--bg-sunken);
 }
 
-.btn-ghost {
-  background: transparent;
-  color: var(--accent-ink);
-  border-color: transparent;
-}
-
-.btn-ghost:hover:not(:disabled) {
-  background: var(--accent-tint);
-}
-
 .inline-link,
 .trust-link {
   display: inline-flex;
@@ -753,6 +743,13 @@ html[lang="ne"] .home-hero h1 {
   gap: var(--space-3) var(--space-5);
 }
 
+.hero-text-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+}
+
 .hero-outline-pill {
   display: inline-flex;
   align-items: center;
@@ -898,8 +895,7 @@ html[lang="ne"] .home-hero h1 {
 .sticky-filter-bar,
 .ranked-list-section,
 .rank-row,
-.verification-gate-notice > div,
-.practical-catch-box > div {
+.verification-gate-notice > div {
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -987,6 +983,14 @@ html[lang="ne"] .home-hero h1 {
   font-size: var(--text-label);
   font-weight: 600;
   color: var(--accent-ink);
+}
+
+/* A tab panel keeps the same column and spacing as the results grid around it */
+.mode-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  min-width: 0;
 }
 
 .mode-tabs {
@@ -2604,7 +2608,6 @@ summary::-webkit-details-marker {
 
 /* Tables */
 .table-scroll,
-.savings-scroll,
 .coverage-matrix-wrap {
   max-width: 100%;
   overflow-x: auto;
@@ -2698,6 +2701,42 @@ summary::-webkit-details-marker {
 .status-pill-accent {
   background: var(--accent-tint);
   color: var(--accent-ink);
+}
+
+/* A check date past its validity window keeps the figure visible and flags it */
+.recheck-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 6px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.recheck-pill {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.5;
+  background: var(--status-warn-bg);
+  color: var(--status-warn-ink);
+}
+
+.recheck-note .info-tip {
+  white-space: normal;
+}
+
+.recheck-note .info-tip-trigger,
+.recheck-note .info-tip-trigger:hover,
+.recheck-note .info-tip[open] > .info-tip-trigger {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
 }
 
 /* Bank directory & cards */

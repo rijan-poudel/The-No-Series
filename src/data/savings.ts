@@ -12,7 +12,7 @@ export type SavingsReading = {
   source: string;
 };
 // One named NPR savings account per bank from its Mangsir 2083 notice.
-export const savingsEdition = { en: "Mangsir 2083", ne: "मंसिर २०८३" };
+export const savingsEdition = "Mangsir 2083";
 export const savingsChecked = "2026-11-26";
 export const savingsReadings: Partial<Record<BankEntry["id"], SavingsReading>> =
   {

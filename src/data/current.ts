@@ -1,7 +1,11 @@
+import { cache } from "react";
 import { loadPublicRelease } from "./repository.ts";
 import { publicRelease } from "./release.ts";
 
-export async function currentData() {
+// Several tools on one page each need the current release. `cache` reads it
+// once per request and never across requests, so revocations still take effect
+// on the next visit and the data store is not asked again for the same page.
+export const currentData = cache(async function currentData() {
   if (
     process.env.NODE_ENV === "development" &&
     process.env.MONEY_DEMO === "1" &&
@@ -26,4 +30,4 @@ export async function currentData() {
   } catch {
     return { release: publicRelease, clock, unavailable: true };
   }
-}
+});

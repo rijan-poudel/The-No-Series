@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { numberText, t, type Locale } from "./copy";
+import { numberText, t } from "./copy";
 
 export type ChartDatum = {
   id: string;
@@ -11,13 +11,13 @@ export type ChartDatum = {
   isBest?: boolean;
 };
 
-function formatTick(value: number, locale: Locale, sampleDisplay: string) {
+function formatTick(value: number, sampleDisplay: string) {
   const isPct = sampleDisplay.includes("%");
   const hasDecimal = value > 0 && value < 10 && !Number.isInteger(value);
   // numberText keeps up to two decimals, so round first when whole units are wanted
   const num = hasDecimal
-    ? numberText(locale, value, 1)
-    : numberText(locale, Math.round(value), 0);
+    ? numberText(value, 1)
+    : numberText(Math.round(value), 0);
   if (isPct) return `${num}%`;
   return num;
 }
@@ -76,13 +76,11 @@ export function HorizontalBarChart({
   title,
   summary,
   data,
-  locale,
   unitHeader,
 }: {
   title: string;
   summary: string;
   data: ChartDatum[];
-  locale: Locale;
   unitHeader: string;
 }) {
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -101,19 +99,16 @@ export function HorizontalBarChart({
   // Distance from the best value, for the same bank, kept for the data table
   const deltaFor = (item: ChartDatum) => {
     if (!bestItem || item.id === bestItem.id) {
-      return locale === "ne" ? "शीर्ष स्थान" : "Top pick";
+      return "Top pick";
     }
     const diff = item.value - bestItem.value;
     const absDiff = Math.abs(diff);
     const sign = diff > 0 ? "+" : "−";
     const formatted = numberText(
-      locale,
       absDiff,
       isPct || absDiff < 10 ? 2 : 0,
     );
-    return locale === "ne"
-      ? `(${sign}${formatted}${isPct ? "%" : ""} बनाम शीर्ष)`
-      : `(${sign}${formatted}${isPct ? "%" : ""} vs best)`;
+    return `(${sign}${formatted}${isPct ? "%" : ""} vs best)`;
   };
 
   return (
@@ -123,11 +118,10 @@ export function HorizontalBarChart({
         <div className="chart-title-block">
           <h2>{title}</h2>
           <p className="chart-meta tabular">
-            {t(locale, "chartAvgShort")}:{" "}
-            {formatTick(avgValue, locale, sampleDisplay)}
+            {t("chartAvgShort")}:{" "}
+            {formatTick(avgValue, sampleDisplay)}
             {" · "}
-            {numberText(locale, data.length)}{" "}
-            {locale === "ne" ? "बैंक" : "banks"}
+            {numberText(data.length)} banks
           </p>
         </div>
       </div>
@@ -146,7 +140,7 @@ export function HorizontalBarChart({
       >
         {showAvg && (
           <div className="chart-avg-row" aria-hidden="true">
-            <span className="chart-avg-tag">{t(locale, "chartAvgShort")}</span>
+            <span className="chart-avg-tag">{t("chartAvgShort")}</span>
           </div>
         )}
 
@@ -190,16 +184,16 @@ export function HorizontalBarChart({
         })}
 
         <AxisTicks
-          ticks={ticks.map((tick) => formatTick(tick, locale, sampleDisplay))}
+          ticks={ticks.map((tick) => formatTick(tick, sampleDisplay))}
         />
       </div>
 
       <ChartTable
         title={title}
         head={[
-          locale === "ne" ? "बैंक" : "Bank",
+          "Bank",
           unitHeader,
-          locale === "ne" ? "बनाम शीर्ष" : "vs best",
+          "vs best",
         ]}
         rows={data.map((item) => ({
           label: item.label,
@@ -231,7 +225,6 @@ export function StackedBreakdownChart({
   summary,
   data,
   legend,
-  locale,
   unitHeader,
 }: {
   title: string;
@@ -241,7 +234,6 @@ export function StackedBreakdownChart({
     label: string;
     colorClass: "stack-1" | "stack-2" | "stack-3" | "stack-4";
   }[];
-  locale: Locale;
   unitHeader: string;
 }) {
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -278,7 +270,7 @@ export function StackedBreakdownChart({
         <span className="chart-inspector-delta">
           {inspected.segments
             .filter((s) => s.value > 0)
-            .map((s) => `${s.label}: ${numberText(locale, s.value, 0)}`)
+            .map((s) => `${s.label}: ${numberText(s.value, 0)}`)
             .join(" · ")}
         </span>
       </div>
@@ -316,13 +308,13 @@ export function StackedBreakdownChart({
         ))}
 
         <AxisTicks
-          ticks={ticks.map((tick) => numberText(locale, Math.round(tick), 0))}
+          ticks={ticks.map((tick) => numberText(Math.round(tick), 0))}
         />
       </div>
 
       <ChartTable
         title={title}
-        head={[locale === "ne" ? "बैंक" : "Bank", unitHeader]}
+        head={["Bank", unitHeader]}
         rows={data.map((item) => ({
           label: item.label,
           cells: [item.displayTotal],
@@ -346,13 +338,11 @@ export function PairComparisonChart({
   leftName,
   rightName,
   rows,
-  locale,
 }: {
   title: string;
   leftName: string;
   rightName: string;
   rows: PairChartRow[];
-  locale: Locale;
 }) {
   const validRows = rows.filter(
     (r) => r.leftValue !== null || r.rightValue !== null,
@@ -414,7 +404,7 @@ export function PairComparisonChart({
       </div>
       <ChartTable
         title={title}
-        head={[locale === "ne" ? "शीर्षक" : "Metric", leftName, rightName]}
+        head={["Metric", leftName, rightName]}
         rows={validRows.map((row) => ({
           label: row.metric,
           cells: [row.leftDisplay, row.rightDisplay],

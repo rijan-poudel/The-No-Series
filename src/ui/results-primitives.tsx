@@ -3,52 +3,52 @@
 import Link from "next/link";
 import { AlertTriangle, ChevronDown, GitCompare, Search } from "lucide-react";
 import { useState } from "react";
+import type { EvidenceKind } from "../domain/freshness";
 import { BankAvatar } from "./bank-avatar";
-import { moneyPath, numberText, t, type Locale } from "./copy";
+import { moneyPath, numberText, t } from "./copy";
+import { RecheckNote } from "./freshness";
 import { InfoTip } from "./info-tip";
 
 /** A demo build must say so above its first result */
-export function DemoNotice({ locale }: { locale: Locale }) {
+export function DemoNotice() {
   return (
     <div className="status-banner status-banner-warn" role="status">
       <AlertTriangle size={16} aria-hidden="true" />
-      <span>{t(locale, "demo")}</span>
+      <span>{t("demo")}</span>
     </div>
   );
 }
 
 export function CategorySwitcherBar({
-  locale,
   active,
 }: {
-  locale: Locale;
   active: "fixed" | "savings" | "dollar" | "mobile" | "compare";
 }) {
-  const home = moneyPath(locale);
+  const home = moneyPath();
   const items = [
     {
       key: "fixed",
-      label: t(locale, "navParkShort"),
+      label: t("navParkShort"),
       href: `${home}/fixed-deposits?term=12&payout=maturity`,
     },
     {
       key: "savings",
-      label: t(locale, "navSavingsShort"),
+      label: t("navSavingsShort"),
       href: `${home}/savings`,
     },
     {
       key: "dollar",
-      label: t(locale, "navDollarShort"),
+      label: t("navDollarShort"),
       href: `${home}/dollar-cards?fee=issuance&form=virtual`,
     },
     {
       key: "mobile",
-      label: t(locale, "navPhoneShort"),
+      label: t("navPhoneShort"),
       href: `${home}/mobile-banking`,
     },
     {
       key: "compare",
-      label: t(locale, "navCompareShort"),
+      label: t("navCompareShort"),
       href: `${home}/compare`,
     },
   ] as const;
@@ -56,7 +56,7 @@ export function CategorySwitcherBar({
   return (
     <nav
       className="category-switcher"
-      aria-label={locale === "ne" ? "कोटि छान्नुहोस्" : "Categories"}
+      aria-label="Categories"
     >
       {items.map((item) => (
         <Link
@@ -73,7 +73,6 @@ export function CategorySwitcherBar({
 }
 
 export function HeadlineAnswerCard({
-  locale,
   badge,
   badgeInfo,
   isVerifiedRelease = false,
@@ -88,9 +87,9 @@ export function HeadlineAnswerCard({
   sourceLabel,
   checkedLabel,
   checkedDatetime,
+  recheck,
   compareHref,
 }: {
-  locale: Locale;
   badge: string;
   badgeInfo?: string;
   isVerifiedRelease?: boolean;
@@ -105,6 +104,8 @@ export function HeadlineAnswerCard({
   sourceLabel?: string;
   checkedLabel?: string;
   checkedDatetime?: string;
+  /** Flags the checked date once it passes its validity window. */
+  recheck?: { checkedOn: string; kind: EvidenceKind };
   compareHref: string;
 }) {
   return (
@@ -121,20 +122,26 @@ export function HeadlineAnswerCard({
             {badge}
           </span>
           {badgeInfo && (
-            <InfoTip label={locale === "ne" ? "विवरण" : "More details"}>
+            <InfoTip label="More details">
               <p>{badgeInfo}</p>
             </InfoTip>
           )}
         </div>
         {checkedLabel && (
           <span className="headline-checked">
-            {t(locale, "checkedLabel")}:{" "}
+            {t("checkedLabel")}:{" "}
             {checkedDatetime ? (
               <time dateTime={checkedDatetime}>{checkedLabel}</time>
             ) : (
               checkedLabel
             )}
           </span>
+        )}
+        {recheck && (
+          <RecheckNote
+            checkedOn={recheck.checkedOn}
+            kind={recheck.kind}
+          />
         )}
       </div>
 
@@ -155,7 +162,7 @@ export function HeadlineAnswerCard({
 
       {catchText && (
         <p className="headline-catch-line">
-          <span className="headline-catch-label">{t(locale, "catch")}</span>{" "}
+          <span className="headline-catch-label">{t("catch")}</span>{" "}
           {catchText}
         </p>
       )}
@@ -163,7 +170,7 @@ export function HeadlineAnswerCard({
       <div className="headline-actions">
         <Link className="btn btn-primary" href={compareHref}>
           <GitCompare size={16} aria-hidden="true" />
-          {t(locale, "compareWithAnother")}
+          {t("compareWithAnother")}
         </Link>
         {sourceUrl && (
           <a
@@ -172,7 +179,7 @@ export function HeadlineAnswerCard({
             target="_blank"
             rel="noopener noreferrer"
           >
-            {sourceLabel ?? t(locale, "officialSource")}
+            {sourceLabel ?? t("officialSource")}
           </a>
         )}
       </div>
@@ -180,14 +187,93 @@ export function HeadlineAnswerCard({
   );
 }
 
+/**
+ * A two-way view switcher that keeps the keyboard behaviour the tab role
+ * promises: arrow, Home and End keys move between the tabs and focus follows.
+ */
+export function ModeTabs({
+  idBase,
+  label,
+  labels,
+  index,
+  onSelect,
+}: {
+  idBase: string;
+  label: string;
+  labels: readonly [string, string];
+  index: 0 | 1;
+  onSelect: (index: 0 | 1) => void;
+}) {
+  function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    const next =
+      event.key === "ArrowRight" || event.key === "ArrowLeft"
+        ? index === 0
+          ? 1
+          : 0
+        : event.key === "Home"
+          ? 0
+          : event.key === "End"
+            ? 1
+            : undefined;
+    if (next === undefined) return;
+    event.preventDefault();
+    onSelect(next);
+    document.getElementById(`${idBase}-tab-${next}`)?.focus();
+  }
+  return (
+    <div
+      className="mode-tabs"
+      role="tablist"
+      aria-label={label}
+      onKeyDown={onKeyDown}
+    >
+      {labels.map((text, position) => (
+        <button
+          key={text}
+          type="button"
+          role="tab"
+          id={`${idBase}-tab-${position}`}
+          aria-selected={index === position}
+          aria-controls={`${idBase}-panel`}
+          tabIndex={index === position ? 0 : -1}
+          className="mode-tab"
+          onClick={() => onSelect(position === 0 ? 0 : 1)}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The one panel both tabs control; it shows whichever view is selected. */
+export function ModePanel({
+  idBase,
+  index,
+  children,
+}: {
+  idBase: string;
+  index: 0 | 1;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      className="mode-panel"
+      role="tabpanel"
+      id={`${idBase}-panel`}
+      aria-labelledby={`${idBase}-tab-${index}`}
+    >
+      {children}
+    </div>
+  );
+}
+
 export function StickyFilterBar({
-  locale,
   searchValue,
   onSearchChange,
   searchPlaceholder,
   children,
 }: {
-  locale: Locale;
   searchValue: string;
   onSearchChange: (next: string) => void;
   searchPlaceholder?: string;
@@ -197,7 +283,7 @@ export function StickyFilterBar({
     <div
       className="sticky-filter-bar"
       role="region"
-      aria-label={locale === "ne" ? "फिल्टर र खोजी" : "Filters and search"}
+      aria-label="Filters and search"
     >
       <div className="filter-search-wrap">
         <Search size={16} className="filter-search-icon" aria-hidden="true" />
@@ -206,8 +292,8 @@ export function StickyFilterBar({
           className="filter-search-input"
           value={searchValue}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder={searchPlaceholder ?? t(locale, "searchBankOrFee")}
-          aria-label={searchPlaceholder ?? t(locale, "searchBankOrFee")}
+          placeholder={searchPlaceholder ?? t("searchBankOrFee")}
+          aria-label={searchPlaceholder ?? t("searchBankOrFee")}
         />
       </div>
       {children && <div className="filter-controls">{children}</div>}
@@ -216,7 +302,6 @@ export function StickyFilterBar({
 }
 
 export function RankedResultRow({
-  locale,
   rank,
   isBest = false,
   bankId,
@@ -230,7 +315,6 @@ export function RankedResultRow({
   id,
   children,
 }: {
-  locale: Locale;
   rank: number | null;
   isBest?: boolean;
   bankId: string;
@@ -257,12 +341,10 @@ export function RankedResultRow({
           <span
             className={`rank-num tabular${isBest ? " rank-num-best" : ""}`}
             aria-label={
-              rank !== null
-                ? `${locale === "ne" ? "स्थान" : "Rank"} ${rank}`
-                : undefined
+              rank !== null ? `Rank ${rank}` : undefined
             }
           >
-            {rank !== null ? `#${numberText(locale, rank)}` : "—"}
+            {rank !== null ? `#${numberText(rank)}` : "—"}
           </span>
           <BankAvatar
             id={bankId}
@@ -298,7 +380,7 @@ export function RankedResultRow({
             aria-expanded={open}
             onClick={() => setOpen((prev) => !prev)}
           >
-            <span>{t(locale, "detailsAndSource")}</span>
+            <span>{t("detailsAndSource")}</span>
             <ChevronDown
               size={16}
               className={open ? "chevron-rotated" : ""}
@@ -314,10 +396,10 @@ export function RankedResultRow({
           <div className="rank-row-actions">
             <Link className="btn btn-secondary btn-sm" href={compareHref}>
               <GitCompare size={15} aria-hidden="true" />
-              {t(locale, "compareWithAnother")}
+              {t("compareWithAnother")}
             </Link>
             <Link className="inline-link" href={profileHref}>
-              {locale === "ne" ? "बैंक प्रोफाइल" : "Bank profile"}
+              {"Bank profile"}
             </Link>
           </div>
         </div>
@@ -327,12 +409,10 @@ export function RankedResultRow({
 }
 
 export function PaginationBar({
-  locale,
   shown,
   total,
   onShowMore,
 }: {
-  locale: Locale;
   shown: number;
   total: number;
   onShowMore: () => void;
@@ -341,11 +421,11 @@ export function PaginationBar({
   return (
     <div className="pagination-bar">
       <span className="pagination-status tabular">
-        {t(locale, "showingCountOf")} {numberText(locale, shown)} /{" "}
-        {numberText(locale, total)}
+        {t("showingCountOf")} {numberText(shown)} /{" "}
+        {numberText(total)}
       </span>
       <button type="button" className="btn btn-secondary" onClick={onShowMore}>
-        {t(locale, "showMoreRows")}
+        {t("showMoreRows")}
       </button>
     </div>
   );

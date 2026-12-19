@@ -2,13 +2,11 @@
 
 import { useState } from "react";
 import { Link2 } from "lucide-react";
-import { t, type Locale } from "./copy";
+import { t } from "./copy";
 
 export function CopyComparisonLink({
-  locale,
   path,
 }: {
-  locale: Locale;
   path: string;
 }) {
   const [copied, setCopied] = useState(false);
@@ -28,12 +26,12 @@ export function CopyComparisonLink({
     <div className="copy-comparison">
       <button type="button" onClick={copy}>
         <Link2 size={16} aria-hidden />
-        {t(locale, "copyComparison")}
+        {t("copyComparison")}
       </button>
-      <span role="status">{copied ? t(locale, "linkCopied") : ""}</span>
+      <span role="status">{copied ? t("linkCopied") : ""}</span>
       {manual && (
         <label>
-          {t(locale, "copyManually")}
+          {t("copyManually")}
           <input
             type="url"
             readOnly

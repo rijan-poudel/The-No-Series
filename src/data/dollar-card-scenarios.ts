@@ -32,10 +32,7 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
   {
     bankId: "nmb",
     product: "Visa International $500 Prepaid Card",
-    edition: {
-      en: "17 September 2026 tariff",
-      ne: "१७ सेप्टेम्बर २०२६ को शुल्क सूची",
-    },
+    edition: "17 September 2026 tariff",
     section: "2.17",
     source: "https://nmb.com.np/np/download/standard-tariff-charges",
     productPage:
@@ -51,18 +48,12 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
     payment: {
       percent: 1,
     },
-    note: {
-      en: "Charges NPR 500 per reload and 1% cross-border fee on each transaction.",
-      ne: "हरेक पटक रकम थप्दा रु ५०० र हरेक सीमापार कारोबारमा १% शुल्क लाग्छ।",
-    },
+    note: "Charges NPR 500 per reload and 1% cross-border fee on each transaction.",
   },
   {
     bankId: "nic-asia",
     product: "FCY Freedom Card",
-    edition: {
-      en: "September 2026 tariff",
-      ne: "सेप्टेम्बर २०२६ को शुल्क सूची",
-    },
+    edition: "September 2026 tariff",
     section: "4.10, pp. 22–23",
     source:
       "https://cms.nicasiabank.com/framework/uploads/STC/STC_Sept%202026.pdf",
@@ -79,18 +70,12 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
       percent: 0,
       flatNpr: 0,
     },
-    note: {
-      en: "Issued over the counter for 3 years; NPR 500 load fee applies from the first load; transaction fee is Free.",
-      ne: "काउन्टरबाट ३ वर्षको लागि जारी हुन्छ; पहिलो पटकदेखि नै रु ५०० थप्ने शुल्क लाग्छ; कारोबार शुल्क निःशुल्क छ।",
-    },
+    note: "Issued over the counter for 3 years; NPR 500 load fee applies from the first load; transaction fee is Free.",
   },
   {
     bankId: "everest",
     product: "EBL E-Com Dollar Card",
-    edition: {
-      en: "Bank product page, checked 24 November 2026",
-      ne: "बैंकको उत्पादन पृष्ठ, २४ नोभेम्बर २०२६ मा हेरिएको",
-    },
+    edition: "Bank product page, checked 24 November 2026",
     section: "Fees and charges",
     source:
       "https://everestbankltd.com/product-and-services/card-services/prepaid-dollar-e-commerce-card/",
@@ -107,18 +92,12 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
       percent: 1.5,
       minimumUsd: 1,
     },
-    note: {
-      en: "Reloading is free, plus USD 1 one-time 3DS registration. Every payment costs 1.50% with a USD 1.00 minimum.",
-      ne: "रकम थप्न निःशुल्क छ र ३डीएस दर्तामा एकमुष्ट १ अमेरिकी डलर लाग्छ। हरेक भुक्तानीमा १.५०% वा कम्तीमा १ अमेरिकी डलर लाग्छ।",
-    },
+    note: "Reloading is free, plus USD 1 one-time 3DS registration. Every payment costs 1.50% with a USD 1.00 minimum.",
   },
   {
     bankId: "global-ime",
     product: "Global E-Com Card",
-    edition: {
-      en: "September 2026 tariff",
-      ne: "सेप्टेम्बर २०२६ को शुल्क सूची",
-    },
+    edition: "September 2026 tariff",
     section: "12, pp. 14–15",
     source:
       "https://gibl-assets.gibl.com.np/uploads/Schedule%20of%20Fees%20and%20Charges-%20Sep%202026.pdf",
@@ -135,18 +114,12 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
     payment: {
       percent: null,
     },
-    note: {
-      en: "Counter top-up is NPR 100; app top-up and per-payment transaction fees are not listed in this tariff.",
-      ne: "काउन्टरबाट रकम थप्दा रु १०० लाग्छ; एपबाट थप्ने र प्रति कारोबार शुल्क यो सूचीमा खुलाइएको छैन।",
-    },
+    note: "Counter top-up is NPR 100; app top-up and per-payment transaction fees are not listed in this tariff.",
   },
   {
     bankId: "laxmi-sunrise",
     product: "USD Prepaid E-Commerce Card",
-    edition: {
-      en: "Bank tariff schedule, checked 24 November 2026",
-      ne: "बैंकको शुल्क सूची, २४ नोभेम्बर २०२६ मा हेरिएको",
-    },
+    edition: "Bank tariff schedule, checked 24 November 2026",
     section: "4.2.1–4.2.3",
     source: "https://www.laxmisunrise.com/rates/schedule-of-service-charges/",
     issuance: {
@@ -163,18 +136,12 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
       percent: 0,
       flatNpr: 0,
     },
-    note: {
-      en: "Issuance (NPR 700) includes a free first top-up; later top-ups cost NPR 400; e-commerce transaction fee is Nil.",
-      ne: "जारी शुल्क रु ७०० मै पहिलो पटक रकम थप्न निःशुल्क छ; त्यसपछि हरेक पटक रु ४०० लाग्छ; कारोबार शुल्क शून्य छ।",
-    },
+    note: "Issuance (NPR 700) includes a free first top-up; later top-ups cost NPR 400; e-commerce transaction fee is Nil.",
   },
   {
     bankId: "siddhartha",
     product: "SBL E-com Card",
-    edition: {
-      en: "Bank tariff schedule, checked 24 November 2026",
-      ne: "बैंकको शुल्क सूची, २४ नोभेम्बर २०२६ मा हेरिएको",
-    },
+    edition: "Bank tariff schedule, checked 24 November 2026",
     section: "7.1.4 & 7.1.7",
     source:
       "https://www.siddharthabank.com/rates-charges-limit/standard-tariff-of-charges",
@@ -191,18 +158,12 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
     payment: {
       percent: null,
     },
-    note: {
-      en: "Valid 5 years; NPR 250 reload fee applies from the second load onwards. Per-payment fee is unconfirmed in this schedule.",
-      ne: "५ वर्ष मान्य; दोस्रो पटकदेखि रकम थप्दा रु २५० लाग्छ। प्रति कारोबार शुल्क यस सूचीमा खुलाइएको छैन।",
-    },
+    note: "Valid 5 years; NPR 250 reload fee applies from the second load onwards. Per-payment fee is unconfirmed in this schedule.",
   },
   {
     bankId: "sanima",
     product: "Sanima USD e-card",
-    edition: {
-      en: "27 January 2026 tariff",
-      ne: "२७ जनवरी २०२६ को शुल्क सूची",
-    },
+    edition: "27 January 2026 tariff",
     section: "9.1–9.3, p. 10",
     source:
       "https://cms.sanimabank.com/framework/uploads/STC%2027th%20January.pdf",
@@ -217,18 +178,12 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
     payment: {
       percent: null,
     },
-    note: {
-      en: "Online top-up (mobile banking/web) is NPR 300 vs NPR 500 at a branch. Per-payment fee is not listed in section 9.",
-      ne: "अनलाइन (मोबाइल बैंकिङ/वेब) बाट रकम थप्दा रु ३०० र शाखाबाट रु ५०० लाग्छ। प्रति कारोबार शुल्क दफा ९ मा खुलाइएको छैन।",
-    },
+    note: "Online top-up (mobile banking/web) is NPR 300 vs NPR 500 at a branch. Per-payment fee is not listed in section 9.",
   },
   {
     bankId: "citizens",
     product: "Citizens USD E-Com Card",
-    edition: {
-      en: "Checked 24 November 2026",
-      ne: "२४ नोभेम्बर २०२६ मा हेरिएको",
-    },
+    edition: "Checked 24 November 2026",
     section: "VISA Debit & USD E-Com Card Fees",
     source: "https://www.ctznbank.com/interest-rate/fees-and-commission",
     issuance: {
@@ -242,18 +197,12 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
     payment: {
       percent: null,
     },
-    note: {
-      en: "Issuance NPR 500, renewal NPR 500/yr, and NPR 500 per top-up. Per-payment fee is not listed in the tariff table.",
-      ne: "जारी रु ५००, वार्षिक नवीकरण रु ५०० र प्रत्येक टप-अपमा रु ५०० लाग्छ। प्रति कारोबार शुल्क तालिकामा खुलाइएको छैन।",
-    },
+    note: "Issuance NPR 500, renewal NPR 500/yr, and NPR 500 per top-up. Per-payment fee is not listed in the tariff table.",
   },
   {
     bankId: "adbl",
     product: "ADBL Visa International Dollar Card (E-com)",
-    edition: {
-      en: "Shrawan 2082 (August 2025) tariff",
-      ne: "साउन २०८२ (अगस्ट २०२५) को शुल्क सूची",
-    },
+    edition: "Shrawan 2082 (August 2025) tariff",
     section: "2.2",
     source:
       "https://adb1backend.adbl.gov.np/storage/download/2025/08/1307-4904-00-fee-and-charges-shrawan-2082-website_1755490285.pdf",
@@ -268,18 +217,12 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
     payment: {
       percent: null,
     },
-    note: {
-      en: "E-com Dollar Card joining NPR 500, renewal NPR 500, top-up NPR 500, E-com activation Free. (Travel Prepaid card under Sec 2.3 costs USD 10.)",
-      ne: "इ-कम डलर कार्ड दर्ता रु ५००, नवीकरण रु ५००, टप-अप रु ५०० र सक्रिय निःशुल्क। (दफा २.३ ट्राभल कार्ड १० डलर।)",
-    },
+    note: "E-com Dollar Card joining NPR 500, renewal NPR 500, top-up NPR 500, E-com activation Free. (Travel Prepaid card under Sec 2.3 costs USD 10.)",
   },
   {
     bankId: "prabhu",
     product: "Prabhu Dollar Card",
-    edition: {
-      en: "July 2025 tariff",
-      ne: "जुलाई २०२५ को शुल्क सूची",
-    },
+    edition: "July 2025 tariff",
     section: "8.5",
     source:
       "https://www.prabhubank.com/uploads/Downloads/STANDARD%20TARIFF%20OF%20CHARGES-July%2C%202025-WEBSITE%20%281%29.pdf",
@@ -295,18 +238,12 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
     payment: {
       percent: null,
     },
-    note: {
-      en: "4-year issuance NPR 1,000; first top-up free, then NPR 250 per reload. Per-payment charge is not listed in section 8.5.",
-      ne: "४ वर्षका लागि जारी रु १,०००; पहिलो टप-अप निःशुल्क, त्यसपछि प्रति लोड रु २५०। प्रति कारोबार शुल्क दफा ८.५ मा खुलाइएको छैन।",
-    },
+    note: "4-year issuance NPR 1,000; first top-up free, then NPR 250 per reload. Per-payment charge is not listed in section 8.5.",
   },
   {
     bankId: "prime",
     product: "Prime Dollar Prepaid Card",
-    edition: {
-      en: "18 September 2023 Digital STC",
-      ne: "१८ सेप्टेम्बर २०२३ डिजिटल शुल्क सूची",
-    },
+    edition: "18 September 2023 Digital STC",
     section: "Dollar Prepaid Card, p. 12",
     source:
       "https://primebank.com.np/pr1me4dm1n/uploads/stcproduct/Digital_banking_STANDARED_TARIFF_OF_CHARGES_18_09_2023a.pdf",
@@ -323,18 +260,12 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
     payment: {
       percent: null,
     },
-    note: {
-      en: "Subscription NPR 500 and annual fee NPR 500 from year 2; reload fee is NPR 300 from the second load onwards. Per-payment fee is not listed.",
-      ne: "दर्ता रु ५०० र दोस्रो वर्षदेखि वार्षिक रु ५००; दोस्रो पटकदेखि प्रति लोड रु ३०० लाग्छ। प्रति कारोबार शुल्क सूचीमा खुलाइएको छैन।",
-    },
+    note: "Subscription NPR 500 and annual fee NPR 500 from year 2; reload fee is NPR 300 from the second load onwards. Per-payment fee is not listed.",
   },
   {
     bankId: "machhapuchchhre",
     product: "MBL SMART Dollar Card",
-    edition: {
-      en: "Asadh 2083 (2026) tariff",
-      ne: "असार २०८३ (२०२६) को शुल्क सूची",
-    },
+    edition: "Asadh 2083 (2026) tariff",
     section: "4.5, p. 10",
     source:
       "https://assets.machbank.com/uploads/Comission_and_Charges/STC%20MBL%202026%20ASADH%2083.pdf",
@@ -350,18 +281,12 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
       percent: 0,
       flatNpr: 0,
     },
-    note: {
-      en: "SMART Dollar Card is USD 10 for 5-year validity, USD 2 per top-up, and free e-commerce activation and transactions. (Standard 2-year Dollar Prepaid Card reloads cost USD 5.)",
-      ne: "स्मार्ट डलर कार्ड ५ वर्षका लागि १० डलर, प्रति टप-अप २ डलर र इ-कमर्स सक्रिय तथा कारोबार निःशुल्क छ।",
-    },
+    note: "SMART Dollar Card is USD 10 for 5-year validity, USD 2 per top-up, and free e-commerce activation and transactions. (Standard 2-year Dollar Prepaid Card reloads cost USD 5.)",
   },
   {
     bankId: "garima",
     product: "Garima Prepaid Dollar Card",
-    edition: {
-      en: "FY 2083/84 tariff (eff. Shrawan 2083)",
-      ne: "आ.व. २०८३/८४ शुल्क सूची (साउन २०८३ देखि लागू)",
-    },
+    edition: "FY 2083/84 tariff (eff. Shrawan 2083)",
     section: "A.5, p. 3",
     source:
       "https://garimabank.com.np/storage/download/1784522590_STC_FY_2083-84.pdf",
@@ -376,18 +301,12 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
     payment: {
       percent: null,
     },
-    note: {
-      en: "Issuance NPR 500, annual/renewal NPR 500, and NPR 250 per load. Per-payment charge is not listed in section 5.",
-      ne: "जारी रु ५००, वार्षिक नवीकरण रु ५०० र प्रति लोड रु २५० लाग्छ। प्रति कारोबार शुल्क दफा ५ मा खुलाइएको छैन।",
-    },
+    note: "Issuance NPR 500, annual/renewal NPR 500, and NPR 250 per load. Per-payment charge is not listed in section 5.",
   },
   {
     bankId: "muktinath",
     product: "International e-commerce Card",
-    edition: {
-      en: "Bank tariff schedule, checked 24 November 2026",
-      ne: "बैंकको शुल्क सूची, २४ नोभेम्बर २०२६ मा हेरिएको",
-    },
+    edition: "Bank tariff schedule, checked 24 November 2026",
     section: "A.9–A.12",
     source: "https://muktinathbank.com.np/extra/standard-tariff--charges",
     issuance: {
@@ -403,18 +322,12 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
     payment: {
       percent: null,
     },
-    note: {
-      en: "Issuance NPR 500, annual NPR 500, and load charge NPR 100 (free for the first load). Per-payment charge is not listed.",
-      ne: "जारी रु ५००, वार्षिक रु ५०० र लोड शुल्क रु १०० (पहिलो पटक निःशुल्क) छ। प्रति कारोबार शुल्क खुलाइएको छैन।",
-    },
+    note: "Issuance NPR 500, annual NPR 500, and load charge NPR 100 (free for the first load). Per-payment charge is not listed.",
   },
   {
     bankId: "kumari",
     product: "$Tech Card",
-    edition: {
-      en: "Bank card charges, checked 7 December 2026",
-      ne: "बैंकको कार्ड शुल्क सूची, ७ डिसेम्बर २०२६ मा हेरिएको",
-    },
+    edition: "Bank card charges, checked 7 December 2026",
     section: "Sec 13 ($Tech Card)",
     source: "https://www.kumaribank.com/cards-service-charges",
     issuance: {
@@ -428,18 +341,12 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
     payment: {
       percent: null,
     },
-    note: {
-      en: "Issuance fee NPR 2,000, reload fee NPR 1,000, and replacement fee NPR 1,000. Per-payment charge is not listed in Section 13.",
-      ne: "जारी शुल्क रु २,०००, लोड शुल्क रु १,००० र प्रतिस्थापन शुल्क रु १,००० छ। प्रति कारोबार शुल्क दफा १३ मा खुलाइएको छैन।",
-    },
+    note: "Issuance fee NPR 2,000, reload fee NPR 1,000, and replacement fee NPR 1,000. Per-payment charge is not listed in Section 13.",
   },
   {
     bankId: "nimb",
     product: "V-Prepaid International Card",
-    edition: {
-      en: "Standard Tariff of Charges, checked 7 December 2026",
-      ne: "मानक शुल्क सूची, ७ डिसेम्बर २०२६ मा हेरिएको",
-    },
+    edition: "Standard Tariff of Charges, checked 7 December 2026",
     section: "Section 4 (Card)",
     source:
       "https://www.nimb.com.np/personal-banking/standard-tariff-of-charges",
@@ -454,18 +361,12 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
     payment: {
       percent: 1,
     },
-    note: {
-      en: "Issuance NPR 1,000, reload NPR 500, replacement NPR 500, plus a 1% e-Com charge per transaction on the USD card.",
-      ne: "जारी रु १,०००, लोड रु ५०० र प्रतिस्थापन रु ५०० छ, साथै यूएसडी कार्डमा प्रति इ-कमर्स कारोबार १% शुल्क लाग्छ।",
-    },
+    note: "Issuance NPR 1,000, reload NPR 500, replacement NPR 500, plus a 1% e-Com charge per transaction on the USD card.",
   },
   {
     bankId: "standard-chartered",
     product: "USD Prepaid Online Card",
-    edition: {
-      en: "Schedule of Charges (eff. 1 June 2026)",
-      ne: "सेवा शुल्क सूची (१ जुन २०२६ देखि लागू)",
-    },
+    edition: "Schedule of Charges (eff. 1 June 2026)",
     section: "22 (Prepaid Card Issuance)",
     source: "https://av.sc.com/np/others/np-stc-individual.xlsx",
     productPage: "https://www.sc.com/np/help-centre/",
@@ -480,9 +381,6 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
     payment: {
       percent: null,
     },
-    note: {
-      en: "Issuance NPR 500, reload NPR 500, replacement NPR 1,000, plus up to 2% currency markup outside USD; USD transaction fee is not separately listed.",
-      ne: "जारी रु ५००, लोड रु ५०० र प्रतिस्थापन रु १,००० छ, साथै गैर-डलर कारोबारमा २% सम्म मुद्रा रूपान्तरण शुल्क लाग्छ; डलर कारोबार शुल्क छुट्टै खुलाइएको छैन।",
-    },
+    note: "Issuance NPR 500, reload NPR 500, replacement NPR 1,000, plus up to 2% currency markup outside USD; USD transaction fee is not separately listed.",
   },
 ];

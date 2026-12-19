@@ -22,6 +22,10 @@ import {
 } from "../domain/model.ts";
 import { everydayAccountCost, usageCost } from "../domain/usage-cost.ts";
 import { evaluateCardScenario } from "../domain/card-scenario.ts";
+import {
+  verificationFreshness,
+  type EvidenceKind,
+} from "../domain/freshness.ts";
 import { dollarCardScenarioTariffs } from "../data/dollar-card-scenarios.ts";
 import {
   bankGrievanceSources,
@@ -151,11 +155,10 @@ export function listBanks(
 
 export function getBank(
   input: string,
-  options: { locale?: "en" | "ne" } = {},
+  options: {} = {},
 ): ToolOutcome<{
   bank: ReturnType<typeof bankSummary>;
   breakdown: CostBreakdown;
-  locale: "en" | "ne";
   registrySource: string;
   hasNoticeCheck: boolean;
   noticeBank: { name: string; url: string } | null;
@@ -179,7 +182,6 @@ export function getBank(
     data: {
       bank: bankSummary(record),
       breakdown,
-      locale: options.locale ?? "en",
       registrySource: registerSource,
       hasNoticeCheck: noticeEntry !== null,
       noticeBank: noticeEntry,
@@ -241,7 +243,7 @@ function emptySavings(): CostBreakdown["savings"] {
     state: "not-captured",
     edition: savingsEdition,
     checked: savingsChecked,
-    note: { en: "Filtered out of this view.", ne: "यो दृश्यबाट हटाइएको।" },
+    note: "Filtered out of this view.",
   };
 }
 function emptyFixed(): CostBreakdown["fixedDeposits"] {
@@ -249,7 +251,7 @@ function emptyFixed(): CostBreakdown["fixedDeposits"] {
     state: "not-captured",
     scope: "",
     observations: [],
-    note: { en: "Filtered out of this view.", ne: "यो दृश्यबाट हटाइएको।" },
+    note: "Filtered out of this view.",
   };
 }
 function emptyCard(): CostBreakdown["dollarCards"] {
@@ -302,14 +304,14 @@ export function compareBanks(
   product?: CoverageProduct;
   sections: {
     product: CoverageProduct;
-    label: { en: string; ne: string };
+    label: string;
     columns: {
       bankId: string;
       state: CoverageState;
       note?: string;
       rows: {
         key: string;
-        label?: { en: string; ne: string };
+        label?: string;
         value?: string;
         unit?: string;
         basis?: string;
@@ -347,7 +349,7 @@ export function compareBanks(
 
 type CompareRow = {
   key: string;
-  label?: { en: string; ne: string };
+  label?: string;
   value?: string;
   unit?: string;
   basis?: string;
@@ -369,29 +371,29 @@ function compareColumn(
     return {
       bankId: record.bank.id,
       state: record.savings.state,
-      note: record.savings.note?.en,
+      note: record.savings.note,
       rows: reading
         ? [
             {
               key: "account",
-              label: { en: "Account", ne: "खाता" },
+              label: "Account",
               value: reading.account,
             },
             {
               key: "annual-rate",
-              label: { en: "Annual rate", ne: "वार्षिक दर" },
+              label: "Annual rate",
               value: reading.annualPercent,
               unit: "%",
             },
             reading.minimumNpr === null
               ? {
                   key: "minimum-balance",
-                  label: { en: "Minimum balance", ne: "न्यूनतम मौज्दात" },
+                  label: "Minimum balance",
                   value: "unconfirmed",
                 }
               : {
                   key: "minimum-balance",
-                  label: { en: "Minimum balance", ne: "न्यूनतम मौज्दात" },
+                  label: "Minimum balance",
                   value: reading.minimumNpr!,
                   unit: "NPR",
                 },
@@ -399,10 +401,7 @@ function compareColumn(
               ? [
                   {
                     key: "below-minimum-fee",
-                    label: {
-                      en: "Fee below minimum",
-                      ne: "न्यूनतमभन्दा कम हुँदा शुल्क",
-                    },
+                    label: "Fee below minimum",
                     value: reading.belowMinimumFeeNpr,
                     unit: "NPR",
                   },
@@ -410,7 +409,7 @@ function compareColumn(
               : []),
             {
               key: "source",
-              label: { en: "Source", ne: "स्रोत" },
+              label: "Source",
               value: reading.source,
             },
           ]
@@ -424,21 +423,12 @@ function compareColumn(
     return {
       bankId: record.bank.id,
       state: record.fixedDeposits.state,
-      note: record.fixedDeposits.note?.en,
+      note: record.fixedDeposits.note,
       rows: observed.map((row, index) => ({
         key:
           "observation-" + (index + 1) + (row.channel ? "-" + row.channel : ""),
-        label: {
-          en:
-            (row.channel ? row.channel + " · " : "") +
-            "12-month individual NPR",
-          ne:
-            (row.channel === "mobile-app"
-              ? "मोबाइल एप"
-              : row.channel === "in-person"
-                ? "शाखा"
-                : "") + " · १२ महिने व्यक्तिगत नेपाली रुपैयाँ",
-        },
+        label:
+          (row.channel ? row.channel + " · " : "") + "12-month individual NPR",
         value: row.annualRate,
         unit: "%",
         basis: row.payout ?? "maturity",
@@ -457,8 +447,8 @@ function compareColumn(
           : record.mobileBanking.state,
       note:
         product === "dollar-cards"
-          ? record.dollarCards.note?.en
-          : record.mobileBanking.note?.en,
+          ? record.dollarCards.note
+          : record.mobileBanking.note,
       rows: fees.map((fee) => ({
         key: fee.id,
         label: fee.eventLabel,
@@ -467,7 +457,7 @@ function compareColumn(
         ...(fee.basis ? { basis: fee.basis } : {}),
         ...(fee.channel ? { basis: fee.channel } : {}),
         source: fee.reading.source,
-        edition: fee.reading.edition.en + " · " + fee.reading.section,
+        edition: fee.reading.edition + " · " + fee.reading.section,
       })),
     };
   }
@@ -1067,12 +1057,12 @@ export async function findBest(
 function pick(row: ReturnType<typeof editorialPicks>["rows"][number]) {
   return {
     bankId: row.offer.institutionId,
-    bankName: row.institution.name.en,
+    bankName: row.institution.name,
     offerId: row.offer.id,
     value: row.value,
     valueUnit: row.offer.product === "fixed-deposits" ? "%" : "NPR",
     verified: row.verified,
-    catch: row.offer.catch.value.en,
+    catch: row.offer.catch.value,
     evidence: row.evidence.map((source) => source.id),
   };
 }
@@ -1082,7 +1072,45 @@ export async function status(options: { demo?: boolean } = {}) {
     demo: options.demo,
   });
   const readiness = releaseReadiness(release, clock, unavailable);
+  // Each kind of evidence is judged by the window the methodology promises for
+  // it, on the same day the reader sees.
+  const today = nepalDate(clock);
+  const readings = bankRecords.flatMap((record) => [
+    ...record.dollarCards.readings,
+    ...record.mobileBanking.readings,
+  ]);
+  const observations = bankRecords.flatMap(
+    (record) => record.fixedDeposits.observations,
+  );
+  const countDue = (
+    rows: readonly { checkedOn?: string }[],
+    kind: EvidenceKind,
+  ) =>
+    rows.filter(
+      (row) =>
+        verificationFreshness(row.checkedOn ?? catalogVersion, kind, today) ===
+        "due-for-recheck",
+    ).length;
   return {
+    freshness: {
+      rateWindowDays: methodology.rateMaxDays,
+      tariffWindowDays: methodology.tariffMaxDays,
+      catalog: verificationFreshness(catalogVersion, "tariff", today),
+      savings: verificationFreshness(savingsChecked, "rate", today),
+      fixedDepositChecks: verificationFreshness(
+        marketSummary.checks.lastChecked,
+        "rate",
+        today,
+      ),
+      tariffReadings: {
+        total: readings.length,
+        dueForRecheck: countDue(readings, "tariff"),
+      },
+      fixedDepositObservations: {
+        total: observations.length,
+        dueForRecheck: countDue(observations, "rate"),
+      },
+    },
     server: "no-series-money",
     catalogVersion,
     dataAsOf: {
@@ -1148,7 +1176,7 @@ export function search(input: { query: string; limit?: number }): ToolOutcome<{
   const fees = allFeeEvents()
     .filter(
       (fee) =>
-        fee.eventLabel.en.toLowerCase().includes(needle) ||
+        fee.eventLabel.toLowerCase().includes(needle) ||
         (fee.scope ?? "").toLowerCase().includes(needle) ||
         (fee.reading.product + " " + fee.bankName)
           .toLowerCase()
@@ -1160,7 +1188,7 @@ export function search(input: { query: string; limit?: number }): ToolOutcome<{
       record.officialSources.map((source) => ({
         bankId: record.bank.id,
         bankName: record.bank.name,
-        subject: source.label.en,
+        subject: source.label,
         url: source.url,
       })),
     )

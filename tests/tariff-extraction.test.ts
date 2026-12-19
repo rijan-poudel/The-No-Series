@@ -24,9 +24,8 @@ test("extracts exact card fees and declines changed wording", () => {
 });
 
 test("PDF discovery retains public same-origin tariffs only", async () => {
-  const { tariffDocumentCandidates } = await import(
-    "../src/editorial/tariff-links.ts"
-  );
+  const { tariffDocumentCandidates } =
+    await import("../src/editorial/tariff-links.ts");
   const source = "https://bank.example/fees";
   const html =
     '<a href="/2026.pdf">Standard tariff</a><a href="/2026.pdf#page=3">Standard tariff</a>' +
@@ -37,9 +36,8 @@ test("PDF discovery retains public same-origin tariffs only", async () => {
 });
 
 test("NMB picks the newest labeled archive PDF and ignores lookalike origins", async () => {
-  const { nmbLatestArchiveLink } = await import(
-    "../src/editorial/tariff-links.ts"
-  );
+  const { nmbLatestArchiveLink } =
+    await import("../src/editorial/tariff-links.ts");
   const official = "https://media.nmb.com.np/nmbcms/downloads/NEW.pdf";
   const html =
     '<a href="' +
@@ -51,9 +49,8 @@ test("NMB picks the newest labeled archive PDF and ignores lookalike origins", a
 });
 
 test("Nepal Bank mobile fees preserve annual and per-account scope", async () => {
-  const { extractNepalMobileFees } = await import(
-    "../src/editorial/tariff-extraction.ts"
-  );
+  const { extractNepalMobileFees } =
+    await import("../src/editorial/tariff-extraction.ts");
   const rows = [
     ["Registration", "NPR 300 Per Account"],
     ["Renewal Period", "1 Year"],

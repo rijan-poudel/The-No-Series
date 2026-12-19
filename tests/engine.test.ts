@@ -317,7 +317,7 @@ test("early withdrawal reconciles already paid amounts only with a supported rul
     withdrawal: {
       citations: ["synthetic"],
       value: {
-        policy: { en: "Reprice", ne: "दर बदल्नुहोस्" },
+        policy: "Reprice",
         rate: "3",
         fee: "100",
         treatment: "reprice-and-reconcile",

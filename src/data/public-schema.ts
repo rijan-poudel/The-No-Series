@@ -3,9 +3,7 @@ import Decimal from "decimal.js-light";
 import { calendarDate } from "../domain/model.ts";
 
 const id = z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/);
-const copy = z
-  .object({ en: z.string().min(1).max(800), ne: z.string().min(1).max(800) })
-  .strict();
+const copy = z.string().min(1).max(800);
 const url = z
   .string()
   .max(2048)
@@ -209,12 +207,12 @@ export const publicManifest = z
         });
       return ids;
     };
-    const institutions = unique(release.institutions, "institutions");
-    const sources = unique(release.sources, "sources");
-    const citations = unique(release.citations, "citations");
-    unique(release.offers, "offers");
-    unique(release.corrections, "corrections");
-    if (release.citations.some((item) => !sources.has(item.sourceId))) {
+    const institutions = unique(release.institutions as { id: string }[], "institutions");
+    const sources = unique(release.sources as { id: string }[], "sources");
+    const citations = unique(release.citations as { id: string }[], "citations");
+    unique(release.offers as { id: string }[], "offers");
+    unique(release.corrections as { id: string }[], "corrections");
+    if (release.citations.some((item) => !sources.has((item as { sourceId: string }).sourceId))) {
       ctx.addIssue({
         code: "custom",
         path: ["citations"],
@@ -230,8 +228,9 @@ export const publicManifest = z
     if (
       release.offers.some(
         (record) =>
-          !institutions.has(record.institutionId) ||
-          record.until <= record.from ||
+          !institutions.has((record as { institutionId: string }).institutionId) ||
+          (record as { until: string; from: string }).until <=
+            (record as { until: string; from: string }).from ||
           missingReference(record),
       )
     ) {

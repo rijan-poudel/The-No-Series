@@ -223,7 +223,7 @@ export function withdrawalCalculation(
   const policy = offer.withdrawal?.value;
   if (
     !policy ||
-    (typeof policy === "object" && "en" in policy) ||
+    typeof policy === "string" ||
     !offer.tax ||
     !offer.openingFee ||
     !Number.isInteger(months) ||

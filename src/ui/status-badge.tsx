@@ -1,14 +1,12 @@
 import { CheckCircle2, Clock, AlertCircle, MinusCircle } from "lucide-react";
 import type { CoverageState } from "../data/market";
-import { t, type Locale } from "./copy";
+import { t } from "./copy";
 
 export function StatusBadge({
   state,
-  locale,
   labelOverride,
 }: {
   state: CoverageState;
-  locale: Locale;
   labelOverride?: string;
 }) {
   const Icon =
@@ -23,20 +21,16 @@ export function StatusBadge({
   const text =
     labelOverride ??
     (state === "decoded"
-      ? locale === "ne"
-        ? "व्याख्या गरिएको"
-        : "Decoded"
+      ? "Read"
       : state === "observed"
-        ? t(locale, "pendingReview")
+        ? t("pendingReview")
         : state === "missing"
-          ? t(locale, "termUnconfirmed")
+          ? t("termUnconfirmed")
           : state === "unavailable"
-            ? t(locale, "noticeUnavailable")
+            ? t("noticeUnavailable")
             : state === "listed"
-              ? locale === "ne"
-                ? "सूचीबद्ध"
-                : "Listed"
-              : t(locale, "decodeGap"));
+              ? "Listed"
+              : t("decodeGap"));
 
   return (
     <span className={`status-pill status-pill-${state}`}>

@@ -20,6 +20,8 @@ import {
   productKeys,
 } from "../src/data/market.ts";
 import { banks } from "../src/data/banks.ts";
+import { verificationFreshness } from "../src/domain/freshness.ts";
+import { methodology } from "../src/domain/methodology.ts";
 
 test("catalog includes every registered bank and an explicit state for every product", () => {
   assert.equal(bankRecords.length, banks.length);
@@ -55,7 +57,13 @@ test("catalog includes every registered bank and an explicit state for every pro
   assert.equal(marketSummary.coverage.savings, 29);
   assert.equal(marketSummary.coverage.dollarCards, 17);
   assert.equal(marketSummary.coverage.mobileBanking, 27);
-  assert.equal(catalogVersion, "2026-11-28");
+  // The catalog date must be a real calendar day. Its age is reported by
+  // money_get_status and flagged for readers rather than pinned to a literal
+  // here, which would pass while stale and fail the moment it was updated.
+  assert.equal(
+    verificationFreshness(catalogVersion, "tariff", catalogVersion),
+    "current",
+  );
 });
 
 test("every decoded fee event carries a unit, edition, section and official source", () => {
@@ -64,8 +72,8 @@ test("every decoded fee event carries a unit, edition, section and official sour
   for (const fee of fees) {
     assert(["NPR", "USD", "percent"].includes(fee.unit), fee.id);
     assert.match(fee.value, /^\d+(?:\.\d+)?$/);
-    assert(fee.eventLabel.en.length > 0);
-    assert(fee.reading.edition.en.length > 0);
+    assert(fee.eventLabel.length > 0);
+    assert(fee.reading.edition.length > 0);
     assert(fee.reading.section.length > 0);
     assert(fee.reading.source.startsWith("https://"), fee.id);
   }
@@ -215,8 +223,39 @@ test("in-process MCP client bridge exposes every bank and tool for the UI", asyn
 
   const status = await callMcpTool<{
     summary: { institutions: { total: number } };
+    catalogVersion: string;
+    freshness: {
+      rateWindowDays: number;
+      tariffWindowDays: number;
+      catalog: string;
+      savings: string;
+      tariffReadings: { total: number; dueForRecheck: number };
+    };
   }>("money_get_status");
   assert.equal(status.summary.institutions.total, 37);
+  // The status reports the catalog's own freshness under the published windows.
+  assert.equal(status.catalogVersion, catalogVersion);
+  assert.deepEqual(
+    [status.freshness.rateWindowDays, status.freshness.tariffWindowDays],
+    [methodology.rateMaxDays, methodology.tariffMaxDays],
+  );
+  assert.equal(
+    status.freshness.tariffReadings.total,
+    bankRecords.flatMap((row) => [
+      ...row.dollarCards.readings,
+      ...row.mobileBanking.readings,
+    ]).length,
+  );
+  assert.ok(status.freshness.tariffReadings.total > 0);
+  assert.ok(
+    status.freshness.tariffReadings.dueForRecheck <=
+      status.freshness.tariffReadings.total,
+  );
+  for (const state of [
+    status.freshness.catalog,
+    status.freshness.savings,
+  ] as const)
+    assert.ok(["current", "due-for-recheck"].includes(state), state);
 
   const everest = await callMcpTool<{
     breakdown: { everydayUsage: { atmOffUsPerWithdrawalNpr: number | null } };

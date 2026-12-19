@@ -9,7 +9,7 @@ import type {
   RuleVersion,
 } from "../domain/model.ts";
 
-const copy = (en: string, ne: string): Copy => ({ en, ne });
+const copy = (en: string, _ne: string): Copy => en;
 const fixtureDate = "2026-11-23";
 const band = <T>(min: T, max: T): Band<T> => ({
   min,
@@ -49,7 +49,7 @@ export function demoRelease(): Release {
       excerpt,
       locator: copy(
         "Synthetic data sheet · " + tag,
-        "काल्पनिक विवरणपत्र · " + label.ne,
+        "काल्पनिक विवरणपत्र · " + label,
       ),
       effective: "2026-11-01",
       verified: fixtureDate,

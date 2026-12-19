@@ -15,7 +15,7 @@ test("production ignores the demo flag, preserves redirects, and stays private",
   expect(root.url()).toContain("/en/money");
 
   // Legacy route redirects work
-  await page.goto("/en/money/fixed-deposits/compare");
+  await page.goto("/money/fixed-deposits/compare");
   await expect(page).toHaveURL(/\/en\/money\/fixed-deposits$/);
   await expect(
     page.getByRole("heading", {
@@ -28,13 +28,13 @@ test("production ignores the demo flag, preserves redirects, and stays private",
     await page.evaluate(() => [localStorage.length, sessionStorage.length]),
   ).toEqual([0, 0]);
 
-  await page.goto("/en/money/best-for");
+  await page.goto("/money/best-for");
   await expect(page).toHaveURL(
     /\/en\/money\/fixed-deposits\?term=12&payout=maturity/,
   );
 
   // Dollar cards answer-first + filter + estimator
-  await page.goto("/en/money/dollar-cards?fee=issuance&form=virtual");
+  await page.goto("/money/dollar-cards?fee=issuance&form=virtual");
   await expect(
     page.getByRole("heading", { name: "Pay in dollars" }),
   ).toBeVisible();
@@ -56,7 +56,7 @@ test("production ignores the demo flag, preserves redirects, and stays private",
   await expect(page.locator(".rank-row").first()).toBeVisible();
 
   // Merged Coverage + 37-Bank Directory (with /banks redirect)
-  await page.goto("/en/money/banks");
+  await page.goto("/money/banks");
   await expect(page).toHaveURL(/\/en\/money\/coverage$/);
   await expect(page.locator(".bank-card")).toHaveCount(37);
   await page.getByRole("button", { name: /Commercial/ }).click();
@@ -88,7 +88,7 @@ test("production ignores the demo flag, preserves redirects, and stays private",
   ).toBeVisible();
 
   // Mobile banking + PIN reset + narrow Nepali layout
-  await page.goto("/en/money/mobile-banking");
+  await page.goto("/money/mobile-banking");
   await page.getByRole("button", { name: "Registration" }).click();
   await expect(page.locator(".headline-answer-card")).toContainText("NPR 0.00");
   const nepalRow = page.locator("#mobile-fees-nepal");
@@ -111,7 +111,7 @@ test("production ignores the demo flag, preserves redirects, and stays private",
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/ne/money/mobile-banking");
+  await page.goto("/money/mobile-banking");
   await expect(
     page.getByRole("heading", { name: "मोबाइलबाट बैंकिङ गर्नुहोस्" }),
   ).toBeVisible();
@@ -119,7 +119,7 @@ test("production ignores the demo flag, preserves redirects, and stays private",
     390,
   );
 
-  await page.goto("/ne/money/dollar-cards?fee=issuance&form=virtual");
+  await page.goto("/money/dollar-cards?fee=issuance&form=virtual");
   await expect(
     page.getByRole("heading", { name: "डलरमा भुक्तानी गर्नुहोस्" }),
   ).toBeVisible();
@@ -128,7 +128,7 @@ test("production ignores the demo flag, preserves redirects, and stays private",
   );
 
   const sample = await request.get(
-    "/en/money/fixed-deposits/sources/alder-rate",
+    "/money/fixed-deposits/sources/alder-rate",
   );
   expect(sample.status()).toBe(404);
   const invalid = await request.post("/api/v1/compare/fixed-deposits", {
@@ -146,7 +146,7 @@ test("bank comparison preserves source scope, missing fees, and works via search
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/en/money/banks/everest");
+  await page.goto("/money/banks/everest");
   await page
     .locator("main")
     .getByRole("link", { name: "Compare banks" })
@@ -208,7 +208,7 @@ test("reader can reopen the same filtered comparison from its copied link", asyn
   );
   // Also tests legacy /banks/compare redirect
   await page.goto(
-    "/en/money/banks/compare?a=nmb&b=nic-asia&product=dollarCardFees",
+    "/money/banks/compare?a=nmb&b=nic-asia&product=dollarCardFees",
   );
   await expect(page).toHaveURL(
     /\/en\/money\/compare\?a=nmb&b=nic-asia&product=dollarCardFees/,
@@ -229,7 +229,7 @@ test("reader can reopen the same filtered comparison from its copied link", asyn
 test("savings minimum check and everyday fee estimator work via unified routes and redirects", async ({
   page,
 }) => {
-  await page.goto("/en/money/savings?bank=nepal");
+  await page.goto("/money/savings?bank=nepal");
   await page.getByPlaceholder("Planned balance in NPR (optional)").fill("४९९");
   await page.getByRole("button", { name: "Show accounts" }).click();
   await expect(
@@ -237,7 +237,7 @@ test("savings minimum check and everyday fee estimator work via unified routes a
   ).toBeVisible();
 
   // Redirect from /usage-cost -> /mobile-banking?view=everyday
-  await page.goto("/en/money/usage-cost?bank=nepal-sbi");
+  await page.goto("/money/usage-cost?bank=nepal-sbi");
   await expect(page).toHaveURL(
     /\/en\/money\/mobile-banking\?view=everyday&bank=nepal-sbi/,
   );
@@ -252,7 +252,7 @@ test("everyday drip fees, dollar-card scenario estimator, and problem resolution
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
 
-  await page.goto("/en/money/mobile-banking?view=everyday&bank=laxmi-sunrise");
+  await page.goto("/money/mobile-banking?view=everyday&bank=laxmi-sunrise");
   await page.getByLabel("Include annual mobile banking renewal").check();
   await page.getByLabel("Include debit card annual fee or installment").check();
   await page.getByLabel("Include debit card e-commerce annual fee").check();
@@ -262,7 +262,7 @@ test("everyday drip fees, dollar-card scenario estimator, and problem resolution
     390,
   );
 
-  await page.goto("/en/money/dollar-cards");
+  await page.goto("/money/dollar-cards");
   await page.getByRole("tab", { name: "Year-1 cost estimator" }).click();
   await page.getByRole("button", { name: "Estimate card costs" }).click();
   await expect(page.getByText("USD 18.00").first()).toBeVisible();
@@ -277,7 +277,7 @@ test("everyday drip fees, dollar-card scenario estimator, and problem resolution
     390,
   );
 
-  await page.goto("/ne/money/resolve");
+  await page.goto("/money/resolve");
   await expect(
     page.getByRole("heading", {
       name: "बैंकिङ समस्या र राष्ट्र बैंक गुनासो गाइड",
@@ -289,9 +289,7 @@ test("everyday drip fees, dollar-card scenario estimator, and problem resolution
   await page.keyboard.press("Enter");
   await expect(page.getByText(/एटीएम रसिद वा एसएमएस कटौती/)).toBeVisible();
   await page.getByRole("button", { name: "लागत र फाइदा जाँच्नुहोस्" }).click();
-  await page
-    .getByRole("button", { name: "अग्रिम शुल्क अनुमान गर्नुहोस्" })
-    .click();
+  await page.getByRole("button", { name: "अग्रिम शुल्क अनुमान गर्नुहोस्" }).click();
   await expect(page.locator("#loan-upfront-heading")).toBeVisible();
   await expect(page.locator("#loan-catches")).toBeVisible();
   await expect(page.locator("#grievance-directory")).toBeVisible();
@@ -299,14 +297,14 @@ test("everyday drip fees, dollar-card scenario estimator, and problem resolution
     390,
   );
 
-  await page.goto("/en/money/banks/citizens");
+  await page.goto("/money/banks/citizens");
   await expect(
     page.getByRole("link", { name: /Grievance portal/ }),
   ).toBeVisible();
 });
 
 test("agents explorer runs live MCP tool calls over HTTP", async ({ page }) => {
-  await page.goto("/en/money/agents");
+  await page.goto("/money/agents");
   await expect(
     page.getByRole("heading", { name: "Agent access" }),
   ).toBeVisible();

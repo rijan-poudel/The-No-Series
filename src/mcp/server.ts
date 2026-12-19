@@ -70,10 +70,6 @@ const bankArg = z
     "Bank id, English name or acronym. Use money_list_banks to discover ids.",
   );
 const productArg = z.enum(productKeys).describe("Retail product category.");
-const localeArg = z
-  .enum(["en", "ne"])
-  .default("en")
-  .describe("Response language for human-readable labels.");
 
 const coverageProducts = [...productKeys];
 
@@ -164,8 +160,7 @@ export function createMoneyServer(options: { demo?: boolean } = {}) {
           query: args.query as string | undefined,
           kind: args.kind as "commercial" | "development" | undefined,
           product: args.product as
-            | (typeof coverageProducts)[number]
-            | undefined,
+            (typeof coverageProducts)[number] | undefined,
           hasData: args.hasData as boolean | undefined,
           limit: args.limit as number | undefined,
         }) as unknown as Json,
@@ -176,11 +171,9 @@ export function createMoneyServer(options: { demo?: boolean } = {}) {
     "money_get_bank",
     "One bank, complete profile",
     "Resolve a bank by id, English name or acronym. Returns register facts, product coverage, every decoded fee, fixed-deposit observations, other published terms, official sources and explicit gaps. This is the most complete per-bank answer.",
-    { bank: bankArg, locale: localeArg },
+    { bank: bankArg },
     (args) => {
-      const outcome = getBank(args.bank as string, {
-        locale: args.locale as "en" | "ne",
-      });
+      const outcome = getBank(args.bank as string);
       if (!outcome.ok || !outcome.data)
         return fail(outcome.error ?? "Bank not found.", outcome.hint);
       return ok(outcome.data as unknown as Json);
@@ -232,9 +225,7 @@ export function createMoneyServer(options: { demo?: boolean } = {}) {
         listFees({
           bank: args.bank as string | undefined,
           product: args.product as
-            | "dollar-cards"
-            | "mobile-banking"
-            | undefined,
+            "dollar-cards" | "mobile-banking" | undefined,
           event: args.event as never,
           channel: args.channel as string | undefined,
           unit: args.unit as "NPR" | "USD" | "percent" | undefined,

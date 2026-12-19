@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { TariffReading } from "../data/tariffs";
+import { readingCheckedOn } from "../data/checked-on";
 import type { EverydayTariff } from "../data/everyday-tariffs";
 import {
   amountText,
@@ -11,9 +12,9 @@ import {
   moneyPath,
   numberText,
   t,
-  type Locale,
 } from "./copy";
 import { InfoTip } from "./info-tip";
+import { RecheckNote } from "./freshness";
 import {
   HorizontalBarChart,
   StackedBreakdownChart,
@@ -24,6 +25,8 @@ import {
   CategorySwitcherBar,
   DemoNotice,
   HeadlineAnswerCard,
+  ModePanel,
+  ModeTabs,
   PaginationBar,
   RankedResultRow,
   StickyFilterBar,
@@ -57,7 +60,6 @@ type MobileFeeKind = "annual" | "registration" | "pin-reset" | "all";
 const PAGE_SIZE = 6;
 
 export function MobileBankingView({
-  locale,
   initialView,
   decodedDetails,
   missingBanks,
@@ -68,7 +70,6 @@ export function MobileBankingView({
   selectedBankId,
   releaseKind,
 }: {
-  locale: Locale;
   initialView: "mobile" | "everyday";
   decodedDetails: MobileDecodedBank[];
   missingBanks: { id: string; name: string }[];
@@ -97,7 +98,7 @@ export function MobileBankingView({
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(PAGE_SIZE);
 
-  const home = moneyPath(locale);
+  const home = moneyPath();
   const q = search.trim().toLowerCase();
 
   const sortedMobile = useMemo(() => {
@@ -130,10 +131,10 @@ export function MobileBankingView({
         item.name.toLowerCase().includes(q) ||
         item.reading.product.toLowerCase().includes(q) ||
         item.reading.charges.some((c) =>
-          local(locale, c.event).toLowerCase().includes(q),
+          local(c.event).toLowerCase().includes(q),
         ),
     );
-  }, [sortedMobile, q, locale]);
+  }, [sortedMobile, q]);
 
   const topMobile = sortedMobile.find((item) => item.primary);
 
@@ -149,11 +150,11 @@ export function MobileBankingView({
         id: item.id,
         label: item.name,
         value: val,
-        displayValue: amountText(locale, item.primary!.value, "NPR"),
+        displayValue: amountText(item.primary!.value, "NPR"),
         isBest: val === minVal,
       };
     });
-  }, [filteredMobile, locale]);
+  }, [filteredMobile]);
 
   const filteredEveryday = useMemo(() => {
     if (!q) return everydayEstimates;
@@ -171,10 +172,10 @@ export function MobileBankingView({
         id: item.bank.id,
         label: item.bank.name,
         value: item.estimate.total ?? 0,
-        displayValue: amountText(locale, String(item.estimate.total ?? 0)),
+        displayValue: amountText(String(item.estimate.total ?? 0)),
         isBest: (item.estimate.total ?? 0) === minVal,
       }));
-  }, [everydayComplete, q, locale]);
+  }, [everydayComplete, q]);
 
   const usageStackedData: StackedChartDatum[] = useMemo(() => {
     const minVal = everydayComplete[0]?.estimate.total ?? 0;
@@ -192,12 +193,12 @@ export function MobileBankingView({
           id: item.bank.id,
           label: item.bank.name,
           total: item.estimate.total ?? 0,
-          displayTotal: amountText(locale, String(item.estimate.total ?? 0)),
+          displayTotal: amountText(String(item.estimate.total ?? 0)),
           isBest: (item.estimate.total ?? 0) === minVal,
           segments: [
             {
               key: "mobile",
-              label: t(locale, "mobileAnnualFee"),
+              label: t("mobileAnnualFee"),
               value: item.estimate.renewal ?? 0,
               colorClass: "stack-1",
             },
@@ -209,14 +210,14 @@ export function MobileBankingView({
             },
             {
               key: "cards",
-              label: locale === "ne" ? "कार्ड र अन्य" : "Cards & PIN",
+              label: "Cards & PIN",
               value: cardsTotal,
               colorClass: "stack-3",
             },
           ],
         };
       });
-  }, [everydayComplete, q, locale]);
+  }, [everydayComplete, q]);
 
   const topEveryday = everydayComplete[0];
   const allValid =
@@ -228,509 +229,497 @@ export function MobileBankingView({
   const visibleEveryday = filteredEveryday.slice(0, limit);
 
   const price = (n: number | null) =>
-    n === null ? t(locale, "mobileFeeUnknown") : amountText(locale, String(n));
+    n === null ? t("mobileFeeUnknown") : amountText(String(n));
 
   return (
     <div className="container results-page">
-      <CategorySwitcherBar locale={locale} active="mobile" />
+      <CategorySwitcherBar active="mobile" />
 
       <header className="results-header">
         <div className="results-title-row">
-          <h1>{t(locale, "bankFromPhoneTitle")}</h1>
-          <div
-            className="mode-tabs"
-            role="tablist"
-            aria-label={t(locale, "bankFromPhoneTitle")}
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view === "mobile"}
-              className="mode-tab"
-              onClick={() => setView("mobile")}
-            >
-              {t(locale, "phoneTabMobile")}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view === "everyday"}
-              className="mode-tab"
-              onClick={() => setView("everyday")}
-            >
-              {t(locale, "phoneTabEveryday")}
-            </button>
-          </div>
+          <h1>{t("bankFromPhoneTitle")}</h1>
+          <ModeTabs
+            idBase="mobile-banking"
+            label={t("bankFromPhoneTitle")}
+            labels={[
+              t("phoneTabMobile"),
+              t("phoneTabEveryday"),
+            ]}
+            index={view === "mobile" ? 0 : 1}
+            onSelect={(index) => setView(index === 0 ? "mobile" : "everyday")}
+          />
         </div>
-        {releaseKind === "demo" && <DemoNotice locale={locale} />}
+        {releaseKind === "demo" && <DemoNotice />}
       </header>
 
-      {view === "mobile" ? (
-        <>
-          <div
-            className={
-              mobileChartData.length > 0 ? "results-top-fold" : undefined
-            }
-          >
-            <div className="results-top-left">
-              {topMobile && topMobile.primary && (
-                <HeadlineAnswerCard
-                  locale={locale}
-                  badge={t(locale, "lowestPublishedLabel")}
-                  bankId={topMobile.id}
-                  bankName={topMobile.name}
-                  subtitle={topMobile.reading.product}
-                  figure={amountText(locale, topMobile.primary.value, "NPR")}
-                  qualifier={`${local(locale, topMobile.primary.event)}${
-                    topMobile.primary.annualBasis === "per-account" ||
-                    topMobile.primary.registrationBasis === "per-account"
-                      ? " · " + t(locale, "feePerAccount")
-                      : ""
-                  }`}
-                  catchText={local(locale, topMobile.reading.catch)}
-                  sourceUrl={topMobile.reading.source}
-                  sourceLabel={`${t(locale, "officialSchedule")} · ${topMobile.reading.section}`}
-                  checkedLabel={local(locale, topMobile.reading.edition)}
-                  compareHref={`${home}/compare?a=${topMobile.id}&product=mobileBankingFees`}
-                />
+      <ModePanel idBase="mobile-banking" index={view === "mobile" ? 0 : 1}>
+        {view === "mobile" ? (
+          <>
+            <div
+              className={
+                mobileChartData.length > 0 ? "results-top-fold" : undefined
+              }
+            >
+              <div className="results-top-left">
+                {topMobile && topMobile.primary && (
+                  <HeadlineAnswerCard
+                    badge={t("lowestPublishedLabel")}
+                    bankId={topMobile.id}
+                    bankName={topMobile.name}
+                    subtitle={topMobile.reading.product}
+                    figure={amountText(topMobile.primary.value, "NPR")}
+                    qualifier={`${local(topMobile.primary.event)}${
+                      topMobile.primary.annualBasis === "per-account" ||
+                      topMobile.primary.registrationBasis === "per-account"
+                        ? " · " + t("feePerAccount")
+                        : ""
+                    }`}
+                    catchText={local(topMobile.reading.catch)}
+                    sourceUrl={topMobile.reading.source}
+                    sourceLabel={`${t("officialSchedule")} · ${topMobile.reading.section}`}
+                    checkedLabel={local(topMobile.reading.edition)}
+                    recheck={{
+                      checkedOn: readingCheckedOn(topMobile.reading),
+                      kind: "tariff",
+                    }}
+                    compareHref={`${home}/compare?a=${topMobile.id}&product=mobileBankingFees`}
+                  />
+                )}
+              </div>
+
+              {mobileChartData.length > 0 && (
+                <div className="results-top-right">
+                  <HorizontalBarChart
+                    title={t("chartTitleFees")}
+                    summary={`${t("chartTitleFees")}: ${mobileChartData
+                      .slice(0, 3)
+                      .map((d) => `${d.label} ${d.displayValue}`)
+                      .join(", ")}`}
+                    data={mobileChartData.slice(0, 7)}
+                    unitHeader={t("mobileAnnualFee")}
+                  />
+                </div>
               )}
             </div>
 
-            {mobileChartData.length > 0 && (
-              <div className="results-top-right">
-                <HorizontalBarChart
-                  title={t(locale, "chartTitleFees")}
-                  summary={`${t(locale, "chartTitleFees")}: ${mobileChartData
-                    .slice(0, 3)
-                    .map((d) => `${d.label} ${d.displayValue}`)
-                    .join(", ")}`}
-                  data={mobileChartData.slice(0, 7)}
-                  locale={locale}
-                  unitHeader={t(locale, "mobileAnnualFee")}
-                />
-              </div>
-            )}
-          </div>
-
-          <StickyFilterBar
-            locale={locale}
-            searchValue={search}
-            onSearchChange={(v) => {
-              setSearch(v);
-              setLimit(PAGE_SIZE);
-            }}
-            searchPlaceholder={
-              locale === "ne"
-                ? "बैंक वा मोबाइल शुल्क खोज्नुहोस्…"
-                : "Filter by bank or mobile fee…"
-            }
-          >
-            <div
-              className="filter-group"
-              role="group"
-              aria-label={t(locale, "mobileBankingFees")}
+            <StickyFilterBar
+              searchValue={search}
+              onSearchChange={(v) => {
+                setSearch(v);
+                setLimit(PAGE_SIZE);
+              }}
+              searchPlaceholder="Filter by bank or mobile fee…"
             >
-              {(
-                [
-                  ["annual", "annualFeeLabel"],
-                  ["registration", "registrationFeeLabel"],
-                  ["pin-reset", "pinResetLabel"],
-                  ["all", "allFeeEventsLabel"],
-                ] as const
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={`filter-pill${feeKind === key ? " filter-pill-active" : ""}`}
-                  aria-pressed={feeKind === key}
-                  onClick={() => {
-                    setFeeKind(key);
-                    setLimit(PAGE_SIZE);
-                  }}
-                >
-                  {t(locale, label)}
-                </button>
-              ))}
-            </div>
-          </StickyFilterBar>
-
-          <section className="ranked-list-section">
-            <div className="section-subhead">
-              <h2>{t(locale, "mobileBankingFees")}</h2>
-              <span className="section-meta-count tabular">
-                {numberText(locale, filteredMobile.length)}{" "}
-                {locale === "ne" ? "बैंक" : "banks"}
-              </span>
-            </div>
-
-            {visibleMobile.length === 0 ? (
-              <p className="empty-filter-msg">{t(locale, "noMatchingBanks")}</p>
-            ) : (
-              <>
-                <div className="ranked-list">
-                  {visibleMobile.map((item, idx) => (
-                    <RankedResultRow
-                      key={item.id}
-                      id={`mobile-fees-${item.id}`}
-                      locale={locale}
-                      rank={item.primary ? idx + 1 : null}
-                      isBest={Boolean(item.primary) && idx === 0 && !q}
-                      bankId={item.id}
-                      bankName={item.name}
-                      subtitle={item.reading.product}
-                      primaryFigure={
-                        item.primary
-                          ? amountText(locale, item.primary.value, "NPR")
-                          : t(locale, "mobileFeeUnknown")
-                      }
-                      primaryNote={
-                        item.primary
-                          ? local(locale, item.primary.event)
-                          : undefined
-                      }
-                      compareHref={`${home}/compare?a=${item.id}&product=mobileBankingFees`}
-                      profileHref={`${home}/banks/${item.id}`}
-                    >
-                      <TariffDetails tariff={item.reading} locale={locale} />
-                    </RankedResultRow>
-                  ))}
-                </div>
-                <PaginationBar
-                  locale={locale}
-                  shown={visibleMobile.length}
-                  total={filteredMobile.length}
-                  onShowMore={() => setLimit((l) => l + PAGE_SIZE)}
-                />
-              </>
-            )}
-          </section>
-
-          {missingBanks.length > 0 && (
-            <details
-              className="panel-card panel-card-muted"
-              style={{ marginTop: 24 }}
-            >
-              <summary style={{ cursor: "pointer", fontWeight: 700 }}>
-                {t(locale, "missingBanksTitle")} (
-                {numberText(locale, missingBanks.length)})
-                <ChevronDown size={16} aria-hidden="true" />
-              </summary>
-              <div className="preview-bank-grid" style={{ marginTop: 14 }}>
-                {missingBanks.map((bank) => (
-                  <Link
-                    key={bank.id}
-                    className="preview-bank-item"
-                    href={`${home}/banks/${bank.id}`}
+              <div
+                className="filter-group"
+                role="group"
+                aria-label={t("mobileBankingFees")}
+              >
+                {(
+                  [
+                    ["annual", "annualFeeLabel"],
+                    ["registration", "registrationFeeLabel"],
+                    ["pin-reset", "pinResetLabel"],
+                    ["all", "allFeeEventsLabel"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`filter-pill${feeKind === key ? " filter-pill-active" : ""}`}
+                    aria-pressed={feeKind === key}
+                    onClick={() => {
+                      setFeeKind(key);
+                      setLimit(PAGE_SIZE);
+                    }}
                   >
-                    <strong>{bank.name}</strong>
-                    <StatusBadge state="not-captured" locale={locale} />
-                  </Link>
+                    {t(label)}
+                  </button>
                 ))}
               </div>
-            </details>
-          )}
-        </>
-      ) : (
-        /* Everyday Usage Cost Estimator (merged from /usage-cost) */
-        <>
-          {topEveryday && topEveryday.estimate.total !== null && (
-            <HeadlineAnswerCard
-              locale={locale}
-              badge={t(locale, "lowestPublishedLabel")}
-              bankId={topEveryday.bank.id}
-              bankName={topEveryday.bank.name}
-              subtitle={t(locale, "selectedCosts")}
-              figure={amountText(locale, String(topEveryday.estimate.total))}
-              sourceUrl={topEveryday.estimate.source ?? topEveryday.publisher}
-              sourceLabel={
-                topEveryday.estimate.source
-                  ? t(locale, "officialSchedule")
-                  : t(locale, "publisherSite")
-              }
-              compareHref={`${home}/compare?a=${topEveryday.bank.id}&product=mobileBankingFees`}
-            />
-          )}
+            </StickyFilterBar>
 
-          <section className="panel-card" style={{ marginTop: 16 }}>
-            <div className="section-title-with-info">
-              <h2>{t(locale, "usageCost")}</h2>
-              <InfoTip label={t(locale, "usageCost")}>
-                <p>{t(locale, "usageScope")}</p>
-              </InfoTip>
-            </div>
-            <form className="estimator-form" action={`${home}/mobile-banking`}>
-              <input type="hidden" name="view" value="everyday" />
-              <label>
-                <span>{t(locale, "mobileFeeBank")}</span>
-                <select name="bank" defaultValue={selectedBankId ?? ""}>
-                  <option value="">{t(locale, "costBanks")}</option>
-                  {allBanks.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span>{t(locale, "domesticWithdrawals")}</span>
-                <input
-                  name="atm"
-                  inputMode="numeric"
-                  required
-                  maxLength={3}
-                  defaultValue={everydayInput.atmRaw}
-                />
-              </label>
-              <label>
-                <span>{t(locale, "indiaWithdrawals")}</span>
-                <input
-                  name="india"
-                  inputMode="numeric"
-                  maxLength={2}
-                  defaultValue={everydayInput.indiaRaw}
-                />
-              </label>
-              <label>
-                <span>{t(locale, "branchPinResets")}</span>
-                <input
-                  name="pin"
-                  inputMode="numeric"
-                  maxLength={2}
-                  defaultValue={everydayInput.pinRaw}
-                />
-              </label>
-              <div className="estimator-checks">
-                <label className="checkbox-pill">
-                  <input
-                    type="checkbox"
-                    name="mobile"
-                    value="yes"
-                    defaultChecked={everydayInput.mobile}
-                  />
-                  <span>{t(locale, "includeRenewal")}</span>
-                </label>
-                <label className="checkbox-pill">
-                  <input
-                    type="checkbox"
-                    name="debit"
-                    value="yes"
-                    defaultChecked={everydayInput.debit}
-                  />
-                  <span>{t(locale, "includeDebit")}</span>
-                </label>
-                <label className="checkbox-pill">
-                  <input
-                    type="checkbox"
-                    name="ecom"
-                    value="yes"
-                    defaultChecked={everydayInput.ecom}
-                  />
-                  <span>{t(locale, "includeEcom")}</span>
-                </label>
+            <section className="ranked-list-section">
+              <div className="section-subhead">
+                <h2>{t("mobileBankingFees")}</h2>
+                <span className="section-meta-count tabular">
+                  {numberText(filteredMobile.length)}{" "}
+                  {"banks"}
+                </span>
               </div>
-              <button type="submit" className="btn btn-primary">
-                {t(locale, "calculateCost")}
-              </button>
-            </form>
 
-            {!everydayInput.atmValid && (
-              <p role="alert" className="field-error">
-                {t(locale, "withdrawalError")}
-              </p>
-            )}
-            {!everydayInput.indiaValid && (
-              <p role="alert" className="field-error">
-                {t(locale, "indiaAtmError")}
-              </p>
-            )}
-            {!everydayInput.pinValid && (
-              <p role="alert" className="field-error">
-                {t(locale, "pinResetError")}
-              </p>
-            )}
-          </section>
-
-          {allValid && (
-            <>
-              <StickyFilterBar
-                locale={locale}
-                searchValue={search}
-                onSearchChange={(v) => {
-                  setSearch(v);
-                  setLimit(PAGE_SIZE);
-                }}
-                searchPlaceholder={
-                  locale === "ne" ? "बैंक खोज्नुहोस्…" : "Filter by bank…"
-                }
-              />
-
-              {usageStackedData.length > 0 && (
-                <StackedBreakdownChart
-                  title={t(locale, "chartTitleUsage")}
-                  summary={`${t(locale, "chartTitleUsage")}: ${usageChartData
-                    .slice(0, 3)
-                    .map((d) => `${d.label} ${d.displayValue}`)
-                    .join(", ")}`}
-                  data={usageStackedData}
-                  legend={[
-                    {
-                      label: t(locale, "mobileAnnualFee"),
-                      colorClass: "stack-1",
-                    },
-                    {
-                      label: "ATM",
-                      colorClass: "stack-2",
-                    },
-                    {
-                      label: locale === "ne" ? "कार्ड र पिन" : "Cards & PIN",
-                      colorClass: "stack-3",
-                    },
-                  ]}
-                  locale={locale}
-                  unitHeader={t(locale, "costTotal")}
-                />
-              )}
-
-              <section className="ranked-list-section">
-                <div className="section-subhead">
-                  <h2>{t(locale, "selectedCosts")}</h2>
-                  <span className="section-meta-count tabular">
-                    {numberText(locale, filteredEveryday.length)}{" "}
-                    {locale === "ne" ? "बैंक" : "banks"}
-                  </span>
-                </div>
-                <div className="ranked-list">
-                  {visibleEveryday.map(({ bank, estimate, publisher }, idx) => {
-                    const totalStr =
-                      estimate.total === null
-                        ? t(locale, "costIncomplete")
-                        : price(estimate.total);
-                    return (
+              {visibleMobile.length === 0 ? (
+                <p className="empty-filter-msg">
+                  {t("noMatchingBanks")}
+                </p>
+              ) : (
+                <>
+                  <div className="ranked-list">
+                    {visibleMobile.map((item, idx) => (
                       <RankedResultRow
-                        key={bank.id}
-                        id={`cost-${bank.id}`}
-                        locale={locale}
-                        rank={estimate.total !== null ? idx + 1 : null}
-                        isBest={
-                          estimate.total !== null &&
-                          estimate.total === topEveryday?.estimate.total &&
-                          !q
+                        key={item.id}
+                        id={`mobile-fees-${item.id}`}
+                        rank={item.primary ? idx + 1 : null}
+                        isBest={Boolean(item.primary) && idx === 0 && !q}
+                        bankId={item.id}
+                        bankName={item.name}
+                        subtitle={item.reading.product}
+                        primaryFigure={
+                          item.primary
+                            ? amountText(item.primary.value, "NPR")
+                            : t("mobileFeeUnknown")
                         }
-                        bankId={bank.id}
-                        bankName={bank.name}
-                        subtitle={
-                          estimate.source
-                            ? t(locale, "officialSchedule")
-                            : t(locale, "publisherSite")
+                        primaryNote={
+                          item.primary
+                            ? local(item.primary.event)
+                            : undefined
                         }
-                        primaryFigure={totalStr}
-                        primaryNote={t(locale, "costTotal")}
-                        compareHref={`${home}/compare?a=${bank.id}&product=mobileBankingFees`}
-                        profileHref={`${home}/banks/${bank.id}`}
+                        compareHref={`${home}/compare?a=${item.id}&product=mobileBankingFees`}
+                        profileHref={`${home}/banks/${item.id}`}
                       >
-                        <dl className="detail-dl">
-                          <div>
-                            <dt>ATM</dt>
-                            <dd>{price(estimate.atm)}</dd>
-                          </div>
-                          {everydayInput.indiaCount > 0 && (
-                            <div>
-                              <dt>{t(locale, "indiaAtmLabel")}</dt>
-                              <dd>
-                                {price(estimate.indiaAtm)}
-                                {estimate.tariff?.indiaNote && (
-                                  <small className="detail-sub">
-                                    {local(locale, estimate.tariff.indiaNote)}
-                                  </small>
-                                )}
-                              </dd>
-                            </div>
-                          )}
-                          {everydayInput.mobile && (
-                            <div>
-                              <dt>{t(locale, "mobileAnnualFee")}</dt>
-                              <dd>
-                                {price(estimate.renewal)}
-                                {estimate.tariff?.mobileNote && (
-                                  <small className="detail-sub">
-                                    {local(locale, estimate.tariff.mobileNote)}
-                                  </small>
-                                )}
-                              </dd>
-                            </div>
-                          )}
-                          {everydayInput.debit && (
-                            <div>
-                              <dt>{t(locale, "debitAnnualFee")}</dt>
-                              <dd>
-                                {price(estimate.debit)}
-                                {estimate.tariff?.debitNote && (
-                                  <small className="detail-sub">
-                                    {local(locale, estimate.tariff.debitNote)}
-                                  </small>
-                                )}
-                              </dd>
-                            </div>
-                          )}
-                          {everydayInput.ecom && (
-                            <div>
-                              <dt>{t(locale, "ecomAnnualFee")}</dt>
-                              <dd>
-                                {price(estimate.ecom)}
-                                {estimate.tariff?.ecomNote && (
-                                  <small className="detail-sub">
-                                    {local(locale, estimate.tariff.ecomNote)}
-                                  </small>
-                                )}
-                              </dd>
-                            </div>
-                          )}
-                          {everydayInput.pinCount > 0 && (
-                            <div>
-                              <dt>{t(locale, "branchPinLabel")}</dt>
-                              <dd>
-                                {price(estimate.pinReset)}
-                                {estimate.tariff?.pinNote && (
-                                  <small className="detail-sub">
-                                    {local(locale, estimate.tariff.pinNote)}
-                                  </small>
-                                )}
-                              </dd>
-                            </div>
-                          )}
-                        </dl>
-                        {(estimate.source ?? publisher) && (
-                          <div className="detail-sources">
-                            <a
-                              href={estimate.source ?? publisher}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-link"
-                            >
-                              {t(
-                                locale,
-                                estimate.source
-                                  ? "officialSchedule"
-                                  : "publisherSite",
-                              )}
-                            </a>
-                          </div>
-                        )}
+                        <TariffDetails tariff={item.reading} />
                       </RankedResultRow>
-                    );
-                  })}
+                    ))}
+                  </div>
+                  <PaginationBar
+                    shown={visibleMobile.length}
+                    total={filteredMobile.length}
+                    onShowMore={() => setLimit((l) => l + PAGE_SIZE)}
+                  />
+                </>
+              )}
+            </section>
+
+            {missingBanks.length > 0 && (
+              <details
+                className="panel-card panel-card-muted"
+                style={{ marginTop: 24 }}
+              >
+                <summary style={{ cursor: "pointer", fontWeight: 700 }}>
+                  {t("missingBanksTitle")} (
+                  {numberText(missingBanks.length)})
+                  <ChevronDown size={16} aria-hidden="true" />
+                </summary>
+                <div className="preview-bank-grid" style={{ marginTop: 14 }}>
+                  {missingBanks.map((bank) => (
+                    <Link
+                      key={bank.id}
+                      className="preview-bank-item"
+                      href={`${home}/banks/${bank.id}`}
+                    >
+                      <strong>{bank.name}</strong>
+                      <StatusBadge state="not-captured" />
+                    </Link>
+                  ))}
                 </div>
-                <PaginationBar
-                  locale={locale}
-                  shown={visibleEveryday.length}
-                  total={filteredEveryday.length}
-                  onShowMore={() => setLimit((l) => l + PAGE_SIZE)}
+              </details>
+            )}
+          </>
+        ) : (
+          /* Everyday Usage Cost Estimator (merged from /usage-cost) */
+          <>
+            {topEveryday && topEveryday.estimate.total !== null && (
+              <HeadlineAnswerCard
+                badge={t("lowestPublishedLabel")}
+                bankId={topEveryday.bank.id}
+                bankName={topEveryday.bank.name}
+                subtitle={t("selectedCosts")}
+                figure={amountText(String(topEveryday.estimate.total))}
+                sourceUrl={topEveryday.estimate.source ?? topEveryday.publisher}
+                sourceLabel={
+                  topEveryday.estimate.source
+                    ? t("officialSchedule")
+                    : t("publisherSite")
+                }
+                compareHref={`${home}/compare?a=${topEveryday.bank.id}&product=mobileBankingFees`}
+              />
+            )}
+
+            <section className="panel-card" style={{ marginTop: 16 }}>
+              <div className="section-title-with-info">
+                <h2>{t("usageCost")}</h2>
+                <InfoTip label={t("usageCost")}>
+                  <p>{t("usageScope")}</p>
+                </InfoTip>
+              </div>
+              <form
+                className="estimator-form"
+                action={`${home}/mobile-banking`}
+              >
+                <input type="hidden" name="view" value="everyday" />
+                <label>
+                  <span>{t("mobileFeeBank")}</span>
+                  <select name="bank" defaultValue={selectedBankId ?? ""}>
+                    <option value="">{t("costBanks")}</option>
+                    {allBanks.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  <span>{t("domesticWithdrawals")}</span>
+                  <input
+                    name="atm"
+                    inputMode="numeric"
+                    required
+                    maxLength={3}
+                    defaultValue={everydayInput.atmRaw}
+                  />
+                </label>
+                <label>
+                  <span>{t("indiaWithdrawals")}</span>
+                  <input
+                    name="india"
+                    inputMode="numeric"
+                    maxLength={2}
+                    defaultValue={everydayInput.indiaRaw}
+                  />
+                </label>
+                <label>
+                  <span>{t("branchPinResets")}</span>
+                  <input
+                    name="pin"
+                    inputMode="numeric"
+                    maxLength={2}
+                    defaultValue={everydayInput.pinRaw}
+                  />
+                </label>
+                <div className="estimator-checks">
+                  <label className="checkbox-pill">
+                    <input
+                      type="checkbox"
+                      name="mobile"
+                      value="yes"
+                      defaultChecked={everydayInput.mobile}
+                    />
+                    <span>{t("includeRenewal")}</span>
+                  </label>
+                  <label className="checkbox-pill">
+                    <input
+                      type="checkbox"
+                      name="debit"
+                      value="yes"
+                      defaultChecked={everydayInput.debit}
+                    />
+                    <span>{t("includeDebit")}</span>
+                  </label>
+                  <label className="checkbox-pill">
+                    <input
+                      type="checkbox"
+                      name="ecom"
+                      value="yes"
+                      defaultChecked={everydayInput.ecom}
+                    />
+                    <span>{t("includeEcom")}</span>
+                  </label>
+                </div>
+                <button type="submit" className="btn btn-primary">
+                  {t("calculateCost")}
+                </button>
+              </form>
+
+              {!everydayInput.atmValid && (
+                <p role="alert" className="field-error">
+                  {t("withdrawalError")}
+                </p>
+              )}
+              {!everydayInput.indiaValid && (
+                <p role="alert" className="field-error">
+                  {t("indiaAtmError")}
+                </p>
+              )}
+              {!everydayInput.pinValid && (
+                <p role="alert" className="field-error">
+                  {t("pinResetError")}
+                </p>
+              )}
+            </section>
+
+            {allValid && (
+              <>
+                <StickyFilterBar
+                  searchValue={search}
+                  onSearchChange={(v) => {
+                    setSearch(v);
+                    setLimit(PAGE_SIZE);
+                  }}
+                  searchPlaceholder="Filter by bank…"
                 />
-              </section>
-            </>
-          )}
-        </>
-      )}
+
+                {usageStackedData.length > 0 && (
+                  <StackedBreakdownChart
+                    title={t("chartTitleUsage")}
+                    summary={`${t("chartTitleUsage")}: ${usageChartData
+                      .slice(0, 3)
+                      .map((d) => `${d.label} ${d.displayValue}`)
+                      .join(", ")}`}
+                    data={usageStackedData}
+                    legend={[
+                      {
+                        label: t("mobileAnnualFee"),
+                        colorClass: "stack-1",
+                      },
+                      {
+                        label: "ATM",
+                        colorClass: "stack-2",
+                      },
+                      {
+                        label: "Cards & PIN",
+                        colorClass: "stack-3",
+                      },
+                      ]}
+                      unitHeader={t("costTotal")}
+                    />
+                )}
+
+                <section className="ranked-list-section">
+                  <div className="section-subhead">
+                    <h2>{t("selectedCosts")}</h2>
+                    <span className="section-meta-count tabular">
+                      {numberText(filteredEveryday.length)}{" "}
+                      {"banks"}
+                    </span>
+                  </div>
+                  <div className="ranked-list">
+                    {visibleEveryday.map(
+                      ({ bank, estimate, publisher }, idx) => {
+                        const totalStr =
+                          estimate.total === null
+                            ? t("costIncomplete")
+                            : price(estimate.total);
+                        return (
+                          <RankedResultRow
+                            key={bank.id}
+                            id={`cost-${bank.id}`}
+                            rank={estimate.total !== null ? idx + 1 : null}
+                            isBest={
+                              estimate.total !== null &&
+                              estimate.total === topEveryday?.estimate.total &&
+                              !q
+                            }
+                            bankId={bank.id}
+                            bankName={bank.name}
+                            subtitle={
+                              estimate.source
+                                ? t("officialSchedule")
+                                : t("publisherSite")
+                            }
+                            primaryFigure={totalStr}
+                            primaryNote={t("costTotal")}
+                            compareHref={`${home}/compare?a=${bank.id}&product=mobileBankingFees`}
+                            profileHref={`${home}/banks/${bank.id}`}
+                          >
+                            <dl className="detail-dl">
+                              <div>
+                                <dt>ATM</dt>
+                                <dd>{price(estimate.atm)}</dd>
+                              </div>
+                              {everydayInput.indiaCount > 0 && (
+                                <div>
+                                  <dt>{t("indiaAtmLabel")}</dt>
+                                  <dd>
+                                    {price(estimate.indiaAtm)}
+                                    {estimate.tariff?.indiaNote && (
+                                      <small className="detail-sub">
+                                        {local(estimate.tariff.indiaNote)}
+                                      </small>
+                                    )}
+                                  </dd>
+                                </div>
+                              )}
+                              {everydayInput.mobile && (
+                                <div>
+                                  <dt>{t("mobileAnnualFee")}</dt>
+                                  <dd>
+                                    {price(estimate.renewal)}
+                                    {estimate.tariff?.mobileNote && (
+                                      <small className="detail-sub">
+                                        {local(
+                                          estimate.tariff.mobileNote,
+                                        )}
+                                      </small>
+                                    )}
+                                  </dd>
+                                </div>
+                              )}
+                              {everydayInput.debit && (
+                                <div>
+                                  <dt>{t("debitAnnualFee")}</dt>
+                                  <dd>
+                                    {price(estimate.debit)}
+                                    {estimate.tariff?.debitNote && (
+                                      <small className="detail-sub">
+                                        {local(
+                                          estimate.tariff.debitNote,
+                                        )}
+                                      </small>
+                                    )}
+                                  </dd>
+                                </div>
+                              )}
+                              {everydayInput.ecom && (
+                                <div>
+                                  <dt>{t("ecomAnnualFee")}</dt>
+                                  <dd>
+                                    {price(estimate.ecom)}
+                                    {estimate.tariff?.ecomNote && (
+                                      <small className="detail-sub">
+                                        {local(
+                                          estimate.tariff.ecomNote,
+                                        )}
+                                      </small>
+                                    )}
+                                  </dd>
+                                </div>
+                              )}
+                              {everydayInput.pinCount > 0 && (
+                                <div>
+                                  <dt>{t("branchPinLabel")}</dt>
+                                  <dd>
+                                    {price(estimate.pinReset)}
+                                    {estimate.tariff?.pinNote && (
+                                      <small className="detail-sub">
+                                        {local(estimate.tariff.pinNote)}
+                                      </small>
+                                    )}
+                                  </dd>
+                                </div>
+                              )}
+                            </dl>
+                            {(estimate.source ?? publisher) && (
+                              <div className="detail-sources">
+                                <a
+                                  href={estimate.source ?? publisher}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-link"
+                                >
+                                  {t(
+                                    estimate.source
+                                      ? "officialSchedule"
+                                      : "publisherSite",
+                                  )}
+                                </a>
+                              </div>
+                            )}
+                          </RankedResultRow>
+                        );
+                      },
+                    )}
+                  </div>
+                  <PaginationBar
+                    shown={visibleEveryday.length}
+                    total={filteredEveryday.length}
+                    onShowMore={() => setLimit((l) => l + PAGE_SIZE)}
+                  />
+                </section>
+              </>
+            )}
+          </>
+        )}
+      </ModePanel>
     </div>
   );
 }

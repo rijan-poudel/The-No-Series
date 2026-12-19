@@ -80,7 +80,7 @@ export const scenarioSchema = z.discriminatedUnion("product", [
 ]);
 export type Scenario = z.infer<typeof scenarioSchema>;
 
-export type Copy = { en: string; ne: string };
+export type Copy = string;
 export type Institution = {
   id: string;
   name: Copy;

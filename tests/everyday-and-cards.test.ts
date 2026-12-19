@@ -252,7 +252,7 @@ test("bank-catches rules reference valid banks, official HTTPS sources, and bili
     for (const rule of list) {
       assert(bankIds.has(rule.bankId), rule.bankId);
       assert(rule.source.startsWith("https://"), rule.source);
-      assert(rule.summary.en.length > 10 && rule.summary.ne.length > 10);
+      assert(rule.summary.length > 10);
     }
   }
   assert(bankGrievanceSources.length >= 14);

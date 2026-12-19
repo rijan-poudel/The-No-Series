@@ -1,39 +1,43 @@
 import type { TariffReading } from "../data/tariffs";
-import { amountText, local, numberText, t, type Locale } from "./copy";
+import { readingCheckedOn } from "../data/checked-on";
+import { amountText, local, numberText, t } from "./copy";
+import { RecheckNote } from "./freshness";
 
 export function TariffDetails({
   tariff,
-  locale,
 }: {
   tariff: TariffReading;
-  locale: Locale;
 }) {
   return (
     <>
       <dl className="line-list tariff-lines">
         {tariff.charges.map(({ event, value, unit, minimumUsd }) => (
-          <div key={event.en}>
-            <dt>{local(locale, event)}</dt>
+          <div key={event}>
+            <dt>{local(event)}</dt>
             <dd>
               {unit === "percent"
-                ? numberText(locale, value) + "%"
-                : amountText(locale, value, unit)}
+                ? numberText(value) + "%"
+                : amountText(value, unit)}
               {minimumUsd && (
                 <small>
-                  {t(locale, "feeMinimum")}{" "}
-                  {amountText(locale, minimumUsd, "USD")}
+                  {t("feeMinimum")}{" "}
+                  {amountText(minimumUsd, "USD")}
                 </small>
               )}
             </dd>
           </div>
         ))}
       </dl>
-      <p className="tariff-catch">{local(locale, tariff.catch)}</p>
+      <p className="tariff-catch">{local(tariff.catch)}</p>
       <details className="paper-disclosure">
-        <summary>{t(locale, "viewEvidence")}</summary>
+        <summary>{t("viewEvidence")}</summary>
         <a className="trust-link" href={tariff.source} rel="noreferrer">
-          {local(locale, tariff.edition)} · {tariff.section}
+          {local(tariff.edition)} · {tariff.section}
         </a>
+        <RecheckNote
+          checkedOn={readingCheckedOn(tariff)}
+          kind="tariff"
+        />
         {tariff.productPage && (
           <>
             <br />
@@ -42,7 +46,7 @@ export function TariffDetails({
               href={tariff.productPage}
               rel="noreferrer"
             >
-              {t(locale, "cardTerms")}
+              {t("cardTerms")}
             </a>
           </>
         )}

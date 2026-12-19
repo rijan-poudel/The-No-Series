@@ -20,10 +20,7 @@ test("condition changes survive a failed read and formatting drift", () => {
   assert.equal(initial.next?.terms["Renewal 0"], "recurring");
   const failed = scan("captcha", initial.next);
   assert.equal(failed.status, "unreadable");
-  const update = scan(
-    "<p>Renewal   0</p><p>न्यूनतम मौज्दात १००</p>",
-    failed.next,
-  );
+  const update = scan("<p>Renewal   0</p><p>न्यूनतम मौज्दात १००</p>", failed.next);
   assert.deepEqual(update.removed, ["Waived unless dormant"]);
   assert.deepEqual(update.added, ["न्यूनतम मौज्दात १००"]);
   assert.equal(update.status, "terms-changed");

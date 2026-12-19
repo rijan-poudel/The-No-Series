@@ -4,7 +4,11 @@ import Link from "next/link";
 import { BadgeInfo } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { Release } from "../domain/model";
-import { depositTerms, editorialPicks } from "../domain/picks";
+import {
+  depositTerms,
+  editorialPicks,
+  highestRateFirst,
+} from "../domain/picks";
 import {
   amountText,
   local,
@@ -12,9 +16,9 @@ import {
   numberText,
   productPath,
   t,
-  type Locale,
 } from "./copy";
 import { InfoTip } from "./info-tip";
+import { RecheckNote } from "./freshness";
 import { HorizontalBarChart, type ChartDatum } from "./rate-chart";
 import {
   CategorySwitcherBar,
@@ -49,7 +53,6 @@ export type LiveNoticeItem = {
 const PAGE_SIZE = 5;
 
 export function ParkMoneyView({
-  locale,
   term,
   payout,
   releaseKind,
@@ -60,7 +63,6 @@ export function ParkMoneyView({
   observed,
   notices,
 }: {
-  locale: Locale;
   term: (typeof depositTerms)[number];
   payout: "maturity" | "quarterly";
   releaseKind: Release["kind"];
@@ -73,8 +75,8 @@ export function ParkMoneyView({
 }) {
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(PAGE_SIZE);
-  const home = moneyPath(locale);
-  const path = productPath(locale, "fixed-deposits");
+  const home = moneyPath();
+  const path = productPath("fixed-deposits");
   const isDemo = releaseKind === "demo";
   const query = `?term=${term}&payout=${payout}`;
 
@@ -84,9 +86,9 @@ export function ParkMoneyView({
   const filteredVerified = useMemo(() => {
     if (!q) return verifiedRows;
     return verifiedRows.filter((row) =>
-      local(locale, row.institution.name).toLowerCase().includes(q),
+      local(row.institution.name).toLowerCase().includes(q),
     );
-  }, [verifiedRows, q, locale]);
+  }, [verifiedRows, q]);
 
   // Observed official notices (public mode awaiting 31-day release review)
   const filteredObserved = useMemo(() => {
@@ -99,27 +101,31 @@ export function ParkMoneyView({
     );
   }, [observed, q]);
 
+  // Notices arrive in source order. Order them by rate so the headline and the
+  // highlighted bar name the highest published reading.
+  const orderedNotices = useMemo(() => highestRateFirst(notices), [notices]);
+
   const filteredNotices = useMemo(() => {
-    if (!q) return notices;
-    return notices.filter(
+    if (!q) return orderedNotices;
+    return orderedNotices.filter(
       (row) =>
         row.bankName.toLowerCase().includes(q) ||
         row.bank.toLowerCase().includes(q),
     );
-  }, [notices, q]);
+  }, [orderedNotices, q]);
 
   const hasVerified = verifiedRows.length > 0;
   const topVerified = verifiedRows[0];
   const topObserved = observed[0];
-  const topNotice = notices[0];
+  const topNotice = orderedNotices[0];
 
   const chartData: ChartDatum[] = useMemo(() => {
     if (hasVerified) {
       return filteredVerified.slice(0, 8).map((row) => ({
         id: row.offer.id,
-        label: local(locale, row.institution.name),
+        label: local(row.institution.name),
         value: Number(row.value),
-        displayValue: `${numberText(locale, row.value, 2)}%`,
+        displayValue: `${numberText(row.value, 2)}%`,
         isBest: leaderIds.includes(row.offer.id),
       }));
     }
@@ -137,7 +143,7 @@ export function ParkMoneyView({
         id: row.bankId + (row.channel ?? ""),
         label: row.bankName,
         value: Number(row.annualRate),
-        displayValue: `${numberText(locale, row.annualRate, 2)}%`,
+        displayValue: `${numberText(row.annualRate, 2)}%`,
         isBest: row.annualRate === bestRate,
       }));
     }
@@ -147,7 +153,7 @@ export function ParkMoneyView({
         id: row.bank,
         label: row.bankName,
         value: Number(val),
-        displayValue: `${numberText(locale, val, 2)}%`,
+        displayValue: `${numberText(val, 2)}%`,
         isBest: idx === 0,
       };
     });
@@ -157,7 +163,6 @@ export function ParkMoneyView({
     filteredObserved,
     filteredNotices,
     leaderIds,
-    locale,
   ]);
 
   const visibleVerified = filteredVerified.slice(0, limit);
@@ -165,14 +170,14 @@ export function ParkMoneyView({
 
   return (
     <div className="container results-page">
-      <CategorySwitcherBar locale={locale} active="fixed" />
+      <CategorySwitcherBar active="fixed" />
 
       <header className="results-header">
         <div className="results-title-row">
-          <h1>{t(locale, "parkMoneyTitle")}</h1>
+          <h1>{t("parkMoneyTitle")}</h1>
         </div>
 
-        {isDemo && <DemoNotice locale={locale} />}
+        {isDemo && <DemoNotice />}
       </header>
 
       {/* Answer-First Headline + Rich Chart Side-by-Side Above the Fold */}
@@ -180,37 +185,33 @@ export function ParkMoneyView({
         <div className="results-top-left">
           {hasVerified && topVerified ? (
             <HeadlineAnswerCard
-              locale={locale}
-              badge={t(locale, "bestChoiceLabel")}
-              badgeInfo={t(locale, "rankedRateAge")}
+              badge={t("bestChoiceLabel")}
+              badgeInfo={t("rankedRateAge")}
               isVerifiedRelease
               bankId={topVerified.institution.id}
-              bankName={local(locale, topVerified.institution.name)}
+              bankName={local(topVerified.institution.name)}
               subtitle={
-                local(locale, topVerified.offer.name) +
+                local(topVerified.offer.name) +
                 (topVerified.institution.fictional
-                  ? ` · ${t(locale, "demoShort")}`
+                  ? ` · ${t("demoShort")}`
                   : "")
               }
               figure={numberText(
-                locale,
                 topVerified.value,
                 topVerified.value.split(".")[1]?.length ?? 2,
               )}
               figureUnit="%"
-              qualifier={`${numberText(locale, term)} ${t(locale, "months")} · ${t(locale, payout)} · ${t(
-                locale,
+              qualifier={`${numberText(term)} ${t("months")} · ${t(payout)} · ${t(
                 topVerified.offer.product === "fixed-deposits" &&
                   topVerified.offer.principal.value.includeMin
                   ? "depositFrom"
                   : "depositAbove",
               )} ${amountText(
-                locale,
                 topVerified.offer.product === "fixed-deposits"
                   ? topVerified.offer.principal.value.min
                   : "0",
               )}`}
-              catchText={local(locale, topVerified.offer.catch.value)}
+              catchText={local(topVerified.offer.catch.value)}
               sourceUrl={
                 topVerified.evidence[0]
                   ? path + "/sources/" + topVerified.evidence[0].id + query
@@ -218,69 +219,69 @@ export function ParkMoneyView({
               }
               sourceLabel={
                 topVerified.evidence[0]
-                  ? local(locale, topVerified.evidence[0].title)
-                  : t(locale, "official")
+                  ? local(topVerified.evidence[0].title)
+                  : t("official")
               }
               checkedLabel={
                 topVerified.verified
-                  ? verificationDate(locale, topVerified.verified)
+                  ? verificationDate(topVerified.verified)
                   : undefined
               }
               checkedDatetime={topVerified.verified}
+              recheck={
+                topVerified.verified
+                  ? { checkedOn: topVerified.verified, kind: "rate" }
+                  : undefined
+              }
               compareHref={`${home}/compare?a=${topVerified.institution.id}&product=fixed&term=${term}`}
             />
           ) : (
             <>
               {topObserved ? (
                 <HeadlineAnswerCard
-                  locale={locale}
-                  badge={t(locale, "highestObservedLabel")}
+                  badge={t("highestObservedLabel")}
                   badgeInfo={`${t(
-                    locale,
                     unavailable
                       ? "unavailablePicks"
                       : releaseRevoked
                         ? "revoked"
                         : "noVerifiedPicks",
-                  )} ${t(locale, "rankedRateAge")}`}
+                  )} ${t("rankedRateAge")}`}
                   bankId={topObserved.bankId}
                   bankName={topObserved.bankName}
-                  figure={numberText(locale, topObserved.annualRate, 2)}
+                  figure={numberText(topObserved.annualRate, 2)}
                   figureUnit="%"
-                  qualifier={`${numberText(locale, term)} ${t(locale, "months")} · ${t(locale, payout)} · ${
-                    topObserved.channel ??
-                    (locale === "ne" ? "मानक" : "Standard")
+                  qualifier={`${numberText(term)} ${t("months")} · ${t(payout)} · ${
+                    topObserved.channel ?? "Standard"
                   }`}
-                  catchText={t(locale, "depositCatchLead")}
+                  catchText={t("depositCatchLead")}
                   sourceUrl={topObserved.source}
-                  sourceLabel={t(locale, "officialSource")}
-                  checkedLabel={verificationDate(locale, topObserved.checkedOn)}
+                  sourceLabel={t("officialSource")}
+                  checkedLabel={verificationDate(topObserved.checkedOn)}
                   checkedDatetime={topObserved.checkedOn}
+                  recheck={{ checkedOn: topObserved.checkedOn, kind: "rate" }}
                   compareHref={`${home}/compare?a=${topObserved.bankId}&product=fixed&term=${term}`}
                 />
               ) : topNotice ? (
                 <HeadlineAnswerCard
-                  locale={locale}
-                  badge={t(locale, "publishedRates")}
+                  badge={t("publishedRates")}
                   badgeInfo={`${t(
-                    locale,
                     unavailable
                       ? "unavailablePicks"
                       : releaseRevoked
                         ? "revoked"
                         : "noVerifiedPicks",
-                  )} ${t(locale, "rankedRateAge")}`}
+                  )} ${t("rankedRateAge")}`}
                   bankId={topNotice.bank}
                   bankName={topNotice.bankName}
                   figure={numberText(
-                    locale,
                     topNotice.rate.replace("%", ""),
                     2,
                   )}
                   figureUnit="%"
-                  qualifier={`${numberText(locale, term)} ${t(locale, "months")} · NPR`}
+                  qualifier={`${numberText(term)} ${t("months")} · NPR`}
                   sourceUrl={topNotice.url}
-                  sourceLabel={t(locale, "officialSource")}
+                  sourceLabel={t("officialSource")}
                   checkedLabel={topNotice.effective}
                   checkedDatetime={topNotice.effective}
                   compareHref={`${home}/compare?a=${topNotice.bank}&product=fixed&term=${term}`}
@@ -289,7 +290,6 @@ export function ParkMoneyView({
                 <div className="empty-filter-msg" role="status">
                   <p>
                     {t(
-                      locale,
                       unavailable
                         ? "unavailablePicks"
                         : releaseRevoked
@@ -306,14 +306,13 @@ export function ParkMoneyView({
         {chartData.length > 0 && (
           <div className="results-top-right">
             <HorizontalBarChart
-              title={t(locale, "chartTitleRates")}
-              summary={`${t(locale, "chartTitleRates")}: ${chartData
+              title={t("chartTitleRates")}
+              summary={`${t("chartTitleRates")}: ${chartData
                 .slice(0, 3)
                 .map((d) => `${d.label} ${d.displayValue}`)
                 .join(", ")}`}
               data={chartData.slice(0, 7)}
-              locale={locale}
-              unitHeader={t(locale, "annualRate")}
+              unitHeader={t("annualRate")}
             />
           </div>
         )}
@@ -321,20 +320,17 @@ export function ParkMoneyView({
 
       {/* Sticky Filter Bar */}
       <StickyFilterBar
-        locale={locale}
         searchValue={search}
         onSearchChange={(v) => {
           setSearch(v);
           setLimit(PAGE_SIZE);
         }}
-        searchPlaceholder={
-          locale === "ne" ? "बैंकको नामले खोज्नुहोस्…" : "Filter by bank…"
-        }
+        searchPlaceholder="Filter by bank…"
       >
         <div
           className="filter-group"
           role="group"
-          aria-label={t(locale, "term")}
+          aria-label={t("term")}
         >
           {depositTerms.map((m) => (
             <Link
@@ -343,15 +339,15 @@ export function ParkMoneyView({
               className={`filter-pill${m === term ? " filter-pill-active" : ""}`}
               aria-current={m === term ? "true" : undefined}
             >
-              {numberText(locale, m)}
-              {locale === "ne" ? "म" : "m"}
+              {numberText(m)}
+              {"m"}
             </Link>
           ))}
         </div>
         <div
           className="filter-group"
           role="group"
-          aria-label={t(locale, "payout")}
+          aria-label={t("payout")}
         >
           {(["maturity", "quarterly"] as const).map((p) => (
             <Link
@@ -360,7 +356,7 @@ export function ParkMoneyView({
               className={`filter-pill${p === payout ? " filter-pill-active" : ""}`}
               aria-current={p === payout ? "true" : undefined}
             >
-              {t(locale, p)}
+              {t(p)}
             </Link>
           ))}
         </div>
@@ -372,33 +368,32 @@ export function ParkMoneyView({
           <div className="section-title-with-info">
             <h2>
               {hasVerified
-                ? t(locale, "highestRate")
+                ? t("highestRate")
                 : observed.length > 0
-                  ? t(locale, "observedRatesTitle")
-                  : t(locale, "publishedRates")}
+                  ? t("observedRatesTitle")
+                  : t("publishedRates")}
             </h2>
             {!hasVerified && observed.length > 0 && (
-              <InfoTip label={t(locale, "observedRatesTitle")}>
-                <p>{t(locale, "observedRatesNote")}</p>
+              <InfoTip label={t("observedRatesTitle")}>
+                <p>{t("observedRatesNote")}</p>
               </InfoTip>
             )}
           </div>
           <span className="section-meta-count tabular">
             {numberText(
-              locale,
               hasVerified
                 ? filteredVerified.length
                 : observed.length > 0
                   ? filteredObserved.length
                   : filteredNotices.length,
             )}{" "}
-            {locale === "ne" ? "नतिजा" : "results"}
+            {"results"}
           </span>
         </div>
 
         {hasVerified ? (
           filteredVerified.length === 0 ? (
-            <p className="empty-filter-msg">{t(locale, "noMatchingBanks")}</p>
+            <p className="empty-filter-msg">{t("noMatchingBanks")}</p>
           ) : (
             <>
               <div className="ranked-list">
@@ -416,44 +411,47 @@ export function ParkMoneyView({
                   return (
                     <RankedResultRow
                       key={row.offer.id}
-                      locale={locale}
                       rank={isLeader ? 1 : idx + 1}
                       isBest={isLeader}
                       bankId={row.institution.id}
-                      bankName={local(locale, row.institution.name)}
-                      subtitle={local(locale, row.offer.name)}
+                      bankName={local(row.institution.name)}
+                      subtitle={local(row.offer.name)}
                       badge={
                         row.institution.fictional
-                          ? t(locale, "demoShort")
+                          ? t("demoShort")
                           : isLeader
-                            ? t(locale, "bestChoiceLabel")
+                            ? t("bestChoiceLabel")
                             : undefined
                       }
-                      primaryFigure={`${numberText(locale, row.value, 2)}%`}
+                      primaryFigure={`${numberText(row.value, 2)}%`}
                       compareHref={`${home}/compare?a=${row.institution.id}&product=fixed&term=${term}`}
                       profileHref={`${home}/banks/${row.institution.id}`}
                     >
                       {deposit && (
                         <dl className="detail-dl">
                           <div>
-                            <dt>{t(locale, "depositFrom")}</dt>
+                            <dt>{t("depositFrom")}</dt>
                             <dd>
-                              {amountText(locale, deposit.principal.value.min)}{" "}
+                              {amountText(deposit.principal.value.min)}{" "}
                               –{" "}
-                              {amountText(locale, deposit.principal.value.max)}
+                              {amountText(deposit.principal.value.max)}
                             </dd>
                           </div>
                           <div>
-                            <dt>{t(locale, "payout")}</dt>
-                            <dd>{t(locale, deposit.payout.value)}</dd>
+                            <dt>{t("payout")}</dt>
+                            <dd>{t(deposit.payout.value)}</dd>
                           </div>
                           {row.verified && (
                             <div>
-                              <dt>{t(locale, "verifiedOn")}</dt>
+                              <dt>{t("verifiedOn")}</dt>
                               <dd>
                                 <time dateTime={row.verified}>
-                                  {verificationDate(locale, row.verified)}
+                                  {verificationDate(row.verified)}
                                 </time>
+                                <RecheckNote
+                                  checkedOn={row.verified}
+                                  kind="rate"
+                                />
                               </dd>
                             </div>
                           )}
@@ -462,24 +460,24 @@ export function ParkMoneyView({
                       <div className="detail-catch">
                         <BadgeInfo size={16} aria-hidden="true" />
                         <p>
-                          <strong>{t(locale, "catch")}:</strong>{" "}
-                          {local(locale, row.offer.catch.value)}
+                          <strong>{t("catch")}:</strong>{" "}
+                          {local(row.offer.catch.value)}
                         </p>
                       </div>
                       <div className="detail-sources">
-                        <strong>{t(locale, "viewEvidence")}</strong>
+                        <strong>{t("viewEvidence")}</strong>
                         <ul>
                           {keySources.map((s) => (
                             <li key={s.id}>
                               <Link href={`${path}/sources/${s.id}${query}`}>
-                                {local(locale, s.title)}
+                                {local(s.title)}
                               </Link>
                             </li>
                           ))}
                           {otherSources.map((s) => (
                             <li key={s.id}>
                               <Link href={`${path}/sources/${s.id}${query}`}>
-                                {local(locale, s.title)}
+                                {local(s.title)}
                               </Link>
                             </li>
                           ))}
@@ -492,7 +490,7 @@ export function ParkMoneyView({
                               rel="noopener noreferrer"
                               className="inline-link"
                             >
-                              {t(locale, "official")}
+                              {t("official")}
                             </a>
                           )}
                       </div>
@@ -501,7 +499,6 @@ export function ParkMoneyView({
                 })}
               </div>
               <PaginationBar
-                locale={locale}
                 shown={visibleVerified.length}
                 total={filteredVerified.length}
                 onShowMore={() => setLimit((l) => l + PAGE_SIZE)}
@@ -510,36 +507,39 @@ export function ParkMoneyView({
           )
         ) : observed.length > 0 ? (
           filteredObserved.length === 0 ? (
-            <p className="empty-filter-msg">{t(locale, "noMatchingBanks")}</p>
+            <p className="empty-filter-msg">{t("noMatchingBanks")}</p>
           ) : (
             <>
               <div className="ranked-list">
                 {visibleObserved.map((row, idx) => (
                   <RankedResultRow
                     key={`${row.bankId}-${row.channel ?? "std"}-${idx}`}
-                    locale={locale}
                     rank={null}
                     isBest={idx === 0 && !q}
                     bankId={row.bankId}
                     bankName={row.bankName}
-                    subtitle={`${row.channel ?? (locale === "ne" ? "मानक" : "Standard")} · ${verificationDate(locale, row.checkedOn)}`}
-                    primaryFigure={`${numberText(locale, row.annualRate, 2)}%`}
+                    subtitle={`${row.channel ?? "Standard"} · ${verificationDate(row.checkedOn)}`}
+                    primaryFigure={`${numberText(row.annualRate, 2)}%`}
                     compareHref={`${home}/compare?a=${row.bankId}&product=fixed&term=${term}`}
                     profileHref={`${home}/banks/${row.bankId}`}
                   >
                     <dl className="detail-dl">
                       <div>
-                        <dt>{t(locale, "term")}</dt>
+                        <dt>{t("term")}</dt>
                         <dd>
-                          {numberText(locale, term)} {t(locale, "months")}
+                          {numberText(term)} {t("months")}
                         </dd>
                       </div>
                       <div>
-                        <dt>{t(locale, "checkedLabel")}</dt>
+                        <dt>{t("checkedLabel")}</dt>
                         <dd>
                           <time dateTime={row.checkedOn}>
-                            {verificationDate(locale, row.checkedOn)}
+                            {verificationDate(row.checkedOn)}
                           </time>
+                          <RecheckNote
+                            checkedOn={row.checkedOn}
+                            kind="rate"
+                          />
                         </dd>
                       </div>
                     </dl>
@@ -550,14 +550,13 @@ export function ParkMoneyView({
                         rel="noopener noreferrer"
                         className="inline-link"
                       >
-                        {t(locale, "officialSource")}
+                        {t("officialSource")}
                       </a>
                     </div>
                   </RankedResultRow>
                 ))}
               </div>
               <PaginationBar
-                locale={locale}
                 shown={visibleObserved.length}
                 total={filteredObserved.length}
                 onShowMore={() => setLimit((l) => l + PAGE_SIZE)}
@@ -571,13 +570,12 @@ export function ParkMoneyView({
               return (
                 <RankedResultRow
                   key={row.bank}
-                  locale={locale}
                   rank={null}
                   isBest={idx === 0 && !q}
                   bankId={row.bank}
                   bankName={row.bankName}
-                  subtitle={`${t(locale, "effective")}: ${row.effective}`}
-                  primaryFigure={`${numberText(locale, val, 2)}%`}
+                  subtitle={`${t("effective")}: ${row.effective}`}
+                  primaryFigure={`${numberText(val, 2)}%`}
                   compareHref={`${home}/compare?a=${row.bank}&product=fixed&term=${term}`}
                   profileHref={`${home}/banks/${row.bank}`}
                 >
@@ -588,7 +586,7 @@ export function ParkMoneyView({
                       rel="noopener noreferrer"
                       className="inline-link"
                     >
-                      {t(locale, "officialSource")}
+                      {t("officialSource")}
                     </a>
                   </div>
                 </RankedResultRow>
@@ -596,13 +594,13 @@ export function ParkMoneyView({
             })}
           </div>
         ) : (
-          <p className="empty-filter-msg">{t(locale, "noBankNotices")}</p>
+          <p className="empty-filter-msg">{t("noBankNotices")}</p>
         )}
       </section>
 
       <p className="quiet-footer-note">
         <Link className="inline-link" href={`${home}/resolve#fd-premature`}>
-          {t(locale, "fdPrematureTitle")}
+          {t("fdPrematureTitle")}
         </Link>
       </p>
     </div>

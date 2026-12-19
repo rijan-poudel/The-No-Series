@@ -3,7 +3,7 @@
 import { ArrowLeftRight, Check, ChevronDown, Search, X } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { BankAvatar } from "./bank-avatar";
-import { moneyPath, numberText, t, type Locale } from "./copy";
+import { moneyPath, numberText, t } from "./copy";
 
 export const pairProducts = [
   "all",
@@ -32,7 +32,6 @@ function normalizeQuery(text: string) {
 }
 
 function BankSlotPicker({
-  locale,
   label,
   slotKey,
   selectedId,
@@ -41,7 +40,6 @@ function BankSlotPicker({
   product,
   onSelect,
 }: {
-  locale: Locale;
   label: string;
   slotKey: "a" | "b";
   selectedId: string;
@@ -149,14 +147,13 @@ function BankSlotPicker({
               />
               <span className="bank-slot-name-col">
                 <strong>{selectedBank.name}</strong>
-                <small>
-                  {t(
-                    locale,
-                    selectedBank.kind === "commercial"
-                      ? "commercialBank"
-                      : "developmentBank",
-                  )}
-                </small>
+              <small>
+                {t(
+                  selectedBank.kind === "commercial"
+                    ? "commercialBank"
+                    : "developmentBank",
+                )}
+              </small>
               </span>
             </span>
           ) : (
@@ -167,7 +164,7 @@ function BankSlotPicker({
               >
                 ?
               </span>
-              <span>{t(locale, "chooseBankPlaceholder")}</span>
+              <span>{t("chooseBankPlaceholder")}</span>
             </span>
           )}
           <ChevronDown
@@ -181,7 +178,7 @@ function BankSlotPicker({
           <button
             type="button"
             className="bank-slot-clear"
-            aria-label={`${t(locale, "clearBank")} ${selectedBank.name}`}
+            aria-label={`${t("clearBank")} ${selectedBank.name}`}
             onClick={() => onSelect("")}
           >
             <X size={15} aria-hidden="true" />
@@ -203,8 +200,8 @@ function BankSlotPicker({
               aria-activedescendant={
                 activeOption ? `${listboxId}-${activeOption.id}` : undefined
               }
-              aria-label={t(locale, "searchBankToPick")}
-              placeholder={t(locale, "searchBankToPick")}
+              aria-label={t("searchBankToPick")}
+              placeholder={t("searchBankToPick")}
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -238,7 +235,7 @@ function BankSlotPicker({
           >
             {filtered.length === 0 ? (
               <li className="bank-picker-empty">
-                {t(locale, "noMatchingBanks")}
+                {t("noMatchingBanks")}
               </li>
             ) : (
               filtered.map((bank, idx) => {
@@ -274,15 +271,12 @@ function BankSlotPicker({
                       <strong>{bank.name}</strong>
                       <small>
                         {hasCoverage
-                          ? locale === "ne"
-                            ? "डेटा उपलब्ध"
-                            : "Data available"
+                          ? "Data available"
                           : t(
-                              locale,
-                              bank.kind === "commercial"
-                                ? "commercialBank"
-                                : "developmentBank",
-                            )}
+                            bank.kind === "commercial"
+                              ? "commercialBank"
+                              : "developmentBank",
+                          )}
                       </small>
                     </span>
                     {isSelected && (
@@ -304,7 +298,6 @@ function BankSlotPicker({
 }
 
 export function BankPickerForm({
-  locale,
   options,
   initialProduct,
   first,
@@ -313,7 +306,6 @@ export function BankPickerForm({
   terms,
   balance,
 }: {
-  locale: Locale;
   options: PickerBankOption[];
   initialProduct: PairProduct;
   first: string;
@@ -332,12 +324,11 @@ export function BankPickerForm({
   return (
     <form
       className="compare-picker-card"
-      action={moneyPath(locale) + "/compare#results"}
+      action={moneyPath() + "/compare#results"}
     >
       <div className="compare-slots-row">
         <BankSlotPicker
-          locale={locale}
-          label={t(locale, "firstBank")}
+          label={t("firstBank")}
           slotKey="a"
           selectedId={a}
           otherId={b}
@@ -349,7 +340,7 @@ export function BankPickerForm({
         <button
           type="button"
           className="swap-banks-btn"
-          aria-label={t(locale, "swapBanks")}
+          aria-label={t("swapBanks")}
           disabled={!a && !b}
           onClick={() => {
             setA(b);
@@ -360,8 +351,7 @@ export function BankPickerForm({
         </button>
 
         <BankSlotPicker
-          locale={locale}
-          label={t(locale, "secondBank")}
+          label={t("secondBank")}
           slotKey="b"
           selectedId={b}
           otherId={a}
@@ -373,7 +363,7 @@ export function BankPickerForm({
 
       <div className="compare-options-row">
         <label className="compare-field">
-          <span>{t(locale, "focusProduct")}</span>
+          <span>{t("focusProduct")}</span>
           <select
             name="product"
             value={product}
@@ -381,7 +371,7 @@ export function BankPickerForm({
           >
             {pairProducts.map((key) => (
               <option key={key} value={key}>
-                {t(locale, key === "all" ? "allProducts" : key)}
+                {t(key === "all" ? "allProducts" : key)}
               </option>
             ))}
           </select>
@@ -389,11 +379,11 @@ export function BankPickerForm({
 
         {showTerm && (
           <label className="compare-field">
-            <span>{t(locale, "term")}</span>
+            <span>{t("term")}</span>
             <select name="term" defaultValue={term}>
               {terms.map((value) => (
                 <option key={value} value={value}>
-                  {numberText(locale, value)} {t(locale, "months")}
+                  {numberText(value)} {t("months")}
                 </option>
               ))}
             </select>
@@ -402,7 +392,7 @@ export function BankPickerForm({
 
         {showBalance && (
           <label className="compare-field">
-            <span>{t(locale, "myBalance")}</span>
+            <span>{t("myBalance")}</span>
             <input
               name="balance"
               inputMode="decimal"
@@ -418,7 +408,7 @@ export function BankPickerForm({
           className="btn btn-primary compare-submit-btn"
           disabled={!a || !b || a === b}
         >
-          {t(locale, "intentCompare")}
+          {t("intentCompare")}
         </button>
       </div>
     </form>

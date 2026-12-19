@@ -226,11 +226,8 @@ export function publishFixture(
   const citation = {
     ...previousCitation,
     id: id + "-rate",
-    locator: {
-      en: "Synthetic notice row " + next.offer,
-      ne: "काल्पनिक सूचनाको हरफ " + next.offer,
-    },
-    excerpt: { en: next.rate + "% per year.", ne: next.rate + "% प्रतिवर्ष।" },
+    locator: "Synthetic notice row " + next.offer,
+    excerpt: next.rate + "% per year.",
     effective: next.effective,
     verified,
   };
