@@ -5,6 +5,7 @@ export default async function NeCatchAll({
 }: {
   params: Promise<{ path: string[] }>;
 }) {
-  const path = (await params).path.join("/");
-  permanentRedirect("/money/" + path);
+  const segments = (await params).path;
+  const trimmed = segments[0] === "money" ? segments.slice(1) : segments;
+  permanentRedirect(trimmed.length ? "/money/" + trimmed.join("/") : "/money");
 }

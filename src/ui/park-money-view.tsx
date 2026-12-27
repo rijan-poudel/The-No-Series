@@ -1,34 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { BadgeInfo } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { Release } from "../domain/model";
-import {
-  depositTerms,
-  editorialPicks,
-  highestRateFirst,
-} from "../domain/picks";
-import {
-  amountText,
-  local,
-  moneyPath,
-  numberText,
-  productPath,
-  t,
-} from "./copy";
-import { InfoTip } from "./info-tip";
-import { RecheckNote } from "./freshness";
-import { HorizontalBarChart, type ChartDatum } from "./rate-chart";
-import {
-  CategorySwitcherBar,
-  DemoNotice,
-  HeadlineAnswerCard,
-  PaginationBar,
-  RankedResultRow,
-  StickyFilterBar,
-} from "./results-primitives";
-import { verificationDate } from "./verification-date";
+import type { depositTerms, editorialPicks } from "../domain/picks";
+import { amountText, moneyPath, numberText, productPath, t } from "./copy";
+import { StitchBackRow } from "./shell";
 
 export type FdPickRow = ReturnType<typeof editorialPicks>["rows"][number];
 
@@ -50,18 +28,45 @@ export type LiveNoticeItem = {
   rate: string;
 };
 
-const PAGE_SIZE = 5;
+export type ParkDirectoryBank = {
+  id: string;
+  name: string;
+  kind: "commercial" | "development";
+  fdRate: string | null;
+  fdMinNpr: string | null;
+  fdPayout: "maturity" | "quarterly" | null;
+  fdStatus: "observed" | "missing" | "unavailable";
+  fdSource: string | null;
+  fdChecked: string | null;
+  fdEffective: string | null;
+  savRate: string | null;
+  savMinNpr: string | null;
+  savAccount: string | null;
+  savSource: string | null;
+};
+
+export type ParkSavingsItem = {
+  id: string;
+  name: string;
+  kind: "commercial" | "development";
+  account: string;
+  annualPercent: string;
+  minimumNpr: string | null;
+  belowMinimumFeeNpr: string | null;
+  source: string;
+  checkedOn: string;
+  edition: string;
+};
+
+const DEFAULT_VISIBLE = 12;
 
 export function ParkMoneyView({
   term,
   payout,
   releaseKind,
-  releaseRevoked,
-  unavailable,
   verifiedRows,
-  leaderIds,
-  observed,
-  notices,
+  directoryBanks,
+  savingsItems,
 }: {
   term: (typeof depositTerms)[number];
   payout: "maturity" | "quarterly";
@@ -72,537 +77,472 @@ export function ParkMoneyView({
   leaderIds: string[];
   observed: ObservedFdItem[];
   notices: LiveNoticeItem[];
+  directoryBanks: ParkDirectoryBank[];
+  savingsItems: ParkSavingsItem[];
 }) {
-  const [search, setSearch] = useState("");
-  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [mode, setMode] = useState<"fd" | "sav">("fd");
+  const [activeClass, setActiveClass] = useState<
+    "all" | "commercial" | "development"
+  >("all");
+  const [query, setQuery] = useState("");
+  const [showAll, setShowAll] = useState(false);
+
   const home = moneyPath();
   const path = productPath("fixed-deposits");
   const isDemo = releaseKind === "demo";
-  const query = `?term=${term}&payout=${payout}`;
 
-  const q = search.trim().toLowerCase();
+  const commercialCount = directoryBanks.filter(
+    (b) => b.kind === "commercial",
+  ).length;
+  const devCount = directoryBanks.filter(
+    (b) => b.kind === "development",
+  ).length;
 
-  // Verified 31-day picks (present in approved releases or demo mode)
-  const filteredVerified = useMemo(() => {
-    if (!q) return verifiedRows;
-    return verifiedRows.filter((row) =>
-      local(row.institution.name).toLowerCase().includes(q),
-    );
-  }, [verifiedRows, q]);
+  const isSavings = mode === "sav";
 
-  // Observed official notices (public mode awaiting 31-day release review)
-  const filteredObserved = useMemo(() => {
-    if (!q) return observed;
-    return observed.filter(
-      (row) =>
-        row.bankName.toLowerCase().includes(q) ||
-        row.bankId.toLowerCase().includes(q) ||
-        (row.channel ?? "").toLowerCase().includes(q),
-    );
-  }, [observed, q]);
+  type DisplayRow = {
+    id: string;
+    name: string;
+    kind: "commercial" | "development";
+    rate: number | null;
+    rateStr: string | null;
+    col2: string;
+    col3: string;
+    sub?: string;
+    status: "observed" | "missing" | "unavailable";
+    source: string | null;
+  };
 
-  // Notices arrive in source order. Order them by rate so the headline and the
-  // highlighted bar name the highest published reading.
-  const orderedNotices = useMemo(() => highestRateFirst(notices), [notices]);
-
-  const filteredNotices = useMemo(() => {
-    if (!q) return orderedNotices;
-    return orderedNotices.filter(
-      (row) =>
-        row.bankName.toLowerCase().includes(q) ||
-        row.bank.toLowerCase().includes(q),
-    );
-  }, [orderedNotices, q]);
-
-  const hasVerified = verifiedRows.length > 0;
-  const topVerified = verifiedRows[0];
-  const topObserved = observed[0];
-  const topNotice = orderedNotices[0];
-
-  const chartData: ChartDatum[] = useMemo(() => {
-    if (hasVerified) {
-      return filteredVerified.slice(0, 8).map((row) => ({
-        id: row.offer.id,
-        label: local(row.institution.name),
-        value: Number(row.value),
-        displayValue: `${numberText(row.value, 2)}%`,
-        isBest: leaderIds.includes(row.offer.id),
+  const rows: DisplayRow[] = useMemo(() => {
+    if (isSavings) {
+      return savingsItems.map((s) => ({
+        id: s.id,
+        name: s.name,
+        kind: s.kind,
+        rate: Number(s.annualPercent),
+        rateStr: s.annualPercent,
+        col2:
+          s.minimumNpr === null
+            ? "Unconfirmed"
+            : Number(s.minimumNpr) === 0
+              ? "NPR 0"
+              : amountText(s.minimumNpr),
+        col3: s.edition,
+        sub: s.account,
+        status: "observed" as const,
+        source: s.source,
       }));
     }
-    if (filteredObserved.length > 0) {
-      const seen = new Set<string>();
-      const topByBank: ObservedFdItem[] = [];
-      for (const row of filteredObserved) {
-        if (!seen.has(row.bankId)) {
-          seen.add(row.bankId);
-          topByBank.push(row);
-        }
-      }
-      const bestRate = topByBank[0]?.annualRate;
-      return topByBank.slice(0, 10).map((row) => ({
-        id: row.bankId + (row.channel ?? ""),
-        label: row.bankName,
-        value: Number(row.annualRate),
-        displayValue: `${numberText(row.annualRate, 2)}%`,
-        isBest: row.annualRate === bestRate,
-      }));
-    }
-    return filteredNotices.slice(0, 10).map((row, idx) => {
-      const val = row.rate.replace("%", "");
-      return {
-        id: row.bank,
-        label: row.bankName,
-        value: Number(val),
-        displayValue: `${numberText(val, 2)}%`,
-        isBest: idx === 0,
-      };
-    });
-  }, [
-    hasVerified,
-    filteredVerified,
-    filteredObserved,
-    filteredNotices,
-    leaderIds,
-  ]);
+    return directoryBanks.map((b) => ({
+      id: b.id,
+      name: b.name,
+      kind: b.kind,
+      rate: b.fdRate !== null ? Number(b.fdRate) : null,
+      rateStr: b.fdRate,
+      col2:
+        b.fdMinNpr !== null
+          ? amountText(b.fdMinNpr)
+          : b.fdStatus === "observed"
+            ? "See bank"
+            : "—",
+      col3:
+        b.fdPayout === "quarterly"
+          ? "Quarterly"
+          : b.fdPayout === "maturity"
+            ? "At maturity"
+            : b.fdStatus === "observed"
+              ? "Pending"
+              : b.fdStatus === "unavailable"
+                ? "Unavailable"
+                : "Unconfirmed",
+      status: b.fdStatus,
+      source: b.fdSource,
+    }));
+  }, [isSavings, savingsItems, directoryBanks]);
 
-  const visibleVerified = filteredVerified.slice(0, limit);
-  const visibleObserved = filteredObserved.slice(0, limit);
+  const classFiltered = useMemo(
+    () => rows.filter((r) => activeClass === "all" || r.kind === activeClass),
+    [rows, activeClass],
+  );
+
+  const sortedAll = useMemo(
+    () =>
+      classFiltered.slice().sort((a, b) => {
+        if (a.rate !== null && b.rate !== null) return b.rate - a.rate;
+        if (a.rate !== null) return -1;
+        if (b.rate !== null) return 1;
+        return a.name.localeCompare(b.name);
+      }),
+    [classFiltered],
+  );
+
+  const withRates = sortedAll.filter((r) => r.rate !== null);
+  const top3 = withRates.slice(0, 3);
+  const maxRate = withRates[0]?.rate ?? 0;
+
+  const bestOverall = rows
+    .filter((r) => r.rate !== null)
+    .sort((a, b) => (b.rate ?? 0) - (a.rate ?? 0))[0];
+  const bestComm = rows
+    .filter((r) => r.kind === "commercial" && r.rate !== null)
+    .sort((a, b) => (b.rate ?? 0) - (a.rate ?? 0))[0];
+
+  const q = query.trim().toLowerCase();
+  const filtered = sortedAll.filter(
+    (r) =>
+      !q ||
+      r.name.toLowerCase().includes(q) ||
+      (r.sub ?? "").toLowerCase().includes(q),
+  );
+  const visible =
+    showAll || q.length > 0 ? filtered : filtered.slice(0, DEFAULT_VISIBLE);
+
+  const termLabel = isSavings ? "Savings Account" : `${term}m Fixed Deposit`;
+
+  const dotClass = (rate: number | null) => {
+    if (rate === null) return "st-dot-muted";
+    if (rate >= maxRate - 0.35) return "st-dot-mint";
+    if (rate >= maxRate - 0.85) return "st-dot-blue";
+    return "st-dot-tangerine";
+  };
+
+  function renderGroup(title: string, pillClass: string, list: DisplayRow[]) {
+    if (!list.length) return null;
+    const countLabel = `${list.length} ${list.length === 1 ? "bank" : "banks"}`;
+    return (
+      <div className="st-group-card" key={title}>
+        <div className="st-group-head">
+          <span className={pillClass}>{title}</span>
+          <span className="st-group-count">{countLabel}</span>
+        </div>
+        {list.map((item) => (
+          <div className="st-group-row st-cols-fd" key={item.id}>
+            <div className="st-row-bank-cell">
+              <div className="st-row-bank-main">
+                <span
+                  className={`st-tier-dot ${dotClass(item.rate)}`}
+                  aria-hidden="true"
+                />
+                <div>
+                  <Link
+                    href={`${home}/banks/${item.id}`}
+                    className="st-row-bank-link"
+                  >
+                    {item.name}
+                  </Link>
+                  {item.sub && (
+                    <span className="st-row-bank-sub">{item.sub}</span>
+                  )}
+                </div>
+              </div>
+              <span className="st-row-mobile-val">
+                {item.rateStr !== null ? `${numberText(item.rateStr, 2)}%` : "—"}
+              </span>
+            </div>
+
+            <div className="st-row-kv">
+              <span className="st-row-mobile-label">
+                {isSavings ? "Min NPR" : "Min Deposit"}
+              </span>
+              <span>{item.col2}</span>
+            </div>
+
+            <div className="st-row-kv">
+              <span className="st-row-mobile-label">
+                {isSavings ? "Edition" : "Payout"}
+              </span>
+              <span>{item.col3}</span>
+            </div>
+
+            <div className="st-only-desktop st-text-right">
+              {item.rateStr !== null ? (
+                <span className="st-row-val-blue">
+                  {numberText(item.rateStr, 2)}%
+                </span>
+              ) : (
+                <span className="st-row-val-muted">
+                  {item.status === "unavailable" ? "Unavailable" : "Pending"}
+                </span>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   return (
-    <div className="container results-page">
-      <CategorySwitcherBar active="fixed" />
+    <div className="st-page">
+      <StitchBackRow />
 
-      <header className="results-header">
-        <div className="results-title-row">
-          <h1>{t("parkMoneyTitle")}</h1>
+      <section aria-labelledby="page-title" className="st-cat-hero">
+        <div className="st-cat-hero-media">
+          <img
+            src="/images/hero-park-money.jpg"
+            alt="Fixed deposits and savings 3D illustration"
+          />
         </div>
-
-        {isDemo && <DemoNotice />}
-      </header>
-
-      {/* Answer-First Headline + Rich Chart Side-by-Side Above the Fold */}
-      <div className={chartData.length > 0 ? "results-top-fold" : undefined}>
-        <div className="results-top-left">
-          {hasVerified && topVerified ? (
-            <HeadlineAnswerCard
-              badge={t("bestChoiceLabel")}
-              badgeInfo={t("rankedRateAge")}
-              isVerifiedRelease
-              bankId={topVerified.institution.id}
-              bankName={local(topVerified.institution.name)}
-              subtitle={
-                local(topVerified.offer.name) +
-                (topVerified.institution.fictional
-                  ? ` · ${t("demoShort")}`
-                  : "")
-              }
-              figure={numberText(
-                topVerified.value,
-                topVerified.value.split(".")[1]?.length ?? 2,
-              )}
-              figureUnit="%"
-              qualifier={`${numberText(term)} ${t("months")} · ${t(payout)} · ${t(
-                topVerified.offer.product === "fixed-deposits" &&
-                  topVerified.offer.principal.value.includeMin
-                  ? "depositFrom"
-                  : "depositAbove",
-              )} ${amountText(
-                topVerified.offer.product === "fixed-deposits"
-                  ? topVerified.offer.principal.value.min
-                  : "0",
-              )}`}
-              catchText={local(topVerified.offer.catch.value)}
-              sourceUrl={
-                topVerified.evidence[0]
-                  ? path + "/sources/" + topVerified.evidence[0].id + query
-                  : topVerified.institution.officialUrl
-              }
-              sourceLabel={
-                topVerified.evidence[0]
-                  ? local(topVerified.evidence[0].title)
-                  : t("official")
-              }
-              checkedLabel={
-                topVerified.verified
-                  ? verificationDate(topVerified.verified)
-                  : undefined
-              }
-              checkedDatetime={topVerified.verified}
-              recheck={
-                topVerified.verified
-                  ? { checkedOn: topVerified.verified, kind: "rate" }
-                  : undefined
-              }
-              compareHref={`${home}/compare?a=${topVerified.institution.id}&product=fixed&term=${term}`}
-            />
-          ) : (
-            <>
-              {topObserved ? (
-                <HeadlineAnswerCard
-                  badge={t("highestObservedLabel")}
-                  badgeInfo={`${t(
-                    unavailable
-                      ? "unavailablePicks"
-                      : releaseRevoked
-                        ? "revoked"
-                        : "noVerifiedPicks",
-                  )} ${t("rankedRateAge")}`}
-                  bankId={topObserved.bankId}
-                  bankName={topObserved.bankName}
-                  figure={numberText(topObserved.annualRate, 2)}
-                  figureUnit="%"
-                  qualifier={`${numberText(term)} ${t("months")} · ${t(payout)} · ${
-                    topObserved.channel ?? "Standard"
-                  }`}
-                  catchText={t("depositCatchLead")}
-                  sourceUrl={topObserved.source}
-                  sourceLabel={t("officialSource")}
-                  checkedLabel={verificationDate(topObserved.checkedOn)}
-                  checkedDatetime={topObserved.checkedOn}
-                  recheck={{ checkedOn: topObserved.checkedOn, kind: "rate" }}
-                  compareHref={`${home}/compare?a=${topObserved.bankId}&product=fixed&term=${term}`}
-                />
-              ) : topNotice ? (
-                <HeadlineAnswerCard
-                  badge={t("publishedRates")}
-                  badgeInfo={`${t(
-                    unavailable
-                      ? "unavailablePicks"
-                      : releaseRevoked
-                        ? "revoked"
-                        : "noVerifiedPicks",
-                  )} ${t("rankedRateAge")}`}
-                  bankId={topNotice.bank}
-                  bankName={topNotice.bankName}
-                  figure={numberText(
-                    topNotice.rate.replace("%", ""),
-                    2,
-                  )}
-                  figureUnit="%"
-                  qualifier={`${numberText(term)} ${t("months")} · NPR`}
-                  sourceUrl={topNotice.url}
-                  sourceLabel={t("officialSource")}
-                  checkedLabel={topNotice.effective}
-                  checkedDatetime={topNotice.effective}
-                  compareHref={`${home}/compare?a=${topNotice.bank}&product=fixed&term=${term}`}
-                />
-              ) : (
-                <div className="empty-filter-msg" role="status">
-                  <p>
-                    {t(
-                      unavailable
-                        ? "unavailablePicks"
-                        : releaseRevoked
-                          ? "revoked"
-                          : "noVerifiedPicks",
-                    )}
-                  </p>
-                </div>
-              )}
-            </>
+        <div className="st-cat-hero-body">
+          {bestOverall && bestOverall.rateStr && (
+            <div>
+              <span className="st-mint-pill">
+                Best {isSavings ? "Savings" : `${term}m FD`}:{" "}
+                {bestOverall.name.split(" ")[0]}{" "}
+                {numberText(bestOverall.rateStr, 2)}%
+                {bestComm &&
+                  bestComm.id !== bestOverall.id &&
+                  bestComm.rateStr &&
+                  ` · Commercial: ${bestComm.name.replace(" Bank", "")} ${numberText(bestComm.rateStr, 2)}%`}
+              </span>
+            </div>
           )}
-        </div>
 
-        {chartData.length > 0 && (
-          <div className="results-top-right">
-            <HorizontalBarChart
-              title={t("chartTitleRates")}
-              summary={`${t("chartTitleRates")}: ${chartData
-                .slice(0, 3)
-                .map((d) => `${d.label} ${d.displayValue}`)
-                .join(", ")}`}
-              data={chartData.slice(0, 7)}
-              unitHeader={t("annualRate")}
-            />
-          </div>
-        )}
-      </div>
-
-      {/* Sticky Filter Bar */}
-      <StickyFilterBar
-        searchValue={search}
-        onSearchChange={(v) => {
-          setSearch(v);
-          setLimit(PAGE_SIZE);
-        }}
-        searchPlaceholder="Filter by bank…"
-      >
-        <div
-          className="filter-group"
-          role="group"
-          aria-label={t("term")}
-        >
-          {depositTerms.map((m) => (
-            <Link
-              key={m}
-              href={`${path}?term=${m}&payout=${payout}`}
-              className={`filter-pill${m === term ? " filter-pill-active" : ""}`}
-              aria-current={m === term ? "true" : undefined}
-            >
-              {numberText(m)}
-              {"m"}
-            </Link>
-          ))}
-        </div>
-        <div
-          className="filter-group"
-          role="group"
-          aria-label={t("payout")}
-        >
-          {(["maturity", "quarterly"] as const).map((p) => (
-            <Link
-              key={p}
-              href={`${path}?term=${term}&payout=${p}`}
-              className={`filter-pill${p === payout ? " filter-pill-active" : ""}`}
-              aria-current={p === payout ? "true" : undefined}
-            >
-              {t(p)}
-            </Link>
-          ))}
-        </div>
-      </StickyFilterBar>
-
-      {/* Ranked / Observed List */}
-      <section className="ranked-list-section" id="picks">
-        <div className="section-subhead">
-          <div className="section-title-with-info">
-            <h2>
-              {hasVerified
-                ? t("highestRate")
-                : observed.length > 0
-                  ? t("observedRatesTitle")
-                  : t("publishedRates")}
-            </h2>
-            {!hasVerified && observed.length > 0 && (
-              <InfoTip label={t("observedRatesTitle")}>
-                <p>{t("observedRatesNote")}</p>
-              </InfoTip>
+          <h1 id="page-title">{t("parkMoneyTitle")}</h1>
+          <p className="st-cat-hero-desc">
+            Published individual deposit rates across {directoryBanks.length}{" "}
+            banks in Nepal, grouped by bank class.
+            {!isDemo && verifiedRows.length === 0 && (
+              <> {t("noVerifiedPicks")}</>
             )}
-          </div>
-          <span className="section-meta-count tabular">
-            {numberText(
-              hasVerified
-                ? filteredVerified.length
-                : observed.length > 0
-                  ? filteredObserved.length
-                  : filteredNotices.length,
-            )}{" "}
-            {"results"}
-          </span>
-        </div>
+          </p>
 
-        {hasVerified ? (
-          filteredVerified.length === 0 ? (
-            <p className="empty-filter-msg">{t("noMatchingBanks")}</p>
-          ) : (
-            <>
-              <div className="ranked-list">
-                {visibleVerified.map((row, idx) => {
-                  const isLeader = leaderIds.includes(row.offer.id);
-                  const deposit =
-                    row.offer.product === "fixed-deposits" ? row.offer : null;
-                  const keyIds = new Set(row.keyCitations);
-                  const keySources = row.evidence.filter((s) =>
-                    keyIds.has(s.id),
-                  );
-                  const otherSources = row.evidence.filter(
-                    (s) => !keyIds.has(s.id),
-                  );
-                  return (
-                    <RankedResultRow
-                      key={row.offer.id}
-                      rank={isLeader ? 1 : idx + 1}
-                      isBest={isLeader}
-                      bankId={row.institution.id}
-                      bankName={local(row.institution.name)}
-                      subtitle={local(row.offer.name)}
-                      badge={
-                        row.institution.fictional
-                          ? t("demoShort")
-                          : isLeader
-                            ? t("bestChoiceLabel")
-                            : undefined
-                      }
-                      primaryFigure={`${numberText(row.value, 2)}%`}
-                      compareHref={`${home}/compare?a=${row.institution.id}&product=fixed&term=${term}`}
-                      profileHref={`${home}/banks/${row.institution.id}`}
-                    >
-                      {deposit && (
-                        <dl className="detail-dl">
-                          <div>
-                            <dt>{t("depositFrom")}</dt>
-                            <dd>
-                              {amountText(deposit.principal.value.min)}{" "}
-                              –{" "}
-                              {amountText(deposit.principal.value.max)}
-                            </dd>
-                          </div>
-                          <div>
-                            <dt>{t("payout")}</dt>
-                            <dd>{t(deposit.payout.value)}</dd>
-                          </div>
-                          {row.verified && (
-                            <div>
-                              <dt>{t("verifiedOn")}</dt>
-                              <dd>
-                                <time dateTime={row.verified}>
-                                  {verificationDate(row.verified)}
-                                </time>
-                                <RecheckNote
-                                  checkedOn={row.verified}
-                                  kind="rate"
-                                />
-                              </dd>
-                            </div>
-                          )}
-                        </dl>
-                      )}
-                      <div className="detail-catch">
-                        <BadgeInfo size={16} aria-hidden="true" />
-                        <p>
-                          <strong>{t("catch")}:</strong>{" "}
-                          {local(row.offer.catch.value)}
-                        </p>
-                      </div>
-                      <div className="detail-sources">
-                        <strong>{t("viewEvidence")}</strong>
-                        <ul>
-                          {keySources.map((s) => (
-                            <li key={s.id}>
-                              <Link href={`${path}/sources/${s.id}${query}`}>
-                                {local(s.title)}
-                              </Link>
-                            </li>
-                          ))}
-                          {otherSources.map((s) => (
-                            <li key={s.id}>
-                              <Link href={`${path}/sources/${s.id}${query}`}>
-                                {local(s.title)}
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                        {!row.institution.fictional &&
-                          row.institution.officialUrl && (
-                            <a
-                              href={row.institution.officialUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-link"
-                            >
-                              {t("official")}
-                            </a>
-                          )}
-                      </div>
-                    </RankedResultRow>
-                  );
-                })}
-              </div>
-              <PaginationBar
-                shown={visibleVerified.length}
-                total={filteredVerified.length}
-                onShowMore={() => setLimit((l) => l + PAGE_SIZE)}
-              />
-            </>
-          )
-        ) : observed.length > 0 ? (
-          filteredObserved.length === 0 ? (
-            <p className="empty-filter-msg">{t("noMatchingBanks")}</p>
-          ) : (
-            <>
-              <div className="ranked-list">
-                {visibleObserved.map((row, idx) => (
-                  <RankedResultRow
-                    key={`${row.bankId}-${row.channel ?? "std"}-${idx}`}
-                    rank={null}
-                    isBest={idx === 0 && !q}
-                    bankId={row.bankId}
-                    bankName={row.bankName}
-                    subtitle={`${row.channel ?? "Standard"} · ${verificationDate(row.checkedOn)}`}
-                    primaryFigure={`${numberText(row.annualRate, 2)}%`}
-                    compareHref={`${home}/compare?a=${row.bankId}&product=fixed&term=${term}`}
-                    profileHref={`${home}/banks/${row.bankId}`}
-                  >
-                    <dl className="detail-dl">
-                      <div>
-                        <dt>{t("term")}</dt>
-                        <dd>
-                          {numberText(term)} {t("months")}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>{t("checkedLabel")}</dt>
-                        <dd>
-                          <time dateTime={row.checkedOn}>
-                            {verificationDate(row.checkedOn)}
-                          </time>
-                          <RecheckNote
-                            checkedOn={row.checkedOn}
-                            kind="rate"
-                          />
-                        </dd>
-                      </div>
-                    </dl>
-                    <div className="detail-sources">
-                      <a
-                        href={row.source}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-link"
-                      >
-                        {t("officialSource")}
-                      </a>
-                    </div>
-                  </RankedResultRow>
-                ))}
-              </div>
-              <PaginationBar
-                shown={visibleObserved.length}
-                total={filteredObserved.length}
-                onShowMore={() => setLimit((l) => l + PAGE_SIZE)}
-              />
-            </>
-          )
-        ) : filteredNotices.length > 0 ? (
-          <div className="ranked-list">
-            {filteredNotices.slice(0, limit).map((row, idx) => {
-              const val = row.rate.replace("%", "");
-              return (
-                <RankedResultRow
-                  key={row.bank}
-                  rank={null}
-                  isBest={idx === 0 && !q}
-                  bankId={row.bank}
-                  bankName={row.bankName}
-                  subtitle={`${t("effective")}: ${row.effective}`}
-                  primaryFigure={`${numberText(val, 2)}%`}
-                  compareHref={`${home}/compare?a=${row.bank}&product=fixed&term=${term}`}
-                  profileHref={`${home}/banks/${row.bank}`}
-                >
-                  <div className="detail-sources">
-                    <a
-                      href={row.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-link"
-                    >
-                      {t("officialSource")}
-                    </a>
-                  </div>
-                </RankedResultRow>
-              );
-            })}
+          <div className="st-pill-row" role="group" aria-label="Deposit term">
+            {([12, 6, 3] as const).map((m) => (
+              <Link
+                key={m}
+                href={`${path}?term=${m}&payout=${payout}`}
+                onClick={() => setMode("fd")}
+                className={`st-filter-pill ${!isSavings && term === m ? "is-active" : ""}`}
+                aria-current={!isSavings && term === m ? "page" : undefined}
+              >
+                {m}m FD
+              </Link>
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                setMode("sav");
+                setShowAll(false);
+              }}
+              className={`st-filter-pill ${isSavings ? "is-active" : ""}`}
+              aria-pressed={isSavings}
+            >
+              Savings
+            </button>
           </div>
-        ) : (
-          <p className="empty-filter-msg">{t("noBankNotices")}</p>
-        )}
+        </div>
       </section>
 
-      <p className="quiet-footer-note">
-        <Link className="inline-link" href={`${home}/resolve#fd-premature`}>
-          {t("fdPrematureTitle")}
-        </Link>
-      </p>
+      {isDemo && (
+        <div className="st-demo-banner">
+          <span>{t("demo")}</span>
+          {verifiedRows[0] && (
+            <span>
+              · Demo lead: {verifiedRows[0].institution.name}{" "}
+              {numberText(verifiedRows[0].value, 2)}%
+            </span>
+          )}
+        </div>
+      )}
+
+      {top3.length > 0 && (
+        <section
+          aria-label="Top 3 deposit rates"
+          className="st-podium-section"
+        >
+          <div className="st-section-head">
+            <h2>Top 3 right now</h2>
+            <span className="st-section-meta">{termLabel}</span>
+          </div>
+          <div className="st-podium-grid">
+            {top3.map((item, idx) => (
+              <Link
+                key={item.id}
+                href={`${home}/banks/${item.id}`}
+                className={`st-podium-card ${idx === 0 ? "st-podium-card-first" : ""}`}
+              >
+                <div className="st-podium-top">
+                  <span
+                    className={idx === 0 ? "st-mint-pill" : "st-neutral-pill"}
+                  >
+                    #{idx + 1} · {item.kind === "commercial" ? "Class A" : "Class B"}
+                  </span>
+                  <span className="st-podium-figure">
+                    {item.rateStr !== null
+                      ? `${numberText(item.rateStr, 2)}%`
+                      : "—"}
+                  </span>
+                </div>
+                <div>
+                  <h3 className="st-podium-name">{item.name}</h3>
+                  <p className="st-podium-sub">
+                    {isSavings
+                      ? `${item.sub ?? ""} · ${item.col2}`
+                      : `${item.col3} · ${item.col2}`}
+                  </p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section
+        aria-label={isSavings ? "Banks with savings readings" : "All 37 banks"}
+        className="st-dir-section"
+      >
+        <div className="st-dir-head-card">
+          <div className="st-dir-toolbar">
+            <div className="st-search-wrap">
+              <span className="st-search-icon" aria-hidden="true">
+                <Search size={16} />
+              </span>
+              <input
+                type="search"
+                className="st-search-input"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={`Search ${rows.length} banks...`}
+                aria-label="Search banks"
+              />
+            </div>
+
+            <div
+              className="st-pill-row"
+              role="group"
+              aria-label="Bank class filter"
+            >
+              <button
+                type="button"
+                className={`st-filter-pill st-filter-pill-sm ${activeClass === "all" ? "is-active" : ""}`}
+                onClick={() => {
+                  setActiveClass("all");
+                  setShowAll(false);
+                }}
+              >
+                All ({rows.length})
+              </button>
+              <button
+                type="button"
+                className={`st-filter-pill st-filter-pill-sm ${activeClass === "commercial" ? "is-active" : ""}`}
+                onClick={() => {
+                  setActiveClass("commercial");
+                  setShowAll(false);
+                }}
+              >
+                Commercial (
+                {isSavings
+                  ? savingsItems.filter((s) => s.kind === "commercial").length
+                  : commercialCount}
+                )
+              </button>
+              <button
+                type="button"
+                className={`st-filter-pill st-filter-pill-sm ${activeClass === "development" ? "is-active" : ""}`}
+                onClick={() => {
+                  setActiveClass("development");
+                  setShowAll(false);
+                }}
+              >
+                Development (
+                {isSavings
+                  ? savingsItems.filter((s) => s.kind === "development").length
+                  : devCount}
+                )
+              </button>
+            </div>
+          </div>
+
+          <div className="st-col-bar st-cols-fd">
+            <span>Bank</span>
+            <span>{isSavings ? "Min Balance (NPR)" : "Min Deposit (NPR)"}</span>
+            <span>{isSavings ? "Edition" : "Payout"}</span>
+            <span className="st-text-right">Rate (%)</span>
+          </div>
+        </div>
+
+        {visible.length === 0 ? (
+          <div className="st-empty-card">No matching banks found.</div>
+        ) : activeClass === "all" ? (
+          <>
+            {renderGroup(
+              "Development Banks (Class B)",
+              "st-mint-pill",
+              visible.filter((r) => r.kind === "development"),
+            )}
+            {renderGroup(
+              "Commercial Banks (Class A)",
+              "st-blue-pill",
+              visible.filter((r) => r.kind === "commercial"),
+            )}
+          </>
+        ) : (
+          renderGroup(
+            activeClass === "commercial"
+              ? "Commercial Banks (Class A)"
+              : "Development Banks (Class B)",
+            activeClass === "commercial" ? "st-blue-pill" : "st-mint-pill",
+            visible,
+          )
+        )}
+
+        <div className="st-dir-footer">
+          <span className="st-dir-count">
+            Showing {visible.length} of {filtered.length}{" "}
+            {filtered.length === 1 ? "bank" : "banks"}
+          </span>
+          {filtered.length > DEFAULT_VISIBLE && q.length === 0 && (
+            <button
+              type="button"
+              className="st-toggle-btn"
+              onClick={() => setShowAll((s) => !s)}
+            >
+              {showAll
+                ? `Show top ${DEFAULT_VISIBLE}`
+                : `Show all ${filtered.length}`}
+            </button>
+          )}
+        </div>
+      </section>
+
+      <div className="st-disclosure-stack">
+        <details className="st-disclosure-card">
+          <summary className="st-disclosure-summary">
+            <span>
+              Savings balance checker, early-withdrawal rules &amp; sources
+            </span>
+            <ChevronDown size={16} aria-hidden="true" />
+          </summary>
+          <div className="st-disclosure-body">
+            <p className="st-cat-hero-desc" style={{ marginBottom: 14 }}>
+              Rates shown here come from dated official bank notices awaiting
+              independent editorial review. Confirm payout schedule, minimum
+              deposit, and early-withdrawal penalty on the bank’s current
+              notice.
+            </p>
+            <div className="st-pill-row">
+              <Link
+                href={home + "/savings"}
+                className="st-filter-pill st-filter-pill-sm"
+              >
+                Open savings balance checker
+              </Link>
+              <Link
+                href={home + "/resolve"}
+                className="st-filter-pill st-filter-pill-sm"
+              >
+                Early-withdrawal penalties
+              </Link>
+              <Link
+                href={home + "/methodology"}
+                className="st-filter-pill st-filter-pill-sm"
+              >
+                {t("methodology")}
+              </Link>
+            </div>
+          </div>
+        </details>
+      </div>
     </div>
   );
 }
