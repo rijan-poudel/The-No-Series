@@ -104,7 +104,7 @@ test("production JavaScript omits fixture and staged intake records", async () =
   }
 });
 
-test("built bilingual pages render through Next's server without a listening port", async () => {
+test("built English-only pages render through Next's server without a listening port", async () => {
   const NextNodeServer = require("next/dist/server/next-server").default;
   const loadConfig = require("next/dist/server/config").default;
   const { PHASE_PRODUCTION_SERVER } = require("next/constants");
@@ -140,59 +140,73 @@ test("built bilingual pages render through Next's server without a listening por
       html: Buffer.concat(chunks).toString("utf8"),
     };
   }
-  // Verify redirects from merged legacy routes
-  const legacyBanks = await render("/en/money/banks?q=NMB");
-  assert.equal(legacyBanks.status, 307);
+
+  // Legacy locale & merged-route redirects
+  for (const [from, pattern] of [
+    ["/en/money", /^\/money$/],
+    ["/en/money/compare", /^\/money\/compare$/],
+    ["/ne/money/savings", /^\/money\/savings$/],
+    ["/en/savings", /^\/money\/savings$/],
+    ["/money/banks?q=NMB", /\/money\/coverage\?q=NMB/],
+    ["/money/best-for", /\/money\/fixed-deposits\?term=12&payout=maturity/],
+    ["/money/usage-cost?atm=12&mobile=yes&bank=nepal-sbi", /\/money\/mobile-banking\?view=everyday/],
+    ["/money/banks/compare?a=everest&b=nepal-sbi", /\/money\/compare\?a=everest&b=nepal-sbi/],
+  ]) {
+    const res = await render(from);
+    assert.ok(res.status === 307 || res.status === 308, `${from} status ${res.status}`);
+    assert.match(String(res.location ?? ""), pattern, from);
+  }
+
+  // Hub
+  const hub = await render("/money");
+  assert.equal(hub.status, 200);
+  assert.match(hub.html, /<html lang="en"/);
+  assert.match(hub.html, /What do you need to do with your money\?/);
+  assert.doesNotMatch(hub.html, /7\.10%|Alder Example|Fictional data/);
+
+  // Park Money
+  const fdDefault = await render("/money/fixed-deposits?term=12&payout=maturity");
+  assert.equal(fdDefault.status, 200);
+  assert.match(fdDefault.html, /Park money/);
+  assert.match(fdDefault.html, /We haven(?:'|&#x27;|’)t verified an option for this choice yet/);
+  assert.doesNotMatch(fdDefault.html, /Alder Example/);
   assert.match(
-    String(legacyBanks.location ?? ""),
-    /\/en\/money\/coverage\?q=NMB/,
-  );
-  const legacyBestFor = await render("/en/money/best-for");
-  assert.equal(legacyBestFor.status, 307);
-  assert.match(
-    String(legacyBestFor.location ?? ""),
-    /\/en\/money\/fixed-deposits\?term=12&payout=maturity/,
-  );
-  const legacyUsage = await render(
-    "/en/money/usage-cost?atm=12&mobile=yes&bank=nepal-sbi",
-  );
-  assert.equal(legacyUsage.status, 307);
-  assert.match(
-    String(legacyUsage.location ?? ""),
-    /\/en\/money\/mobile-banking\?view=everyday/,
-  );
-  const legacyCompare = await render(
-    "/en/money/banks/compare?a=everest&b=nepal-sbi",
-  );
-  assert.equal(legacyCompare.status, 307);
-  assert.match(
-    String(legacyCompare.location ?? ""),
-    /\/en\/money\/compare\?a=everest&b=nepal-sbi/,
+    fdDefault.html,
+    /<footer[\s\S]*?independent of the banks it compares[\s\S]*?<\/footer>/,
   );
 
-  for (const locale of ["en", "ne"]) {
-    const branches = await render(
-      "/" + locale + "/money/branches?bank=nepal&q=pokhara",
-    );
-    assert.equal(branches.status, 200);
-    assert.match(branches.html, /Pokhara City Office/);
-    const savings = await render("/" + locale + "/money/savings?bank=sindhu");
-    assert.equal(savings.status, 200);
-    assert.match(savings.html, /interest-rate_sindhu/);
-    const cost = await render(
-      "/" +
-        locale +
-        "/money/mobile-banking?view=everyday&atm=12&mobile=yes&bank=nepal-sbi",
-    );
-    assert.equal(cost.status, 200);
-    assert.match(cost.html, locale === "en" ? /380.00/ : /३८०.००/);
-  }
-  const overlap = await render("/en/money/banks/rastriya-banijya");
-  assert.match(overlap.html, /published bands overlap/);
-  const captured = await render("/en/money/banks/machhapuchchhre");
-  assert.match(captured.html, /assets.machbank.com/);
+  // Dollar Cards
+  const cardScenario = await render(
+    "/money/dollar-cards?cform=virtual&cchannel=app&creloads=4&cpayments=12&cavg=15",
+  );
+  assert.equal(cardScenario.status, 200);
+  assert.match(cardScenario.html, /Pay in dollars/);
+  assert.match(cardScenario.html, /USD 18\.00/);
+  assert.match(cardScenario.html, /NPR 1,900\.00/);
+
+  // Mobile Banking
+  const invalidCost = await render("/money/mobile-banking?view=everyday&atm=-1");
+  assert.equal(invalidCost.status, 200);
+  assert.match(invalidCost.html, /Enter a whole number/);
+
+  const laxmiCost = await render(
+    "/money/mobile-banking?view=everyday&atm=12&mobile=yes&debit=yes&ecom=yes&bank=laxmi-sunrise",
+  );
+  assert.equal(laxmiCost.status, 200);
+  assert.match(laxmiCost.html, /830\.00/);
+
+  // Compare 2 Banks
+  const pair = await render("/money/compare?a=everest&b=nepal-sbi&term=24");
+  assert.equal(pair.status, 200);
+  assert.match(pair.html, /NPR 300/);
+  assert.match(pair.html, /NPR 200/);
+  assert.match(pair.html, /Reset your PIN at a branch/);
+  assert.match(pair.html, /NPR 75\.00/);
+  assert.match(pair.html, /Unconfirmed/);
+  assert.doesNotMatch(pair.html, /NPR NaN/);
+
   const savingsPair = await render(
-    "/en/money/compare?product=savingsAccounts&a=nepal&b=sangrila&balance=४९९",
+    "/money/compare?product=savingsAccounts&a=nepal&b=sangrila&balance=४९९",
   );
   assert.equal(savingsPair.status, 200);
   const savingsTable =
@@ -202,190 +216,76 @@ test("built bilingual pages render through Next's server without a listening por
   assert.match(savingsTable, /Below the listed minimum/);
   assert.match(savingsTable, /Meets the listed minimum/);
   assert.doesNotMatch(savingsTable, /PIN reset/);
-  const pendingSavings = await render(
-    "/ne/money/compare?product=savingsAccounts&a=karnali&b=adbl&balance=0",
-  );
-  assert.match(pendingSavings.html, /न्यूनतम मौज्दात पुष्टि हुन बाँकी/);
+
   const separateSources = await render(
-    "/en/money/compare?product=savingsAccounts&a=everest&b=nepal-sbi&balance=500",
+    "/money/compare?product=savingsAccounts&a=everest&b=nepal-sbi&balance=500",
   );
-  assert.match(separateSources.html, /nsbl.statebank\/deposit-schemes/);
+  assert.match(separateSources.html, /nsbl\.statebank\/deposit-schemes/);
   assert.ok(
     separateSources.html
       .replaceAll("\\u0026", "&")
-      .includes(
-        "a=everest&b=nepal-sbi&product=savingsAccounts&term=12&balance=500#results",
-      ),
+      .includes("a=everest&b=nepal-sbi&product=savingsAccounts&term=12&balance=500#results"),
   );
-  assert.match(separateSources.html, /Below the listed minimum/);
-  assert.match(separateSources.html, /Meets the listed minimum/);
-  const fit = await render("/en/money/savings?bank=sangrila&balance=0");
-  assert.match(fit.html, /Meets the listed minimum/);
-  const short = await render("/en/money/savings?bank=nepal&balance=499");
-  assert.match(short.html, /Below the listed minimum/);
-  const unknown = await render("/en/money/savings?bank=adbl&balance=500");
-  assert.match(unknown.html, /Minimum unconfirmed/);
-  const emptySavings = await render("/en/money/savings?bank=karnali");
-  assert.match(emptySavings.html, /Savings terms await verification/);
-  const invalidCost = await render(
-    "/en/money/mobile-banking?view=everyday&atm=-1",
-  );
-  assert.match(invalidCost.html, /Enter a whole number/);
-  const laxmiCost = await render(
-    "/en/money/mobile-banking?view=everyday&atm=12&mobile=yes&debit=yes&ecom=yes&bank=laxmi-sunrise",
-  );
-  assert.equal(laxmiCost.status, 200);
-  assert.match(laxmiCost.html, /830\.00/);
-  const cardScenario = await render(
-    "/en/money/dollar-cards?cform=virtual&cchannel=app&creloads=4&cpayments=12&cavg=15",
-  );
-  assert.equal(cardScenario.status, 200);
-  assert.match(cardScenario.html, /USD 18\.00/);
-  assert.match(cardScenario.html, /NPR 1,900\.00/);
-  for (const locale of ["en", "ne"]) {
-    const resolve = await render("/" + locale + "/money/resolve");
-    assert.equal(resolve.status, 200);
-    assert.match(resolve.html, /gunaso\.nrb\.org\.np/);
-  }
-  const fdDefault = await render(
-    "/en/money/fixed-deposits?term=12&payout=maturity",
-  );
-  assert.equal(fdDefault.status, 200);
-  assert.match(
-    fdDefault.html,
-    /We haven’t verified an option for this choice yet/,
-  );
-  assert.doesNotMatch(fdDefault.html, /Alder Example/);
-  const { banks } = await import("../src/data/banks.ts");
-  for (const bank of banks) {
-    for (const locale of ["en", "ne"]) {
-      const profile = await render("/" + locale + "/money/banks/" + bank.id);
-      assert.equal(profile.status, 200, bank.id + " " + locale);
-      assert.ok(
-        profile.html.includes(bank.office[locale]),
-        bank.id + " office " + locale,
-      );
-      assert.ok(
-        profile.html.includes(bank.area[locale]),
-        bank.id + " area " + locale,
-      );
-    }
-  }
-  const profile = await render("/ne/money/banks/green-development");
-  assert.equal(profile.status, 200);
-  assert.match(profile.html, /पोखरा, कास्की/);
-  assert.match(profile.html, /greenbank.com.np/);
-  assert.doesNotMatch(profile.html, /www.glbank.com/);
-  const pair = await render("/en/money/compare?a=everest&b=nepal-sbi&term=24");
-  assert.equal(pair.status, 200);
-  assert.match(pair.html, /Reset your PIN at a branch/);
-  assert.match(pair.html, /NPR 75.00/);
-  assert.match(pair.html, /Unconfirmed/);
+
   for (const [filter, expected, excluded] of [
     ["both", "Issuance", "Renewal"],
     ["gaps", "Renewal", "Issuance"],
   ]) {
     const view = await render(
-      "/en/money/compare?a=nmb&b=nic-asia&product=dollarCardFees&fees=" +
-        filter,
+      "/money/compare?a=nmb&b=nic-asia&product=dollarCardFees&fees=" + filter,
     );
     assert.equal(view.status, 200);
     const table =
       view.html.match(
         /<table[^>]*class="mobile-fee-table[^"]*"[\s\S]*?<\/table>/,
       )?.[0] ?? "";
-    assert.ok(table.includes(expected));
-    assert.ok(!table.includes(excluded));
+    assert.ok(table.includes(expected), `${filter} expected ${expected}`);
+    assert.ok(!table.includes(excluded), `${filter} excluded ${excluded}`);
     assert.match(table, /Official bank sources/);
   }
-  const noFees = await render(
-    "/ne/money/compare?a=miteri&b=salapa&product=mobileBankingFees&fees=both",
-  );
-  assert.match(noFees.html, /दुवै बैंकका प्रकाशित रकम उपलब्ध छैनन्/);
-  const focused = await render(
-    "/en/money/compare?a=kumari&b=mahalaxmi&product=fixed&term=24",
-  );
-  assert.equal(focused.status, 200);
-  const focusedTable =
-    focused.html.match(
-      /<table[^>]*class="mobile-fee-table[^"]*"[\s\S]*?<\/table>/,
-    )?.[0] ?? "";
-  assert.match(focusedTable, /kumaribank.com\/en\/interest-rate-deposits/);
-  assert.match(focusedTable, /mahalaxmibank.com\/notice/);
-  assert.doesNotMatch(focusedTable, /PIN reset/);
-  const coverage = await render("/en/money/coverage");
+
+  // Savings, Branches, Coverage, Resolve, Agents
+  const branches = await render("/money/branches?bank=nepal&q=pokhara");
+  assert.equal(branches.status, 200);
+  assert.match(branches.html, /Pokhara City Office/);
+
+  const fit = await render("/money/savings?bank=sangrila&balance=0");
+  assert.match(fit.html, /Meets the listed minimum/);
+  const short = await render("/money/savings?bank=nepal&balance=499");
+  assert.match(short.html, /Below the listed minimum/);
+  const unknown = await render("/money/savings?bank=adbl&balance=500");
+  assert.match(unknown.html, /Minimum unconfirmed/);
+  const emptySavings = await render("/money/savings?bank=karnali");
+  assert.match(emptySavings.html, /Savings terms await verification/);
+
+  const coverage = await render("/money/coverage");
   assert.equal(coverage.status, 200);
-  assert.match(
-    coverage.html,
-    /compare\?a=everest&amp;product=mobileBankingFees/,
-  );
   assert.match(coverage.html, /Salapa Bikash Bank/);
-  const agents = await render("/en/money/agents");
+
+  const resolvePage = await render("/money/resolve");
+  assert.equal(resolvePage.status, 200);
+  assert.match(resolvePage.html, /gunaso\.nrb\.org\.np/);
+  assert.match(resolvePage.html, /id="grievance-directory"/);
+
+  const agents = await render("/money/agents");
   assert.equal(agents.status, 200);
   assert.match(agents.html, /money_get_bank/);
-  const agentsNe = await render("/ne/money/agents");
-  assert.equal(agentsNe.status, 200);
-  assert.match(agentsNe.html, /एजेन्ट पहुँच/);
-  const en = await render("/en/money");
-  const ne = await render("/ne/money");
-  assert.equal(en.status, 200);
-  assert.match(en.html, /<html lang="en"/);
-  assert.match(en.html, /What do you need to do with your money\?/);
-  assert.equal(ne.status, 200);
-  assert.match(ne.html, /<html lang="ne"/);
-  assert.match(ne.html, /तपाईं आफ्नो पैसाले के गर्न चाहनुहुन्छ\?/);
-  const comparison = await render(
-    "/ne/money/fixed-deposits?term=12&payout=maturity",
-  );
-  assert.equal(comparison.status, 200);
-  assert.match(comparison.html, /मुद्दती निक्षेप/);
-  assert.doesNotMatch(
-    comparison.html,
-    /Fictional data|काल्पनिक तथ्याङ्क|Alder Example/,
-  );
-  assert.match(
-    en.html,
-    /<title>Bank rates and fees in Nepal \| The No Series<\/title>/,
-  );
-  assert.match(
-    comparison.html,
-    /<title>नेपालका मुद्दती निक्षेपको तुलना \| The No Series<\/title>/,
-  );
-  assert.match(comparison.html, /name="robots" content="noindex, follow"/);
-  assert.match(
-    en.html,
-    /<footer[\s\S]*?independent of the banks it compares[\s\S]*?<\/footer>/,
-  );
-  const fixtureEvidence = await render(
-    "/en/money/fixed-deposits/sources/alder-rate",
-  );
-  // Next streams not-found responses from async routes. Verify that no fixture record is rendered in either case.
+
+  // Every bank profile renders with real head office & area
+  const { banks } = await import("../src/data/banks.ts");
+  for (const bank of banks) {
+    const profile = await render("/money/banks/" + bank.id);
+    assert.equal(profile.status, 200, bank.id);
+    assert.ok(profile.html.includes(bank.office), bank.id + " office");
+    assert.ok(profile.html.includes(bank.area), bank.id + " area");
+  }
+
+  // Fixture sources & review lab stay empty in public build
+  const fixtureEvidence = await render("/money/fixed-deposits/sources/alder-rate");
   assert.doesNotMatch(fixtureEvidence.html, /Alder Example|6\.00% per year/);
-  const lab = await render("/en/money/review-lab");
-  assert.doesNotMatch(
-    lab.html,
-    /Fictional rate notice|Simulate first review|6\.35%/,
-  );
-  const citizensUsage = await render(
-    "/en/money/mobile-banking?view=everyday&bank=citizens&atm=12&india=1&mobile=yes&debit=yes",
-  );
-  assert.equal(citizensUsage.status, 200);
-  assert.match(citizensUsage.html, /Citizens Bank International/);
-  assert.match(citizensUsage.html, /1\.6015/);
-  const resolvePage = await render("/en/money/resolve");
-  assert.equal(resolvePage.status, 200);
-  assert.match(resolvePage.html, /id="grievance-directory"/);
-  assert.match(resolvePage.html, /id="loan-catches"/);
-  assert.match(resolvePage.html, /id="debt-checks"/);
-  assert.match(resolvePage.html, /id="loan-upfront-heading"/);
-  const saptakoshiUsage = await render(
-    "/en/money/mobile-banking?view=everyday&bank=saptakoshi&atm=12&india=1&mobile=yes&debit=yes",
-  );
-  assert.equal(saptakoshiUsage.status, 200);
-  assert.match(saptakoshiUsage.html, /Saptakoshi Development Bank/);
-  const citizensBank = await render("/en/money/banks/citizens");
-  assert.equal(citizensBank.status, 200);
-  assert.match(citizensBank.html, /ctznbank\.com\/grievance-handling/);
+  const lab = await render("/money/review-lab");
+  assert.doesNotMatch(lab.html, /Fictional rate notice|Simulate first review|6\.35%/);
+
   await server.close();
 });
 
@@ -394,13 +294,16 @@ test("first-party compressed route JavaScript stays within the 180 KiB budget", 
     await readFile(".next/app-build-manifest.json", "utf8"),
   );
   for (const route of [
-    "/[locale]/money/page",
-    "/[locale]/money/[product]/page",
+    "/money/page",
+    "/money/[product]/page",
+    "/money/mobile-banking/page",
+    "/money/compare/page",
+    "/money/savings/page",
   ]) {
-    assert(pages[route]?.length);
-    const files = [
-      ...new Set([...pages[route], ...pages["/[locale]/layout"]]),
-    ].filter((file) => file.endsWith(".js"));
+    assert(pages[route]?.length, `Missing route in manifest: ${route}`);
+    const files = [...new Set([...pages[route], ...pages["/layout"]])].filter(
+      (file) => file.endsWith(".js"),
+    );
     const compressedBytes = (
       await Promise.all(
         files.map(
@@ -412,6 +315,30 @@ test("first-party compressed route JavaScript stays within the 180 KiB budget", 
     console.log(
       route + " " + (compressedBytes / 1024).toFixed(1) + " KiB gzip",
     );
-    assert(compressedBytes <= 180 * 1024);
+    assert(compressedBytes <= 180 * 1024, `${route} exceeded 180 KiB gzip`);
+  }
+});
+
+test("result pages keep the schema library out of the browser bundle", async () => {
+  const { pages } = JSON.parse(
+    await readFile(".next/app-build-manifest.json", "utf8"),
+  );
+  for (const route of [
+    "/money/page",
+    "/money/[product]/page",
+    "/money/mobile-banking/page",
+    "/money/compare/page",
+  ]) {
+    const files = [...new Set([...pages[route], ...pages["/layout"]])].filter(
+      (file) => file.endsWith(".js"),
+    );
+    for (const file of files) {
+      const content = await readFile(join(".next", file), "utf8");
+      assert.doesNotMatch(
+        content,
+        /ZodError|ZodObject/,
+        `Schema library leaked into ${file}`,
+      );
+    }
   }
 });

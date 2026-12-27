@@ -11,11 +11,6 @@ html {
   word-spacing: normal;
 }
 
-html[lang="ne"] {
-  font-family: var(--font-devanagari);
-  line-height: 1.65;
-}
-
 body {
   background: var(--surface-page);
   color: var(--ink-primary);
@@ -81,10 +76,6 @@ body {
   letter-spacing: -0.02em;
 }
 
-html[lang="ne"] .st-brand-mark {
-  font-family: var(--font-headline);
-}
-
 .st-brand-name {
   font-family: var(--font-headline);
   font-size: 18px;
@@ -92,46 +83,6 @@ html[lang="ne"] .st-brand-mark {
   line-height: 1.2;
   letter-spacing: -0.015em;
   color: var(--ink-primary);
-}
-
-html[lang="ne"] .st-brand-name {
-  font-family: var(--font-devanagari);
-}
-
-/* ---- Compact Language Switch ---- */
-.st-lang-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 9999px;
-  background: var(--surface-lowest);
-  box-shadow: var(--st-shadow-sm);
-}
-
-.st-lang-item {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 34px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 9999px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  text-decoration: none;
-  color: var(--ink-muted);
-  transition: background 120ms var(--ease-out), color 120ms var(--ease-out);
-}
-
-.st-lang-item:hover {
-  color: var(--ink-primary);
-}
-
-.st-lang-item.is-active {
-  background: var(--surface-inverse);
-  color: var(--surface-inverse-ink);
 }
 
 /* ---- Hub Floating Corner Controls ---- */
@@ -307,13 +258,6 @@ html[lang="ne"] .st-brand-name {
   text-wrap: balance;
 }
 
-html[lang="ne"] .st-hub-hero h1 {
-  font-family: var(--font-devanagari);
-  font-size: clamp(1.75rem, 4.4vw, 2.65rem);
-  line-height: 1.25;
-  letter-spacing: 0;
-}
-
 .st-hub-grid {
   width: 100%;
   display: grid;
@@ -388,10 +332,6 @@ html[lang="ne"] .st-hub-hero h1 {
   line-height: 1.3;
 }
 
-html[lang="ne"] .st-task-badge {
-  font-family: var(--font-devanagari);
-}
-
 .st-task-copy h2 {
   margin: 4px 0 0;
   font-family: var(--font-headline);
@@ -402,11 +342,6 @@ html[lang="ne"] .st-task-badge {
   color: var(--ink-primary);
 }
 
-html[lang="ne"] .st-task-copy h2 {
-  font-family: var(--font-devanagari);
-  letter-spacing: 0;
-}
-
 .st-task-stat {
   margin: 0;
   font-family: var(--font-mono);
@@ -415,10 +350,6 @@ html[lang="ne"] .st-task-copy h2 {
   line-height: 1.4;
   color: var(--no-blue);
   font-variant-numeric: tabular-nums;
-}
-
-html[lang="ne"] .st-task-stat {
-  font-family: var(--font-devanagari);
 }
 
 .st-task-cta {
@@ -441,10 +372,6 @@ html[lang="ne"] .st-task-stat {
 .st-task-cta:hover {
   background: #3f31d9;
   color: #ffffff;
-}
-
-html[lang="ne"] .st-task-cta {
-  font-family: var(--font-devanagari);
 }
 
 /* ---- Floating Sticky Bank Duel Capsule ---- */
@@ -822,11 +749,6 @@ html[lang="ne"] .st-task-cta {
   color: var(--ink-primary);
 }
 
-html[lang="ne"] .st-cat-hero-body h1 {
-  font-family: var(--font-devanagari);
-  letter-spacing: 0;
-}
-
 .st-cat-hero-desc {
   margin: 0;
   font-size: 15px;
@@ -891,10 +813,6 @@ html[lang="ne"] .st-cat-hero-body h1 {
   font-weight: 500;
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
-}
-
-html[lang="ne"] :is(.st-mint-pill, .st-blue-pill, .st-tangerine-pill, .st-neutral-pill, .st-dark-pill) {
-  font-family: var(--font-devanagari);
 }
 
 .st-mint-pill {
@@ -1406,11 +1324,6 @@ html[lang="ne"] :is(.st-mint-pill, .st-blue-pill, .st-tangerine-pill, .st-neutra
   color: var(--ink-primary);
 }
 
-html[lang="ne"] .st-compare-head h1 {
-  font-family: var(--font-devanagari);
-  letter-spacing: 0;
-}
-
 .st-duel-bar {
   width: 100%;
   padding: 16px;
@@ -1661,10 +1574,4 @@ html[lang="ne"] .st-compare-head h1 {
 .page-head h1,
 .profile-head h1 {
   font-family: var(--font-headline);
-}
-
-html[lang="ne"] .results-page h1,
-html[lang="ne"] .page-head h1,
-html[lang="ne"] .profile-head h1 {
-  font-family: var(--font-devanagari);
 }
