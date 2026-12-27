@@ -703,8 +703,8 @@ const words = {
   ],
   demoShort: ["Fictional data", "काल्पनिक तथ्याङ्क"],
   dateBasis: [
-    "Nepali result cards show verification dates in Bikram Sambat when available. Source records and freshness checks use Gregorian dates (AD).",
-    "नेपाली नतिजामा सम्भव भएसम्म पुष्टि मिति विक्रम संवत्‌मा देखाइन्छ। स्रोत अभिलेख र पुष्टि अवधि जाँच्न इस्वी संवत् प्रयोग गरिन्छ।",
+    "Nepali result cards show verification dates in Bikram Sambat when available. Source records and freshness checks use Gregorian dates (AD). Checked is the day a page was read on the bank's site, Published is the date on the bank's document, and Effective is the date a rate notice applies from.",
+    "नेपाली नतिजामा सम्भव भएसम्म पुष्टि मिति विक्रम संवत्‌मा देखाइन्छ। स्रोत अभिलेख र पुष्टि अवधि जाँच्न इस्वी संवत् प्रयोग गरिन्छ। जाँचिएको भनेको बैंकको साइटमा पृष्ठ पढिएको दिन हो, प्रकाशित भनेको बैंकको कागजातमा रहेको मिति हो, र लागू मिति (ईस्वी) भनेको ब्याजदर सूचना लागू हुने मिति हो।",
   ],
   demo: [
     "Fictional data · demonstration only",

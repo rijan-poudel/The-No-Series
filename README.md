@@ -1,8 +1,8 @@
 # No. 01 — Money
 
-The No Series is an independent guide to Nepali fixed deposits, dollar cards and mobile banking fees. Bank profiles collect available fee breakdowns. The mobile banking guide compares registration, annual service and PIN reset charges from identified bank schedules. Readers choose a category, learn what to watch for and request a verified pick for a specific criterion. The public app contains zero approved financial offers. The separate local demonstration has fictional offers, visible sample labels and example evidence.
+The No Series is an independent guide to Nepali fixed deposits, savings accounts, dollar cards and mobile banking fees, with an everyday-cost estimate and a guide to common bank problems. Bank profiles collect available fee breakdowns. The mobile banking guide compares registration, annual service and PIN reset charges from identified bank schedules. Readers choose a category, learn what to watch for and request a verified pick for a specific criterion. The public app contains zero approved financial offers. The separate local demonstration has fictional offers, visible sample labels and example evidence.
 
-The bank directory covers all 37 Class A and B institutions in the mid-October 2026 NRB register. Open a profile for its head office, licensed area, official publisher and available fee readings. Compare banks opens a two-bank worksheet. Best by use groups reviewed offers by deposit payout and card fee event. Both journeys are available in English and Nepali.
+The bank directory covers all 37 Class A and B institutions in the mid-October 2026 NRB register. Open a profile for its head office, licensed area, official publisher and available fee readings. Compare banks opens a two-bank worksheet. Each product page opens with its strongest option for the reader's choice and states the date of the evidence behind it. Every journey is available in English and Nepali.
 
 Read the [next-version coverage plan](docs/next-version.md) for implemented features, source coverage and outstanding review work.
 
@@ -61,6 +61,6 @@ The app uses a POST body for comparison scenarios and keeps draft inputs and pin
 
 ## Work with a coding agent
 
-Open this folder in Codex. The [project instructions](AGENTS.md) and [agent setup guide](docs/agent-development.md) cover the local demo, JSON comparison tool, and verification commands. The [blueprint](docs/nepal_banking_comparison_blueprint.md) and [master build prompt](no01_money_coding_agent_prompt.md) are saved in the project.
+Open this folder in Codex. The [project instructions](AGENTS.md) and [agent setup guide](docs/agent-development.md) cover the local demo, JSON comparison tool, and verification commands. The [blueprint](docs/nepal_banking_comparison_blueprint.md) is saved in the project, and its appendix holds a copy-ready prompt for larger milestones.
 
 The [current design direction](docs/design.md) defines the editorial journey and ranking scope.

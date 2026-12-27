@@ -6,6 +6,10 @@ import { everydayTariffs } from "../src/data/everyday-tariffs.ts";
 import { readingsForBank } from "../src/data/tariffs.ts";
 import { editionDates } from "../src/editorial/edition-dates.ts";
 import {
+  readingDateRows,
+  readingDatesReport,
+} from "../scripts/reading-dates.ts";
+import {
   ageInMonths,
   freshness,
   statedDay,
@@ -204,4 +208,26 @@ test("every stored date is the one its label states", () => {
       [dates.publishedOn, dates.checkedOn].filter(Boolean).length,
       1,
     );
+});
+
+test("the reading-dates worklist reports aged banks oldest first", () => {
+  const rows = readingDateRows(TODAY);
+  assert.equal(rows.length, 27);
+  assert.equal(rows.filter((row) => row.state === "aged").length, 14);
+  assert.equal(rows.filter((row) => row.state === "fresh").length, 13);
+  assert.equal(rows.filter((row) => row.state === "undated").length, 0);
+  for (const row of rows) {
+    assert.ok(statedDay(row.oldest), `${row.id}: ${row.oldest}`);
+    assert.ok(Object.keys(row.cells).length > 0, row.id);
+  }
+  const report = readingDatesReport(TODAY);
+  assert.match(
+    report,
+    /27 banks have a tariff-type reading: 13 inside the window, 14 aged\./,
+  );
+  const lines = report.split("\n").filter((line) => line.startsWith("| "));
+  // Header, separator, then 27 banks with Prime (2023-09-18) first.
+  assert.equal(lines.length, 29);
+  assert.match(lines[2], /^\| Prime Commercial Bank \|/);
+  assert.match(lines[2], /\| 2023-09-18 \| 1196 days \| aged \|$/);
 });

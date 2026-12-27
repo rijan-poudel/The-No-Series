@@ -49,6 +49,8 @@ Readiness is a service signal. A launch still requires the pilot coverage, revie
 
 ## Notice change checks
 
+Every tariff-type reading added to the catalog must state the date its edition label carries, as `checkedOn` (the day the page was read on the bank's site) or `publishedOn` (the date printed on the bank's document). Record only the basis the label supports, never both by inference, and preserve the stated precision (`YYYY-MM-DD`, `YYYY-MM`, or `bs:YYYY-MM` for a Bikram Sambat month). `tests/freshness.test.ts` rejects missing, malformed, or mismatched dates and any mismatch between the numbers in the English and Nepali edition labels. Run `node scripts/reading-dates.ts [--today YYYY-MM-DD]` to print a read-only re-check worklist sorted oldest first against the 90-day tariff verification window.
+
 Run `npm run --silent monitor:sources -- [baseline.json]` after approving access to the pilot bank pages. The optional baseline maps source IDs to their last observed SHA-256 fingerprints. Save the JSON output in the operator's review log. A new or changed fingerprint calls for manual review of the cited row. Unavailable sources exit with code 2 and retain an unknown fingerprint. The check follows only the fixed pilot source list, uses bounded requests and stores fingerprints without storing bank documents. It never changes a public release. The normalized intake command still handles facts, dates and missing rows after review. Schedule the command in your approved environment with an explicit owner for failures and changes.
 
 ## Savings-account source checks

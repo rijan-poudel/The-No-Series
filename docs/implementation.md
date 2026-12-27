@@ -130,7 +130,8 @@ Three definitions moved so that result pages stop loading the schema library in 
 
 Not done: a stored review state per reading. Nothing in the catalog records which decoded readings had an independent review, so a field for it would be invented. That is the next slice of the evidence model.
 
-| Open decision  | What it changes                                                                                                                      |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| An aged lead   | A reading older than 90 days still leads its list and its card states the age. Stepping it down changes the first bank a reader sees |
-| Nepali wording | "प्रकाशित", "लागू मिति (ईस्वी)", "महिना अगाडि" and "वर्ष अगाडि" need a native review before a public release                         |
+| Open decision     | What it changes                                                                                                                                          |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An aged lead      | A reading older than 90 days still leads its list and its card states the age. Stepping it down changes the first bank a reader sees                     |
+| Nepali wording    | "प्रकाशित", "लागू मिति (ईस्वी)", "महिना अगाडि" and "वर्ष अगाडि" need a native review before a public release                                             |
+| Footer check date | Every page footer stamps the single hard-coded `catalogVersion` (`2026-11-28` in `src/data/market.ts`), which now sits beside per-reading dates on cards |

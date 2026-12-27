@@ -353,3 +353,26 @@ test("branch search works via footer Branches & Help link on mobile", async ({
     390,
   );
 });
+
+test("methodology explains Checked, Published and Effective in both scripts on narrow screens", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+
+  await page.goto("/en/money/methodology");
+  await expect(
+    page.getByText(/Checked is the day a page was read on the bank's site/),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+
+  await page.goto("/ne/money/methodology");
+  await expect(
+    page.getByText(/जाँचिएको भनेको बैंकको साइटमा पृष्ठ पढिएको दिन हो/),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+});

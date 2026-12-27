@@ -121,7 +121,7 @@ The savings model now keeps the required balance and a fee for falling below it 
 
 ### User-problem research and feature additions, 7 December 2026
 
-- Synthesized 1,658 Reddit submissions (`r/Nepal`, `r/technepal`, plus `r/NepalSocial` web search), 22 Google Play app review summaries (`docs/user-research/raw/app-reviews.json`), and NRB Gunaso guidance in [bank-user-problems.md](user-research/bank-user-problems.md).
+- Synthesized 1,658 Reddit submissions (`r/Nepal`, `r/technepal`, plus `r/NepalSocial` web search), 22 Google Play app review summaries (`docs/user-research/raw/app-reviews.json`, a local file kept out of the repository), and NRB Gunaso guidance in [bank-user-problems.md](user-research/bank-user-problems.md).
 - Expanded `/usage-cost` (`src/data/everyday-tariffs.ts`, `src/domain/usage-cost.ts`) across nine verified banks (Nepal Bank, Nepal SBI, Everest, NIC Asia, Global IME, Siddhartha, Laxmi Sunrise, NMB, Sanima) for domestic ATM, India ATM, mobile banking, debit card annual/installment, e-commerce annual and branch PIN reset fees while preserving incomplete totals for missing or amount-dependent entries.
 - Added the Year 1 dollar-card scenario estimator across seven decoded schedules (`src/data/dollar-card-scenarios.ts`, `src/domain/card-scenario.ts`) and NRB one-card-per-PAN, switching and >USD 500 education-transfer guidance on `/dollar-cards`.
 - Added the bilingual Problems & NRB Gunaso guide (`/resolve`, `src/data/bank-catches.ts`) with seven problem checklists, NRB escalation contacts (`gunaso.nrb.org.np`), and verified premature FD, inward SWIFT SHA/BEN Nostro, cheque-return and credit-card catch tables.
@@ -300,3 +300,26 @@ A production check added during this work found that the savings page and the fi
 | `MONEY_E2E_PUBLIC=1 npx playwright test`                | 7 passed against the production build, with the dated lead added to the first journey                                                                 |
 
 Not verified: a native Nepali review of "प्रकाशित", "लागू मिति (ईस्वी)", "महिना अगाडि" and "वर्ष अगाडि"; the database rehearsal and the intake reviews, which CI runs; and Node 24, which is not installed here. The new production check was shown to fail while the schema chunk was still in the build; its marker was read from that chunk. Two unit tests and one browser test first failed on their own expectations: the window keeps a reading on its last day, a plain ISO day in a far year is well formed, and an element's text holds the separator before its age.
+
+## Docs audit, reading-dates worklist and methodology copy, 27 December 2026
+
+Local run on Windows with Node 22.24.0. `verify:agent` and `verify:release` were again not run as single commands, for the reasons above.
+
+- Removed dangling references to the deleted `no01_money_coding_agent_prompt.md` from `README.md`, `docs/agent-development.md`, `docs/nepal_banking_comparison_blueprint.md` and `.prettierignore`, and marked the local-only `docs/user-research/raw/app-reviews.json` note in `docs/product-memory.md` and `docs/verification.md`.
+- Refreshed catalog counts in `docs/next-version.md` (19 MCP tools, 44 resources, 5 prompts, 26 everyday tariffs, 17 dollar-card scenario estimates, 29 savings accounts, 27 observed of 37 fixed-deposit intakes) and aligned `README.md`, `docs/next-version.md` and `docs/design.md` with the `/best-for` redirect.
+- Documented the reading-date rule (`checkedOn` / `publishedOn`, precision and label parity) in `CONTRIBUTING.md` and `docs/operations.md`, and recorded the hard-coded footer `catalogVersion` (`2026-11-28`) as an open decision in `docs/implementation.md`.
+- Added the read-only `scripts/reading-dates.ts` worklist script (fixing type narrowing after filtering undated readings), recorded its 27 December 2026 output (27 banks: 13 inside the 90-day window, 14 aged) in `docs/tariff-materials.md`, and added a unit test in `tests/freshness.test.ts`.
+- Extended `dateBasis` in `src/ui/copy.ts` with one bilingual sentence defining Checked, Published and Effective on `/methodology`, and added a narrow-screen (390 px, reduced motion) public Playwright check covering both scripts.
+
+| Check                                                    | Observed result                                                                                                                                    |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prettier on the changed files with `--end-of-line auto` | Passed. `npm run format:check` still fails on this CRLF checkout                                                                                   |
+| `npx tsc --noEmit`                                      | Passed                                                                                                                                             |
+| `npm test`                                              | 118 passed: 117 unchanged and 1 new (`readingDateRows` / `readingDatesReport`)                                                                     |
+| `npm run review:demo`                                   | Passed                                                                                                                                             |
+| `npm run build`                                         | Passed                                                                                                                                             |
+| `npm run test:production`                               | 6 passed. Route JavaScript in gzip: home 133.9 KiB, fixed deposits and dollar cards 152.1 KiB, Phone & ATM 157.2 KiB, savings 142.4 KiB            |
+| `npx playwright test`                                   | 14 passed against the demo build                                                                                                                   |
+| `MONEY_E2E_PUBLIC=1 npx playwright test`                | 8 passed against the production build, including the new narrow-screen bilingual `/methodology` check                                              |
+
+Not verified: a native Nepali review of the added `dateBasis` sentence ("जाँचिएको भनेको बैंकको साइटमा पृष्ठ पढिएको दिन हो, प्रकाशित भनेको बैंकको कागजातमा रहेको मिति हो, र लागू मिति (ईस्वी) भनेको ब्याजदर सूचना लागू हुने मिति हो।"); the database rehearsal and intake reviews, which CI runs; and Node 24. README screenshots were unchanged by the demo journey.

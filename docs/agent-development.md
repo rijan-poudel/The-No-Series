@@ -1,6 +1,6 @@
 # Coding-agent setup and handoff
 
-Open this folder as your project in Codex. The root `AGENTS.md` guides coding agents. The repo also includes a task-specific skill under `.agents/skills/money-development`. Use the [build prompt](../no01_money_coding_agent_prompt.md) and [blueprint](nepal_banking_comparison_blueprint.md) for larger milestones.
+Open this folder as your project in Codex. The root `AGENTS.md` guides coding agents. The repo also includes a task-specific skill under `.agents/skills/money-development`. Use the [blueprint](nepal_banking_comparison_blueprint.md), whose appendix holds a copy-ready prompt, for larger milestones.
 
 ## Local workflow
 

@@ -56,3 +56,41 @@ The weekly review flags `extraction-unconfirmed` when a captured document has an
 Everest's HTML adapter monitors self-service and branch PIN resets in the Omni Banking section. The corporate e-banking reset row is outside that scope. A missing or ambiguous channel flags the source for review. The adapter test covers an explicit free reset and an unrelated corporate charge. [Everest service charges](https://everestbankltd.com/supports/interest-and-rates/fees-and-services/)
 
 On 25 November the green-development capture in the two historical 24 November scan indexes was identified as a different publisher, Singapore’s Green Link Digital Bank. Exclude that capture and its review entry from Nepal tariff evidence. The active catalog removes that source. The Nepal association lists Green Development Bank at greenbank.com.np. Its tariff edition remains unresolved. [Association directory](https://www.dban.com.np/membership) · [Singapore publisher](https://www.glbank.com/support)
+
+## Reading dates and re-check worklist
+
+Regenerate this read-only worklist with `node scripts/reading-dates.ts [--today YYYY-MM-DD]`. It reads the catalog directly, makes no network requests or writes, and orders banks oldest first against the 90-day tariff verification window.
+
+Reading dates on 2026-12-27. A reading is aged once its date is older than 90 days.
+
+27 banks have a tariff-type reading: 13 inside the window, 14 aged.
+
+| Bank                          | Everyday tariff      | Card schedule        | Card scenario        | Mobile schedule      | Oldest day | Age       | State |
+| ----------------------------- | -------------------- | -------------------- | -------------------- | -------------------- | ---------- | --------- | ----- |
+| Prime Commercial Bank         | published 2023-09-18 | published 2023-09-18 | published 2023-09-18 | published 2023-09-18 | 2023-09-18 | 1196 days | aged  |
+| Narayani Development Bank     |                      |                      |                      | published 2025-05-01 | 2025-05-01 | 605 days  | aged  |
+| Prabhu Bank                   | published 2025-07    | published 2025-07    | published 2025-07    | published 2025-07    | 2025-07-01 | 544 days  | aged  |
+| Agricultural Development Bank | published bs:2082-04 | published bs:2082-04 | published bs:2082-04 | published bs:2082-04 | 2025-07-17 | 528 days  | aged  |
+| Sanima Bank                   | published 2026-01-27 | published 2026-01-27 | published 2026-01-27 | published 2026-01-27 | 2026-01-27 | 334 days  | aged  |
+| Rastriya Banijya Bank         | published 2026-05-19 |                      |                      | published 2026-05-19 | 2026-05-19 | 222 days  | aged  |
+| Nepal SBI Bank                | published 2026-06-01 |                      |                      | published 2026-06-01 | 2026-06-01 | 209 days  | aged  |
+| Standard Chartered Bank Nepal | published 2026-06-01 | published 2026-06-01 | published 2026-06-01 | published 2026-06-01 | 2026-06-01 | 209 days  | aged  |
+| Machhapuchchhre Bank          | published bs:2083-03 | published bs:2083-03 | published bs:2083-03 | published bs:2083-03 | 2026-06-15 | 195 days  | aged  |
+| Garima Bikas Bank             | published bs:2083-04 | published bs:2083-04 | published bs:2083-04 | published bs:2083-04 | 2026-07-17 | 163 days  | aged  |
+| Excel Development Bank        | published bs:2083-05 |                      |                      | published bs:2083-05 | 2026-08-17 | 132 days  | aged  |
+| Global IME Bank               | published 2026-09    | published 2026-09    | published 2026-09    | published 2026-09    | 2026-09-01 | 117 days  | aged  |
+| NIC Asia Bank                 | published 2026-09    | published 2026-09    | published 2026-09    | published 2026-09    | 2026-09-01 | 117 days  | aged  |
+| NMB Bank                      | published 2026-09-17 | published 2026-09    | published 2026-09-17 | published 2026-09-17 | 2026-09-01 | 117 days  | aged  |
+| Saptakoshi Development Bank   | published 2026-10-14 |                      |                      | published 2026-10-14 | 2026-10-14 | 74 days   | fresh |
+| Mahalaxmi Bikas Bank          | checked 2026-11-21   |                      |                      | checked 2026-11-21   | 2026-11-21 | 36 days   | fresh |
+| Citizens Bank International   | checked 2026-11-24   | checked 2026-11-24   | checked 2026-11-24   | checked 2026-11-24   | 2026-11-24 | 33 days   | fresh |
+| Everest Bank                  | checked 2026-11-24   | checked 2026-11-24   | checked 2026-11-24   | checked 2026-11-24   | 2026-11-24 | 33 days   | fresh |
+| Laxmi Sunrise Bank            | checked 2026-11-24   | checked 2026-11-24   | checked 2026-11-24   | checked 2026-11-24   | 2026-11-24 | 33 days   | fresh |
+| Lumbini Bikas Bank            | checked 2026-11-24   |                      |                      | checked 2026-11-24   | 2026-11-24 | 33 days   | fresh |
+| Muktinath Bikas Bank          | checked 2026-11-24   | checked 2026-11-24   | checked 2026-11-24   | checked 2026-11-24   | 2026-11-24 | 33 days   | fresh |
+| Nepal Bank                    | checked 2026-11-24   |                      |                      | checked 2026-11-24   | 2026-11-24 | 33 days   | fresh |
+| Sangrila Development Bank     | checked 2026-11-24   |                      |                      | checked 2026-11-24   | 2026-11-24 | 33 days   | fresh |
+| Siddhartha Bank               | checked 2026-11-24   | checked 2026-11-24   | checked 2026-11-24   | checked 2026-11-24   | 2026-11-24 | 33 days   | fresh |
+| Sindhu Bikas Bank             | checked 2026-11-24   |                      |                      | checked 2026-11-24   | 2026-11-24 | 33 days   | fresh |
+| Kumari Bank                   | checked 2026-12-07   | checked 2026-12-07   | checked 2026-12-07   | checked 2026-12-07   | 2026-12-07 | 20 days   | fresh |
+| Nepal Investment Mega Bank    | checked 2026-12-07   | checked 2026-12-07   | checked 2026-12-07   | checked 2026-12-07   | 2026-12-07 | 20 days   | fresh |

@@ -37,4 +37,4 @@ Verification dates on Nepali cards use Bikram Sambat. The machine-readable date,
 
 Compare banks in the masthead opens a two-bank worksheet in either language. Bank profiles preselect the first institution. Geographic coverage and published price observations are presented independently of reviewed product picks.
 
-Best by use groups the leading reviewed offers for two deposit payout choices and three virtual-card fee events. Each goal links to its full comparison and evidence. The production empty state links to the relevant published notices and tariff breakdowns.
+There is no separate Best by use page. The former `/best-for` address redirects to fixed-deposit results, and each product page opens with its strongest option for the reader's choice. The production empty state links to the relevant published notices and tariff breakdowns.

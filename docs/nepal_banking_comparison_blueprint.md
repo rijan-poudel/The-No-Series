@@ -197,8 +197,6 @@ These sources support the discovery and implementation approach. A source listin
 
 ## Appendix A · Copy-ready coding-agent master prompt
 
-The appendix is also available as [a standalone Markdown prompt](no01_money_coding_agent_prompt.md).
-
 Copy this entire prompt into the coding agent. Attach the companion blueprint if available. This prompt is sufficient to start the product even when the blueprint is unavailable.
 
 ---
