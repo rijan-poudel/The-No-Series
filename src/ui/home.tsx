@@ -91,6 +91,64 @@ export function MoneyHome({
           </Link>
 
           <Link
+            href={home + "/savings"}
+            className="intent-tile intent-tile-savings"
+          >
+            <div className="intent-tile-top">
+              <span className="intent-stamp intent-stamp-matcha">
+                {t(locale, "savingsNav")}
+              </span>
+              <div className="intent-tile-art">
+                <svg
+                  className="intent-art"
+                  viewBox="0 0 96 76"
+                  width="96"
+                  height="76"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <rect
+                    x="11"
+                    y="9"
+                    width="74"
+                    height="58"
+                    rx="6"
+                    fill="#b5c995"
+                    stroke="#000000"
+                    strokeWidth="2.5"
+                  />
+                  <path
+                    d="M22 22h52M22 34h34M22 46h43M22 58h24"
+                    stroke="#000000"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                  />
+                  <circle
+                    cx="69"
+                    cy="48"
+                    r="11"
+                    fill="#f4ed36"
+                    stroke="#000000"
+                    strokeWidth="2.5"
+                  />
+                  <path
+                    d="M69 41v14m-4-10c0-2 8-2 8 0s-8 2-8 5 8 2 8 0"
+                    stroke="#000000"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </div>
+            </div>
+            <div className="intent-tile-body">
+              <h2>{t(locale, "savingsAccounts")}</h2>
+            </div>
+            <span className="intent-pill-cta">
+              {t(locale, "compareSavings")}
+            </span>
+          </Link>
+
+          <Link
             href={home + "/mobile-banking"}
             className="intent-tile intent-tile-mobile"
           >

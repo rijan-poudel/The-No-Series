@@ -644,10 +644,10 @@ html[lang="ne"] .home-hero h1 {
   margin: 0;
 }
 
-/* Three Crisp Riso Intent Blocks on the Blue Stage */
+/* Four task-first Riso cards on the blue stage */
 .intent-stage {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-5);
 }
 
@@ -795,7 +795,7 @@ html[lang="ne"] .home-hero h1 {
 
 @media (max-width: 900px) {
   .intent-stage {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-3);
   }
   .intent-tile {
@@ -817,6 +817,9 @@ html[lang="ne"] .home-hero h1 {
   }
   .intent-art {
     width: 68px;
+  }
+  .intent-stage {
+    grid-template-columns: 1fr;
   }
 }
 

@@ -42,9 +42,13 @@ test("homepage asks one question and leads to pre-filtered answer-first FD resul
   await expect(headerLinks).toHaveCount(3);
   await expect(page.locator(".no-wordmark").first()).toHaveText("No");
 
-  // 3 intent cards
+  // One task card for each product guide, with distinct destinations.
   const intents = page.locator(".intent-stage a.intent-tile");
-  await expect(intents).toHaveCount(3);
+  await expect(intents).toHaveCount(4);
+  await expect(page.locator(".intent-tile-savings")).toHaveAttribute(
+    "href",
+    "/en/money/savings",
+  );
 
   // Footer trust strip
   await expect(page.locator("footer")).toContainText(

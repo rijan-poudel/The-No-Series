@@ -1,0 +1,302 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Compare 2 Banks — Side-by-Side</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="668e24566233a2c0===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'no-blue': '#3F31D9',
+        'mint-surface': '#DCFCE7',
+        'mint-ink': '#166534',
+        'mint-dot': '#16A34A',
+        'tangerine-surface': '#FFEDD5',
+        'tangerine-ink': '#9A3412',
+        'tangerine-dot': '#EA580C',
+        'light-primary': '#2500C2',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#3F31D9',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#525252',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E5E5E5',
+        'light-on-secondary-container': '#171717',
+        'light-tertiary': '#9A3412',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFEDD5',
+        'light-on-tertiary-container': '#9A3412',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F2F2F4',
+        'light-on-background': '#0A0A0A',
+        'light-surface': '#F2F2F4',
+        'light-surface-dim': '#E5E5E5',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F0F0F0',
+        'light-surface-container': '#E5E5E5',
+        'light-surface-container-high': '#D4D4D4',
+        'light-surface-container-highest': '#C8C8C8',
+        'light-on-surface': '#0A0A0A',
+        'light-surface-variant': '#E5E5E5',
+        'light-on-surface-variant': '#525252',
+        'light-outline': '#737373',
+        'light-outline-variant': '#E5E5E5',
+        'light-inverse-surface': '#171717',
+        'light-inverse-on-surface': '#F5F5F5',
+        'light-inverse-primary': '#C3C0FF',
+        'dark-primary': '#C3C0FF',
+        'dark-on-primary': '#1E00A5',
+        'dark-primary-container': '#3F31D9',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#D4D4D4',
+        'dark-on-secondary': '#171717',
+        'dark-secondary-container': '#262626',
+        'dark-on-secondary-container': '#E5E5E5',
+        'dark-tertiary': '#FFB59D',
+        'dark-on-tertiary': '#5D1900',
+        'dark-tertiary-container': '#952D00',
+        'dark-on-tertiary-container': '#FFB299',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0A0A0A',
+        'dark-on-background': '#F5F5F5',
+        'dark-surface': '#0A0A0A',
+        'dark-surface-dim': '#0A0A0A',
+        'dark-surface-bright': '#262626',
+        'dark-surface-container-lowest': '#0A0A0A',
+        'dark-surface-container-low': '#171717',
+        'dark-surface-container': '#262626',
+        'dark-surface-container-high': '#333333',
+        'dark-surface-container-highest': '#404040',
+        'dark-on-surface': '#F5F5F5',
+        'dark-surface-variant': '#262626',
+        'dark-on-surface-variant': '#A3A3A3',
+        'dark-outline': '#737373',
+        'dark-outline-variant': '#262626',
+        'dark-inverse-surface': '#F5F5F5',
+        'dark-inverse-on-surface': '#171717',
+        'dark-inverse-primary': '#3F31D9',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"IBM Plex Mono"', 'sans-serif'],
+        'mono': ['"IBM Plex Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['17px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-light-surface">
+    <main class="flex-1 max-w-4xl w-full mx-auto px-gutter-md md:px-page-margin py-gutter-xl flex flex-col gap-gutter-xl">
+
+      <!-- Contextual Back Row (No Navbar) -->
+      <div class="flex items-center justify-between gap-gutter-md">
+        <a href="../money-hub/NoMoneyHub.html" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm bg-light-surface-container-lowest rounded-full text-light-on-surface hover:bg-light-on-surface hover:text-light-surface-container-lowest shadow-sm transition-colors">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+          <span class="font-body text-label-lg" data-design-text-token="label-lg">Back</span>
+        </a>
+
+        <div class="inline-flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center justify-center w-7 h-7 bg-no-blue text-light-on-primary rounded-sm font-headline text-label-lg" data-design-text-token="label-lg">No</span>
+          <span class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">Money</span>
+        </div>
+      </div>
+
+      <!-- Heading & Interactive Duel Selector -->
+      <section aria-labelledby="compare-heading" class="flex flex-col items-center text-center gap-gutter-md">
+        <h1 id="compare-heading" class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance" data-design-text-token="headline-lg">
+          Compare any 2 banks
+        </h1>
+
+        <div class="w-full p-gutter-md bg-light-on-surface text-light-surface-container-lowest rounded-lg flex flex-col sm:flex-row items-center justify-center gap-gutter-md shadow-sm">
+          <select id="select-a" aria-label="First bank" class="w-full sm:w-56 px-gutter-md py-gutter-sm bg-light-surface-container-lowest text-light-on-surface rounded font-headline text-title-md border-0 focus:ring-2 focus:ring-no-blue">
+          </select>
+
+          <button id="swap-btn" type="button" aria-label="Swap banks" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-no-blue text-light-on-primary font-mono text-label-sm hover:bg-light-primary cursor-pointer shrink-0" data-design-text-token="label-sm">
+            vs
+          </button>
+
+          <select id="select-b" aria-label="Second bank" class="w-full sm:w-56 px-gutter-md py-gutter-sm bg-light-surface-container-lowest text-light-on-surface rounded font-headline text-title-md border-0 focus:ring-2 focus:ring-no-blue">
+          </select>
+        </div>
+      </section>
+
+      <!-- Side-by-Side Winner Matrix (Opacity Separation, Semantic Mint Winners) -->
+      <section aria-label="Comparison metrics" id="matrix" class="bg-light-surface-container-lowest rounded-lg overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const banks = [
+        { name: 'Nabil Bank', fd12: 6.25, sav: 4.00, usdIssuance: 500, usdReload: 0, mobileYr: 350, ipsFee: 10 },
+        { name: 'Global IME Bank', fd12: 6.50, sav: 4.25, usdIssuance: 1000, usdReload: 0, mobileYr: 300, ipsFee: 10 },
+        { name: 'NIC Asia Bank', fd12: 6.75, sav: 4.50, usdIssuance: 750, usdReload: 200, mobileYr: 250, ipsFee: 10 },
+        { name: 'Sanima Bank', fd12: 6.40, sav: 4.10, usdIssuance: 500, usdReload: 250, mobileYr: 200, ipsFee: 10 },
+        { name: 'Himalayan Bank', fd12: 6.10, sav: 3.90, usdIssuance: 500, usdReload: 300, mobileYr: 350, ipsFee: 10 },
+        { name: 'Standard Chartered', fd12: 5.50, sav: 3.50, usdIssuance: 1500, usdReload: 500, mobileYr: 0, ipsFee: 10 },
+        { name: 'Siddhartha Bank', fd12: 6.25, sav: 4.00, usdIssuance: 500, usdReload: 250, mobileYr: 250, ipsFee: 10 },
+        { name: 'Laxmi Sunrise Bank', fd12: 6.20, sav: 3.95, usdIssuance: 750, usdReload: 300, mobileYr: 300, ipsFee: 10 },
+        { name: 'Prabhu Bank', fd12: 6.15, sav: 3.90, usdIssuance: 750, usdReload: 250, mobileYr: 250, ipsFee: 10 },
+        { name: 'Prime Commercial', fd12: 6.10, sav: 3.85, usdIssuance: 1000, usdReload: 300, mobileYr: 300, ipsFee: 10 },
+        { name: 'NMB Bank', fd12: 6.05, sav: 3.80, usdIssuance: 1000, usdReload: 250, mobileYr: 300, ipsFee: 10 },
+        { name: 'Citizens Bank', fd12: 6.00, sav: 3.80, usdIssuance: 500, usdReload: 300, mobileYr: 300, ipsFee: 10 },
+        { name: 'Machhapuchchhre Bank', fd12: 6.00, sav: 3.75, usdIssuance: 500, usdReload: 200, mobileYr: 300, ipsFee: 10 },
+        { name: 'Kumari Bank', fd12: 5.95, sav: 3.75, usdIssuance: 750, usdReload: 300, mobileYr: 300, ipsFee: 10 },
+        { name: 'Nepal Investment Mega', fd12: 5.90, sav: 3.70, usdIssuance: 1000, usdReload: 350, mobileYr: 300, ipsFee: 10 },
+        { name: 'Everest Bank', fd12: 5.85, sav: 3.65, usdIssuance: 1000, usdReload: 300, mobileYr: 300, ipsFee: 10 },
+        { name: 'Agriculture Dev. Bank', fd12: 5.80, sav: 3.60, usdIssuance: 1000, usdReload: 300, mobileYr: 250, ipsFee: 10 },
+        { name: 'Nepal Bank Ltd', fd12: 5.75, sav: 3.60, usdIssuance: 1000, usdReload: 300, mobileYr: 150, ipsFee: 10 },
+        { name: 'Rastriya Banijya Bank', fd12: 5.70, sav: 3.55, usdIssuance: 1000, usdReload: 250, mobileYr: 150, ipsFee: 10 },
+        { name: 'Nepal SBI Bank', fd12: 5.65, sav: 3.50, usdIssuance: 1000, usdReload: 400, mobileYr: 350, ipsFee: 10 }
+      ];
+
+      const selA = document.getElementById('select-a');
+      const selB = document.getElementById('select-b');
+      const swapBtn = document.getElementById('swap-btn');
+      const matrix = document.getElementById('matrix');
+
+      banks.forEach((b, i) => {
+        selA.add(new Option(b.name, i));
+        selB.add(new Option(b.name, i));
+      });
+      const params = new URLSearchParams(window.location.search);
+      const paramA = (params.get('a') || '').toLowerCase();
+      const paramB = (params.get('b') || '').toLowerCase();
+      const idxA = paramA ? banks.findIndex(b => b.name.toLowerCase().includes(paramA)) : -1;
+      const idxB = paramB ? banks.findIndex(b => b.name.toLowerCase().includes(paramB)) : -1;
+      selA.value = idxA >= 0 ? String(idxA) : '0';
+      selB.value = (idxB >= 0 && idxB !== idxA) ? String(idxB) : (selA.value === '1' ? '0' : '1');
+
+      function render() {
+        const a = banks[Number(selA.value)];
+        const b = banks[Number(selB.value)];
+
+        const rows = [
+          { label: '12m Fixed Deposit', va: a.fd12.toFixed(2) + '%', vb: b.fd12.toFixed(2) + '%', winA: a.fd12 > b.fd12, winB: b.fd12 > a.fd12 },
+          { label: 'Savings Account', va: a.sav.toFixed(2) + '%', vb: b.sav.toFixed(2) + '%', winA: a.sav > b.sav, winB: b.sav > a.sav },
+          { label: 'USD Card Issuance', va: 'NPR ' + a.usdIssuance.toLocaleString(), vb: 'NPR ' + b.usdIssuance.toLocaleString(), winA: a.usdIssuance < b.usdIssuance, winB: b.usdIssuance < a.usdIssuance },
+          { label: 'USD Card Reload', va: a.usdReload === 0 ? 'Free' : 'NPR ' + a.usdReload.toLocaleString(), vb: b.usdReload === 0 ? 'Free' : 'NPR ' + b.usdReload.toLocaleString(), winA: a.usdReload < b.usdReload, winB: b.usdReload < a.usdReload },
+          { label: 'Mobile Banking / yr', va: a.mobileYr === 0 ? 'Free' : 'NPR ' + a.mobileYr.toLocaleString(), vb: b.mobileYr === 0 ? 'Free' : 'NPR ' + b.mobileYr.toLocaleString(), winA: a.mobileYr < b.mobileYr, winB: b.mobileYr < a.mobileYr },
+          { label: 'Interbank IPS Fee', va: 'NPR ' + a.ipsFee.toLocaleString(), vb: 'NPR ' + b.ipsFee.toLocaleString(), winA: false, winB: false }
+        ];
+
+        const scoreA = rows.filter(r => r.winA).length;
+        const scoreB = rows.filter(r => r.winB).length;
+        const labelA = scoreA + (scoreA === 1 ? ' win' : ' wins');
+        const labelB = scoreB + (scoreB === 1 ? ' win' : ' wins');
+        const summary = `
+          <div class="grid grid-cols-3 items-center px-gutter-md md:px-gutter-lg py-gutter-sm bg-light-surface-container-low/80 font-mono text-label-sm tabular-nums">
+            <span class="text-left ${scoreA > scoreB ? 'text-mint-ink' : 'text-light-on-surface-variant'}" data-design-text-token="label-sm">${labelA}</span>
+            <span class="text-center text-light-on-surface-variant" data-design-text-token="label-sm">Winner in green</span>
+            <span class="text-right ${scoreB > scoreA ? 'text-mint-ink' : 'text-light-on-surface-variant'}" data-design-text-token="label-sm">${labelB}</span>
+          </div>
+        `;
+
+        matrix.innerHTML = summary + rows.map(r => `
+          <div class="grid grid-cols-3 items-center p-gutter-md md:p-gutter-lg gap-gutter-sm tabular-nums even:bg-light-surface-container-low/50">
+            <div class="text-left">
+              <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full font-headline text-title-md ${r.winA ? 'bg-mint-surface text-mint-ink' : 'text-light-on-surface'}" data-design-text-token="title-md">${r.va}</span>
+            </div>
+            <div class="text-center font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+              ${r.label}
+            </div>
+            <div class="text-right">
+              <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full font-headline text-title-md ${r.winB ? 'bg-mint-surface text-mint-ink' : 'text-light-on-surface'}" data-design-text-token="title-md">${r.vb}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      selA.addEventListener('change', render);
+      selB.addEventListener('change', render);
+      swapBtn.addEventListener('click', function () {
+        const tmp = selA.value;
+        selA.value = selB.value;
+        selB.value = tmp;
+        render();
+      });
+
+      render();
+    })();
+  </script>
+
+
+</body></html>
