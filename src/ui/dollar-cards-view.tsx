@@ -1,62 +1,31 @@
 "use client";
 
 import Link from "next/link";
-import { BadgeInfo, ChevronDown } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
   orderCardScenarios,
   type CardScenarioResult,
 } from "../domain/card-scenario";
-import { orderFlatCardFees } from "../domain/card-fee-order";
-import { rankMarker } from "../domain/ranking";
 import type { Release } from "../domain/model";
 import type { editorialPicks } from "../domain/picks";
 import { cardKnownFees, cardMoneyPair } from "./card-money";
-import { evidenceNote } from "./evidence-date";
 import type { CardCompareRow } from "./guide";
-import {
-  amountText,
-  local,
-  moneyPath,
-  numberText,
-  productPath,
-  t,
-  type Locale,
-} from "./copy";
-import { InfoTip } from "./info-tip";
-import {
-  HorizontalBarChart,
-  StackedBreakdownChart,
-  type ChartDatum,
-  type StackedChartDatum,
-} from "./rate-chart";
-import {
-  CategorySwitcherBar,
-  DemoNotice,
-  HeadlineAnswerCard,
-  PaginationBar,
-  RankedResultRow,
-  StickyFilterBar,
-} from "./results-primitives";
-import { TariffDetails } from "./tariff-reading";
+import { amountText, moneyPath, numberText, t, type Locale } from "./copy";
+import { StitchBackRow } from "./shell";
 
 type CardPickRow = ReturnType<typeof editorialPicks>["rows"][number];
-type FeeFilter = "issuance" | "reload" | "payment" | "renewal" | "all";
+type SortMode = "issuance" | "reload";
 
-const PAGE_SIZE = 6;
+const DEFAULT_VISIBLE = 12;
 
 export function DollarCardsView({
   locale,
   initialFee,
-  initialForm,
   releaseKind,
-  verifiedRows,
-  leaderIds,
   cardRows,
-  scenarioQuery,
   scenarioResults,
   bankNames,
-  today,
 }: {
   locale: Locale;
   initialFee: "issuance" | "app" | "branch";
@@ -75,653 +44,618 @@ export function DollarCardsView({
   };
   scenarioResults: CardScenarioResult[];
   bankNames: Record<string, string>;
-  // The ISO day the site counts ages from.
   today: string;
 }) {
-  const mappedInitial: FeeFilter =
-    initialFee === "app" || initialFee === "branch" ? "reload" : "issuance";
-  const hasScenarioParams = Boolean(
-    scenarioQuery.cform ||
-      scenarioQuery.cchannel ||
-      scenarioQuery.creloads ||
-      scenarioQuery.cpayments ||
-      scenarioQuery.cavg,
+  const [sortBy, setSortBy] = useState<SortMode>(
+    initialFee === "app" || initialFee === "branch" ? "reload" : "issuance",
   );
-  const [tab, setTab] = useState<"fees" | "estimator">(
-    hasScenarioParams ? "estimator" : "fees",
-  );
-  const [feeFilter, setFeeFilter] = useState<FeeFilter>(mappedInitial);
-  const [formFilter, setFormFilter] = useState<"virtual" | "physical">(
-    initialForm,
-  );
-  const [search, setSearch] = useState("");
-  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [query, setQuery] = useState("");
+  const [showAll, setShowAll] = useState(false);
 
   const home = moneyPath(locale);
-  const path = productPath(locale, "dollar-cards");
   const isDemo = releaseKind === "demo";
-  const q = search.trim().toLowerCase();
 
-  const hasVerified = verifiedRows.length > 0;
-  const topVerified = verifiedRows[0];
+  type CardDisplay = {
+    id: string;
+    bank: string;
+    cardName: string;
+    issuance: number | null;
+    issuanceUnit: "NPR" | "USD" | null;
+    reload: number | null;
+    reloadUnit: "NPR" | "USD" | "percent" | null;
+    renewal: number | null;
+    renewalUnit: "NPR" | "USD" | null;
+    paymentSummary: string;
+    source: string | null;
+  };
 
-  // Build sorted published-tariff rows from decoded card schedules
-  const tariffRows = useMemo(() => {
-    return cardRows.flatMap((bank) => {
-      const reading = bank.readings[0];
-      if (!reading) return [];
-      const matchingCharges = reading.charges.filter((c) => {
-        if (feeFilter !== "all" && c.cardFee?.event !== feeFilter) {
-          return false;
-        }
-        if (
-          formFilter === "virtual" &&
-          (c.cardFee?.scope === "physical" ||
-            c.cardFee?.scope === "physicalReplacement")
-        ) {
-          return false;
-        }
-        if (
-          formFilter === "physical" &&
-          (c.cardFee?.scope === "virtual" ||
-            c.cardFee?.scope === "virtualReplacement")
-        ) {
-          return false;
-        }
-        return true;
-      });
-      const primary =
-        matchingCharges[0] ??
-        reading.charges.find(
-          (c) => feeFilter === "all" || c.cardFee?.event === feeFilter,
-        );
+  const normalized: CardDisplay[] = useMemo(() => {
+    return cardRows.map((row) => {
+      const reading = row.readings[0];
+      const charges = reading?.charges ?? [];
+      const issuanceCharge =
+        charges.find((c) => c.cardFee?.event === "issuance" && c.unit === "NPR") ??
+        charges.find((c) => c.cardFee?.event === "issuance");
+      const reloadCharge =
+        charges.find((c) => c.cardFee?.event === "reload" && c.unit === "NPR") ??
+        charges.find((c) => c.cardFee?.event === "reload");
+      const renewalCharge =
+        charges.find((c) => c.cardFee?.event === "renewal" && c.unit === "NPR") ??
+        charges.find((c) => c.cardFee?.event === "renewal");
+      const paymentCharge = charges.find((c) => c.cardFee?.event === "payment");
 
-      if (feeFilter !== "all" && !primary) return [];
-
-      const displayCharge = primary ?? reading.charges[0];
-      if (!displayCharge) return [];
-
-      return [
-        {
-          id: bank.id,
-          name: bank.name,
-          reading,
-          matchingCharges:
-            matchingCharges.length > 0 ? matchingCharges : reading.charges,
-          displayCharge,
-        },
-      ];
+      return {
+        id: row.id,
+        bank: bankNames[row.id] ?? row.name,
+        cardName: reading?.product ?? "USD Prepaid Card",
+        issuance: issuanceCharge ? Number(issuanceCharge.value) : null,
+        issuanceUnit:
+          issuanceCharge?.unit === "NPR" || issuanceCharge?.unit === "USD"
+            ? issuanceCharge.unit
+            : null,
+        reload: reloadCharge ? Number(reloadCharge.value) : null,
+        reloadUnit:
+          reloadCharge?.unit === "NPR" ||
+          reloadCharge?.unit === "USD" ||
+          reloadCharge?.unit === "percent"
+            ? reloadCharge.unit
+            : null,
+        renewal: renewalCharge ? Number(renewalCharge.value) : null,
+        renewalUnit:
+          renewalCharge?.unit === "NPR" || renewalCharge?.unit === "USD"
+            ? renewalCharge.unit
+            : null,
+        paymentSummary: paymentCharge
+          ? paymentCharge.unit === "percent"
+            ? `${numberText(locale, paymentCharge.value)}%`
+            : amountText(locale, paymentCharge.value, paymentCharge.unit)
+          : locale === "ne"
+            ? "पुष्टि बाँकी"
+            : "Unconfirmed",
+        source: reading?.source ?? null,
+      };
     });
-  }, [cardRows, feeFilter, formFilter]);
+  }, [cardRows, bankNames, locale]);
 
-  // Published fees compare within their unit, and a published zero leads.
-  const feeOrder = useMemo(
-    () =>
-      orderFlatCardFees(
-        tariffRows,
-        (row) => row.displayCharge,
-        (row) => row.id,
-        feeFilter === "payment" ? "percent" : undefined,
-      ),
-    [tariffRows, feeFilter],
+  const sortedAll = useMemo(() => {
+    return normalized.slice().sort((a, b) => {
+      const aVal = sortBy === "issuance" ? a.issuance : a.reload;
+      const bVal = sortBy === "issuance" ? b.issuance : b.reload;
+      const aUnit = sortBy === "issuance" ? a.issuanceUnit : a.reloadUnit;
+      const bUnit = sortBy === "issuance" ? b.issuanceUnit : b.reloadUnit;
+      // Strict same-unit NPR ranking: never mix USD or percent into NPR order
+      const aRankable = aVal !== null && aUnit === "NPR";
+      const bRankable = bVal !== null && bUnit === "NPR";
+      if (aRankable && bRankable) return aVal - bVal;
+      if (aRankable) return -1;
+      if (bRankable) return 1;
+      return a.bank.localeCompare(b.bank);
+    });
+  }, [normalized, sortBy]);
+
+  const rankable = sortedAll.filter((c) =>
+    sortBy === "issuance"
+      ? c.issuance !== null && c.issuanceUnit === "NPR"
+      : c.reload !== null && c.reloadUnit === "NPR",
   );
+  const top3 = rankable.slice(0, 3);
 
-  const filteredTariffRows = useMemo(() => {
-    if (!q) return feeOrder.rows;
-    return feeOrder.rows.filter(
-      (r) =>
-        r.name.toLowerCase().includes(q) ||
-        r.reading.product.toLowerCase().includes(q) ||
-        r.reading.charges.some((c) =>
-          local(locale, c.event).toLowerCase().includes(q),
-        ),
-    );
-  }, [feeOrder, q, locale]);
+  const q = query.trim().toLowerCase();
+  const filtered = sortedAll.filter(
+    (c) =>
+      !q ||
+      c.bank.toLowerCase().includes(q) ||
+      c.cardName.toLowerCase().includes(q),
+  );
+  const visible =
+    showAll || q.length > 0 ? filtered : filtered.slice(0, DEFAULT_VISIBLE);
 
-  const topTariff = feeOrder.rows[0];
-
-  function formatCharge(c: (typeof tariffRows)[number]["displayCharge"]) {
-    if (c.unit === "percent") return `${numberText(locale, c.value)}%`;
-    return amountText(locale, c.value, c.unit);
-  }
-
-  function chargeQualifier(c: (typeof tariffRows)[number]["displayCharge"]) {
-    const parts: string[] = [local(locale, c.event)];
-    if (c.cardFee?.scope) parts.push(t(locale, c.cardFee.scope));
-    if (c.minimumUsd) {
-      parts.push(
-        `${t(locale, "feeMinimum")} ${amountText(locale, c.minimumUsd, "USD")}`,
+  const formatMoney = (
+    val: number | null,
+    unit: "NPR" | "USD" | "percent" | null,
+    freeBadge = false,
+  ) => {
+    if (val === null || unit === null) {
+      return (
+        <span className="st-row-val-muted">
+          {locale === "ne" ? "पुष्टि बाँकी" : "—"}
+        </span>
       );
     }
-    return parts.join(" · ");
+    if (val === 0) {
+      if (freeBadge) {
+        return (
+          <span className="st-mint-pill">
+            {locale === "ne" ? "निःशुल्क" : "Free"}
+          </span>
+        );
+      }
+      return (
+        <span className="st-row-val-blue" style={{ color: "var(--mint-ink)" }}>
+          {locale === "ne" ? "निःशुल्क" : "Free"}
+        </span>
+      );
+    }
+    if (unit === "percent") return <span>{numberText(locale, val)}%</span>;
+    if (unit === "USD") return <span>USD {numberText(locale, val, 2)}</span>;
+    return <span>{numberText(locale, val)}</span>;
+  };
+
+  const dotClass = (c: CardDisplay) => {
+    if (c.issuance === null || c.issuanceUnit !== "NPR") return "st-dot-muted";
+    if (c.issuance <= 500) return "st-dot-mint";
+    if (c.issuance <= 750) return "st-dot-blue";
+    return "st-dot-tangerine";
+  };
+
+  function renderGroup(title: string, pillClass: string, list: CardDisplay[]) {
+    if (!list.length) return null;
+    const countLabel =
+      locale === "ne"
+        ? `${numberText(locale, list.length)} बैंक`
+        : `${list.length} ${list.length === 1 ? "bank" : "banks"}`;
+    return (
+      <div className="st-group-card" key={title}>
+        <div className="st-group-head">
+          <span className={pillClass}>{title}</span>
+          <span className="st-group-count">{countLabel}</span>
+        </div>
+        {list.map((c) => (
+          <div className="st-group-row st-cols-card" key={c.id}>
+            <div className="st-row-bank-cell">
+              <div className="st-row-bank-main">
+                <span
+                  className={`st-tier-dot ${dotClass(c)}`}
+                  aria-hidden="true"
+                />
+                <div>
+                  <Link
+                    href={`${home}/banks/${c.id}`}
+                    className="st-row-bank-link"
+                  >
+                    {c.bank}
+                  </Link>
+                  <span className="st-row-bank-sub">{c.cardName}</span>
+                </div>
+              </div>
+              <span className="st-row-mobile-val">
+                {c.issuance !== null && c.issuanceUnit === "NPR"
+                  ? `${locale === "ne" ? "रु " : "NPR "}${numberText(locale, c.issuance)}`
+                  : c.issuance !== null && c.issuanceUnit === "USD"
+                    ? `USD ${numberText(locale, c.issuance, 2)}`
+                    : "—"}
+              </span>
+            </div>
+
+            <div className="st-row-kv">
+              <span className="st-row-mobile-label">
+                {locale === "ne" ? "जारी" : "Issuance"}
+              </span>
+              {c.issuance !== null && c.issuanceUnit === "NPR" ? (
+                <span
+                  className={
+                    c.issuance >= 1000 ? "st-row-val-tang" : "st-row-val-blue"
+                  }
+                >
+                  {numberText(locale, c.issuance)}
+                </span>
+              ) : (
+                formatMoney(c.issuance, c.issuanceUnit)
+              )}
+            </div>
+
+            <div className="st-row-kv">
+              <span className="st-row-mobile-label">
+                {locale === "ne" ? "रकम थप" : "Reload"}
+              </span>
+              {formatMoney(c.reload, c.reloadUnit, true)}
+            </div>
+
+            <div className="st-row-kv st-text-right">
+              <span className="st-row-mobile-label">
+                {locale === "ne" ? "नवीकरण" : "Renewal"}
+              </span>
+              {formatMoney(c.renewal, c.renewalUnit)}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
   }
 
-  // Build consistent single-unit chart data so bars are mathematically comparable
-  const chartData: ChartDatum[] = useMemo(() => {
-    if (hasVerified) {
-      const bestVal = verifiedRows[0]?.value;
-      return verifiedRows.slice(0, 8).map((row) => ({
-        id: row.offer.id,
-        label: local(locale, row.institution.name),
-        value: Number(row.value),
-        displayValue: amountText(locale, row.value, "NPR"),
-        isBest: row.value === bestVal,
-      }));
-    }
-    const comparedIds = new Set(feeOrder.compared.map((row) => row.id));
-    const comparable = filteredTariffRows.filter((row) =>
-      comparedIds.has(row.id),
-    );
-    if (comparable.length < 2) return [];
-    return comparable.slice(0, 10).map((r) => ({
-      id: r.id,
-      label: r.name,
-      value: Number(r.displayCharge.value),
-      displayValue: formatCharge(r.displayCharge),
-      isBest: feeOrder.lead.has(r.id),
-    }));
-  }, [hasVerified, verifiedRows, filteredTariffRows, feeOrder, locale]);
-
-  const scenarioOrder = useMemo(
+  const orderedScenarios = useMemo(
     () => orderCardScenarios(scenarioResults),
     [scenarioResults],
   );
 
-  const scenarioChartData: StackedChartDatum[] = useMemo(() => {
-    // Only flat NPR fees, issuance and reloads. A card priced in USD has no NPR
-    // fee to compare, which is not the same as a zero cost.
-    const npr = scenarioOrder.rows
-      .filter((res) => res.pricedIn === "NPR" && res.flatNpr !== null)
-      .sort((a, b) => (a.flatNpr ?? 0) - (b.flatNpr ?? 0));
-    const lowest = npr.length > 1 ? npr[0].flatNpr : null;
-    return npr.slice(0, 7).map((res) => ({
-      id: res.tariff.bankId,
-      label: bankNames[res.tariff.bankId] ?? res.tariff.bankId,
-      total: res.flatNpr ?? 0,
-      displayTotal: amountText(locale, String(res.flatNpr), "NPR"),
-      isBest: res.flatNpr === lowest,
-      segments: [
-        {
-          key: "issuance",
-          label: t(locale, "cardScenarioIssuance"),
-          value: res.issuanceNpr ?? 0,
-          colorClass: "stack-1",
-        },
-        {
-          key: "reloads",
-          label: t(locale, "cardScenarioReloadsTotal"),
-          value: res.reloadsNpr ?? 0,
-          colorClass: "stack-2",
-        },
-      ],
-    }));
-  }, [scenarioOrder, bankNames, locale]);
-
-  const visibleRows = filteredTariffRows.slice(0, limit);
-
   return (
-    <div className="container results-page">
-      <CategorySwitcherBar locale={locale} active="dollar" />
+    <div className="st-page">
+      <StitchBackRow locale={locale} />
 
-      <header className="results-header">
-        <div className="results-title-row">
-          <h1>{t(locale, "payInDollarsTitle")}</h1>
-          <div
-            className="mode-tabs"
-            role="tablist"
-            aria-label={t(locale, "payInDollarsTitle")}
-          >
+      {/* Compact Graphic Header (Stitch PayInDollars.html) */}
+      <section aria-labelledby="page-title" className="st-cat-hero">
+        <div className="st-cat-hero-media">
+          <img
+            src="/images/hero-dollar-card.jpg"
+            alt={
+              locale === "ne"
+                ? "प्रिपेड डलर कार्डको त्रिआयामिक चित्र"
+                : "Prepaid dollar card 3D illustration"
+            }
+          />
+        </div>
+        <div className="st-cat-hero-body">
+          <div>
+            <span className="st-neutral-pill">
+              {locale === "ne"
+                ? "NRB सीमा: वार्षिक USD ५०० · ४ वर्ष मान्य"
+                : "NRB cap: USD 500 / year · 4-year validity"}
+            </span>
+          </div>
+          <h1 id="page-title">{t(locale, "intentDollarTitle")}</h1>
+          <p className="st-cat-hero-desc">
+            {locale === "ne"
+              ? `नेपालका ${numberText(locale, normalized.length)} डिकोड गरिएका बैंकहरूमा प्रिपेड USD ई-कमर्स कार्ड शुल्क।`
+              : `Prepaid USD e-commerce cards across ${normalized.length} decoded bank schedules in Nepal, grouped by issuance fee tier.`}
+          </p>
+
+          <div className="st-pill-row">
             <button
               type="button"
-              role="tab"
-              aria-selected={tab === "fees"}
-              className="mode-tab"
-              onClick={() => setTab("fees")}
+              onClick={() => {
+                setSortBy("issuance");
+                setShowAll(false);
+              }}
+              className={`st-filter-pill ${sortBy === "issuance" ? "is-active" : ""}`}
+              aria-pressed={sortBy === "issuance"}
             >
-              {t(locale, "cardTabFees")}
+              {locale === "ne" ? "सबैभन्दा कम जारी" : "Lowest issuance"}
             </button>
             <button
               type="button"
-              role="tab"
-              aria-selected={tab === "estimator"}
-              className="mode-tab"
-              onClick={() => setTab("estimator")}
+              onClick={() => {
+                setSortBy("reload");
+                setShowAll(false);
+              }}
+              className={`st-filter-pill ${sortBy === "reload" ? "is-active" : ""}`}
+              aria-pressed={sortBy === "reload"}
             >
-              {t(locale, "cardTabEstimator")}
+              {locale === "ne" ? "सबैभन्दा कम रिड" : "Lowest reload"}
             </button>
           </div>
         </div>
+      </section>
 
-        {isDemo && <DemoNotice locale={locale} />}
-      </header>
+      {isDemo && (
+        <div className="st-demo-banner">
+          <span>{t(locale, "demo")}</span>
+        </div>
+      )}
 
-      {tab === "fees" ? (
-        <>
-          {/* Headline Answer Card + Rich Chart Side-by-Side */}
-          <div
-            className={chartData.length > 0 ? "results-top-fold" : undefined}
-          >
-            <div className="results-top-left">
-              {hasVerified && topVerified ? (
-                <HeadlineAnswerCard
-                  locale={locale}
-                  badge={t(locale, "bestChoiceLabel")}
-                  isVerifiedRelease
-                  bankId={topVerified.institution.id}
-                  bankName={local(locale, topVerified.institution.name)}
-                  subtitle={local(locale, topVerified.offer.name)}
-                  figure={amountText(locale, topVerified.value, "NPR")}
-                  qualifier={`${t(locale, initialForm)} · ${t(
-                    locale,
-                    initialFee === "issuance"
-                      ? "issuance"
-                      : initialFee === "app"
-                        ? "appFee"
-                        : "branchFee",
-                  )}`}
-                  catchText={local(locale, topVerified.offer.catch.value)}
-                  sourceUrl={
-                    topVerified.evidence[0]
-                      ? `${path}/sources/${topVerified.evidence[0].id}`
-                      : topVerified.institution.officialUrl
-                  }
-                  sourceLabel={
-                    topVerified.evidence[0]
-                      ? local(locale, topVerified.evidence[0].title)
-                      : t(locale, "official")
-                  }
-                  dated={
-                    topVerified.verified
-                      ? evidenceNote(
-                          locale,
-                          { checkedOn: topVerified.verified },
-                          today,
-                        )
-                      : undefined
-                  }
-                  compareHref={`${home}/compare?a=${topVerified.institution.id}&product=dollarCardFees`}
-                />
-              ) : (
-                topTariff && (
-                  <HeadlineAnswerCard
-                    locale={locale}
-                    badge={t(locale, "lowestPublishedLabel")}
-                    badgeInfo={`${t(locale, "publishedScheduleNote")} — ${t(locale, "methodEditorialCardText")}`}
-                    bankId={topTariff.id}
-                    bankName={topTariff.name}
-                    subtitle={topTariff.reading.product}
-                    figure={formatCharge(topTariff.displayCharge)}
-                    qualifier={chargeQualifier(topTariff.displayCharge)}
-                    catchText={local(locale, topTariff.reading.catch)}
-                    sourceUrl={topTariff.reading.source}
-                    sourceLabel={`${t(locale, "officialSchedule")} · ${topTariff.reading.section}`}
-                    dated={evidenceNote(locale, topTariff.reading, today)}
-                    compareHref={`${home}/compare?a=${topTariff.id}&product=dollarCardFees`}
-                  />
-                )
-              )}
-            </div>
-
-            {chartData.length > 0 && (
-              <div className="results-top-right">
-                <HorizontalBarChart
-                  title={t(locale, "chartTitleFees")}
-                  summary={`${t(locale, "chartTitleFees")}: ${chartData
-                    .slice(0, 3)
-                    .map((d) => `${d.label} ${d.displayValue}`)
-                    .join(", ")}`}
-                  data={chartData.slice(0, 7)}
-                  locale={locale}
-                  unitHeader={t(locale, "chooseFee")}
-                />
-              </div>
-            )}
+      {/* Best 3 Right Now Podium */}
+      {top3.length > 0 && (
+        <section
+          aria-label={
+            locale === "ne" ? "उत्कृष्ट ३ डलर कार्ड" : "Best dollar card picks"
+          }
+          className="st-podium-section"
+        >
+          <div className="st-section-head">
+            <h2>
+              {locale === "ne" ? "अहिलेका उत्कृष्ट ३" : "Best 3 right now"}
+            </h2>
+            <span className="st-section-meta">
+              {sortBy === "issuance"
+                ? locale === "ne"
+                  ? "जारी शुल्क (रु)"
+                  : "Issuance fee (NPR)"
+                : locale === "ne"
+                  ? "रकम थप्ने शुल्क (रु)"
+                  : "Reload fee (NPR)"}
+            </span>
           </div>
-
-          {/* Sticky Filter Bar */}
-          <StickyFilterBar
-            locale={locale}
-            searchValue={search}
-            onSearchChange={(v) => {
-              setSearch(v);
-              setLimit(PAGE_SIZE);
-            }}
-            searchPlaceholder={
-              locale === "ne"
-                ? "बैंक वा कार्ड शुल्क खोज्नुहोस्…"
-                : "Filter by bank or card fee…"
-            }
-          >
-            <div
-              className="filter-group"
-              role="group"
-              aria-label={t(locale, "chooseFee")}
-            >
-              {(
-                [
-                  ["issuance", "issuanceFeeLabel"],
-                  ["reload", "reloadFeeLabel"],
-                  ["payment", "paymentFeeLabel"],
-                  ["renewal", "renewalFeeLabel"],
-                  ["all", "allFeeEventsLabel"],
-                ] as const
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={`filter-pill${feeFilter === key ? " filter-pill-active" : ""}`}
-                  aria-pressed={feeFilter === key}
-                  onClick={() => {
-                    setFeeFilter(key);
-                    setLimit(PAGE_SIZE);
-                  }}
+          <div className="st-podium-grid">
+            {top3.map((c, idx) => {
+              const val = sortBy === "issuance" ? c.issuance : c.reload;
+              return (
+                <Link
+                  key={c.id}
+                  href={`${home}/banks/${c.id}`}
+                  className={`st-podium-card ${idx === 0 ? "st-podium-card-first" : ""}`}
                 >
-                  {t(locale, label)}
-                </button>
-              ))}
-            </div>
-            <div
-              className="filter-group"
-              role="group"
-              aria-label={t(locale, "cardFormat")}
-            >
-              {(["virtual", "physical"] as const).map((fmt) => (
-                <button
-                  key={fmt}
-                  type="button"
-                  className={`filter-pill${formFilter === fmt ? " filter-pill-active" : ""}`}
-                  aria-pressed={formFilter === fmt}
-                  onClick={() => setFormFilter(fmt)}
-                >
-                  {t(locale, fmt)}
-                </button>
-              ))}
-            </div>
-          </StickyFilterBar>
-
-          {/* Verified 31-day picks (when present) */}
-          {hasVerified && (
-            <section className="ranked-list-section" id="picks">
-              <div className="section-subhead">
-                <h2>{t(locale, "lowestFee")}</h2>
-                <span className="section-meta-count tabular">
-                  {numberText(locale, verifiedRows.length)}{" "}
-                  {locale === "ne" ? "बैंक" : "banks"}
-                </span>
-              </div>
-              <div className="ranked-list">
-                {verifiedRows.map((row, idx) => {
-                  const isLeader = leaderIds.includes(row.offer.id);
-                  return (
-                    <RankedResultRow
-                      key={row.offer.id}
-                      locale={locale}
-                      rank={isLeader ? 1 : idx + 1}
-                      isBest={isLeader}
-                      bankId={row.institution.id}
-                      bankName={local(locale, row.institution.name)}
-                      subtitle={local(locale, row.offer.name)}
-                      badge={
-                        row.institution.fictional
-                          ? t(locale, "demoShort")
-                          : undefined
+                  <div className="st-podium-top">
+                    <span
+                      className={
+                        idx === 0 ? "st-mint-pill" : "st-neutral-pill"
                       }
-                      primaryFigure={amountText(locale, row.value, "NPR")}
-                      compareHref={`${home}/compare?a=${row.institution.id}&product=dollarCardFees`}
-                      profileHref={`${home}/banks/${row.institution.id}`}
                     >
-                      <div className="detail-catch">
-                        <BadgeInfo size={16} aria-hidden="true" />
-                        <p>
-                          <strong>{t(locale, "catch")}:</strong>{" "}
-                          {local(locale, row.offer.catch.value)}
-                        </p>
-                      </div>
-                      <div className="detail-sources">
-                        <ul>
-                          {row.evidence.map((s) => (
-                            <li key={s.id}>
-                              <Link href={`${path}/sources/${s.id}`}>
-                                {local(locale, s.title)}
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </RankedResultRow>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-
-          {/* Decoded Official Bank Tariff List */}
-          <section className="ranked-list-section" id="fees">
-            <div className="section-subhead">
-              <h2>{t(locale, "decodedCardFees")}</h2>
-              <span className="section-meta-count tabular">
-                {numberText(locale, filteredTariffRows.length)}{" "}
-                {locale === "ne" ? "बैंक" : "banks"}
-              </span>
-            </div>
-
-            {visibleRows.length === 0 ? (
-              <p className="empty-filter-msg">{t(locale, "noMatchingBanks")}</p>
-            ) : (
-              <>
-                <div className="ranked-list">
-                  {visibleRows.map((row) => (
-                    <RankedResultRow
-                      key={row.id}
-                      locale={locale}
-                      rank={rankMarker(feeOrder, row)}
-                      isBest={feeOrder.lead.has(row.id)}
-                      bankId={row.id}
-                      bankName={row.name}
-                      subtitle={row.reading.product}
-                      primaryFigure={formatCharge(row.displayCharge)}
-                      primaryNote={chargeQualifier(row.displayCharge)}
-                      compareHref={`${home}/compare?a=${row.id}&product=dollarCardFees`}
-                      profileHref={`${home}/banks/${row.id}`}
-                    >
-                      <TariffDetails tariff={row.reading} locale={locale} />
-                    </RankedResultRow>
-                  ))}
-                </div>
-                <PaginationBar
-                  locale={locale}
-                  shown={visibleRows.length}
-                  total={filteredTariffRows.length}
-                  onShowMore={() => setLimit((l) => l + PAGE_SIZE)}
-                />
-              </>
-            )}
-          </section>
-        </>
-      ) : (
-        /* Year-1 Card Cost Scenario Estimator */
-        <section className="panel-card" id="card-scenario">
-          <h2>{t(locale, "cardScenarioTitle")}</h2>
-          <p className="section-note">{t(locale, "cardScenarioIntro")}</p>
-          <form className="estimator-form" action={`${path}#card-scenario`}>
-            <label>
-              <span>{t(locale, "cardFormat")}</span>
-              <select
-                name="cform"
-                defaultValue={
-                  scenarioQuery.cform === "physical" ? "physical" : "virtual"
-                }
-              >
-                <option value="virtual">{t(locale, "virtual")}</option>
-                <option value="physical">{t(locale, "physical")}</option>
-              </select>
-            </label>
-            <label>
-              <span>{t(locale, "channel")}</span>
-              <select
-                name="cchannel"
-                defaultValue={
-                  scenarioQuery.cchannel === "branch" ? "branch" : "app"
-                }
-              >
-                <option value="app">{t(locale, "app")}</option>
-                <option value="branch">{t(locale, "branch")}</option>
-              </select>
-            </label>
-            <label>
-              <span>{t(locale, "reloads")}</span>
-              <input
-                name="creloads"
-                inputMode="numeric"
-                maxLength={3}
-                defaultValue={scenarioQuery.creloads ?? "4"}
-              />
-            </label>
-            <label>
-              <span>{t(locale, "cardScenarioPayments")}</span>
-              <input
-                name="cpayments"
-                inputMode="numeric"
-                maxLength={3}
-                defaultValue={scenarioQuery.cpayments ?? "12"}
-              />
-            </label>
-            <label>
-              <span>{t(locale, "cardScenarioAvgUsd")}</span>
-              <input
-                name="cavg"
-                inputMode="decimal"
-                maxLength={6}
-                defaultValue={scenarioQuery.cavg ?? "15"}
-              />
-            </label>
-            <button type="submit" className="btn btn-primary">
-              {t(locale, "calculateScenario")}
-            </button>
-          </form>
-
-          {!scenarioQuery.valid ? (
-            <p role="alert" className="field-error">
-              {t(locale, "cardScenarioError")}
-            </p>
-          ) : (
-            <>
-              {scenarioChartData.length > 0 && (
-                <div style={{ marginTop: 18 }}>
-                  <StackedBreakdownChart
-                    title={t(locale, "cardScenarioNprFees")}
-                    summary={`${t(locale, "cardScenarioNprFees")}: ${scenarioChartData
-                      .slice(0, 3)
-                      .map((d) => `${d.label} ${d.displayTotal}`)
-                      .join(", ")}`}
-                    data={scenarioChartData}
-                    legend={[
-                      {
-                        label: t(locale, "cardScenarioIssuance"),
-                        colorClass: "stack-1",
-                      },
-                      {
-                        label: t(locale, "cardScenarioReloadsTotal"),
-                        colorClass: "stack-2",
-                      },
-                    ]}
-                    locale={locale}
-                    unitHeader={t(locale, "cardScenarioTotalLabel")}
-                  />
-                </div>
-              )}
-              <div className="ranked-list" style={{ marginTop: 20 }}>
-                {scenarioOrder.rows.map((res) => {
-                  const { tariff } = res;
-                  const name = bankNames[tariff.bankId] ?? tariff.bankId;
-                  // An incomplete estimate still shows the fees that are known.
-                  const known = cardKnownFees(locale, res);
-                  const totalLabel = res.incomplete
-                    ? (known ?? t(locale, "costIncomplete"))
-                    : cardMoneyPair(locale, res.totalNpr, res.totalUsd);
-                  return (
-                    <RankedResultRow
-                      key={tariff.bankId}
-                      locale={locale}
-                      rank={rankMarker(scenarioOrder, res)}
-                      isBest={scenarioOrder.lead.has(tariff.bankId)}
-                      badge={
-                        res.incomplete && known !== null
-                          ? t(locale, "costIncomplete")
-                          : undefined
-                      }
-                      bankId={tariff.bankId}
-                      bankName={name}
-                      subtitle={`${local(locale, tariff.edition)} · ${tariff.section}`}
-                      primaryFigure={totalLabel}
-                      primaryNote={t(locale, "cardScenarioTotalLabel")}
-                      compareHref={`${home}/compare?a=${tariff.bankId}&product=dollarCardFees`}
-                      profileHref={`${home}/banks/${tariff.bankId}`}
-                    >
-                      <dl className="detail-dl">
-                        <div>
-                          <dt>{t(locale, "cardScenarioIssuance")}</dt>
-                          <dd>
-                            {cardMoneyPair(
-                              locale,
-                              res.issuanceNpr,
-                              res.issuanceUsd,
-                            )}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>{t(locale, "cardScenarioReloadsTotal")}</dt>
-                          <dd>
-                            {cardMoneyPair(
-                              locale,
-                              res.reloadsNpr,
-                              res.reloadsUsd,
-                            )}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>{t(locale, "cardScenarioPaymentsTotal")}</dt>
-                          <dd>
-                            {cardMoneyPair(
-                              locale,
-                              res.paymentsNpr,
-                              res.paymentsUsd,
-                              "USD",
-                            )}
-                          </dd>
-                        </div>
-                      </dl>
-                      <p className="detail-catch-text">
-                        {local(locale, tariff.note)}
-                      </p>
-                      <a
-                        href={tariff.source}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-link"
-                      >
-                        {local(locale, tariff.edition)} · {tariff.section}
-                      </a>
-                    </RankedResultRow>
-                  );
-                })}
-              </div>
-            </>
-          )}
-
-          <details className="paper-disclosure" style={{ marginTop: 20 }}>
-            <summary>
-              {t(locale, "nrbCardRulesTitle")}{" "}
-              <ChevronDown size={16} aria-hidden="true" />
-            </summary>
-            <ul className="checklist-list">
-              <li>{t(locale, "nrbOneCardRule")}</li>
-              <li>{t(locale, "nrbSwitchCardRule")}</li>
-              <li>{t(locale, "nrbEducationRule")}</li>
-            </ul>
-          </details>
+                      #{numberText(locale, idx + 1)}
+                    </span>
+                    <span className="st-podium-figure">
+                      {val === 0
+                        ? locale === "ne"
+                          ? "निःशुल्क"
+                          : "Free"
+                        : `${locale === "ne" ? "रु " : "NPR "}${numberText(locale, val ?? 0)}`}
+                    </span>
+                  </div>
+                  <div>
+                    <h3 className="st-podium-name">{c.bank}</h3>
+                    <p className="st-podium-sub">
+                      {locale === "ne" ? "रकम थप: " : "Reload: "}
+                      {c.reload === 0
+                        ? locale === "ne"
+                          ? "निःशुल्क"
+                          : "Free"
+                        : c.reload !== null && c.reloadUnit === "NPR"
+                          ? `NPR ${numberText(locale, c.reload)}`
+                          : c.reload !== null && c.reloadUnit === "USD"
+                            ? `USD ${numberText(locale, c.reload, 2)}`
+                            : locale === "ne"
+                              ? "पुष्टि बाँकी"
+                              : "Unconfirmed"}
+                    </p>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
         </section>
       )}
+
+      {/* Grouped Directory */}
+      <section
+        aria-label={
+          locale === "ne"
+            ? "सबै डलर कार्ड शुल्कहरू"
+            : "All decoded bank dollar cards"
+        }
+        className="st-dir-section"
+      >
+        <div className="st-dir-head-card">
+          <div className="st-dir-toolbar">
+            <div className="st-search-wrap">
+              <span className="st-search-icon" aria-hidden="true">
+                <Search size={16} />
+              </span>
+              <input
+                type="search"
+                className="st-search-input"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={
+                  locale === "ne"
+                    ? `${numberText(locale, normalized.length)} बैंक खोज्नुहोस्...`
+                    : `Search ${normalized.length} banks...`
+                }
+                aria-label={
+                  locale === "ne" ? "बैंक खोज्नुहोस्" : "Search banks"
+                }
+              />
+            </div>
+            <span className="st-group-count">
+              {locale === "ne"
+                ? "रु शुल्क मात्र क्रमबद्ध · ४ वर्ष मान्य"
+                : "NPR fees ranked separately · 4-yr validity"}
+            </span>
+          </div>
+
+          <div className="st-col-bar st-cols-card">
+            <span>{locale === "ne" ? "बैंक र कार्ड" : "Bank & Card"}</span>
+            <span>{locale === "ne" ? "जारी" : "Issuance"}</span>
+            <span>{locale === "ne" ? "रकम थप" : "Reload"}</span>
+            <span className="st-text-right">
+              {locale === "ne" ? "नवीकरण" : "Renewal"}
+            </span>
+          </div>
+        </div>
+
+        {visible.length === 0 ? (
+          <div className="st-empty-card">
+            {locale === "ne"
+              ? "मिल्दो बैंक भेटिएन।"
+              : "No matching banks found."}
+          </div>
+        ) : sortBy === "issuance" ? (
+          <>
+            {renderGroup(
+              locale === "ne" ? "रु ५०० सम्म जारी" : "Up to NPR 500 Issuance",
+              "st-mint-pill",
+              visible.filter(
+                (c) =>
+                  c.issuance !== null &&
+                  c.issuanceUnit === "NPR" &&
+                  c.issuance <= 500,
+              ),
+            )}
+            {renderGroup(
+              locale === "ne" ? "रु ५०१–७५० जारी" : "NPR 501–750 Issuance",
+              "st-blue-pill",
+              visible.filter(
+                (c) =>
+                  c.issuance !== null &&
+                  c.issuanceUnit === "NPR" &&
+                  c.issuance > 500 &&
+                  c.issuance <= 750,
+              ),
+            )}
+            {renderGroup(
+              locale === "ne" ? "रु १,०००+ जारी" : "NPR 1,000+ Issuance",
+              "st-tangerine-pill",
+              visible.filter(
+                (c) =>
+                  c.issuance !== null &&
+                  c.issuanceUnit === "NPR" &&
+                  c.issuance > 750,
+              ),
+            )}
+            {renderGroup(
+              locale === "ne"
+                ? "USD / पुष्टि बाँकी"
+                : "USD Priced / Unconfirmed",
+              "st-neutral-pill",
+              visible.filter(
+                (c) => c.issuance === null || c.issuanceUnit !== "NPR",
+              ),
+            )}
+          </>
+        ) : (
+          <>
+            {renderGroup(
+              locale === "ne" ? "निःशुल्क रकम थप" : "Free Reload",
+              "st-mint-pill",
+              visible.filter(
+                (c) => c.reload === 0 && c.reloadUnit === "NPR",
+              ),
+            )}
+            {renderGroup(
+              locale === "ne" ? "सशुल्क रकम थप (रु)" : "Paid Reload (NPR)",
+              "st-blue-pill",
+              visible.filter(
+                (c) =>
+                  c.reload !== null &&
+                  c.reload > 0 &&
+                  c.reloadUnit === "NPR",
+              ),
+            )}
+            {renderGroup(
+              locale === "ne"
+                ? "USD / प्रतिशत / पुष्टि बाँकी"
+                : "USD / Percent / Unconfirmed",
+              "st-neutral-pill",
+              visible.filter(
+                (c) => c.reload === null || c.reloadUnit !== "NPR",
+              ),
+            )}
+          </>
+        )}
+
+        <div className="st-dir-footer">
+          <span className="st-dir-count">
+            {locale === "ne"
+              ? `${numberText(locale, filtered.length)} मध्ये ${numberText(locale, visible.length)} बैंक देखाइँदै`
+              : `Showing ${visible.length} of ${filtered.length} ${filtered.length === 1 ? "bank" : "banks"}`}
+          </span>
+          {filtered.length > DEFAULT_VISIBLE && q.length === 0 && (
+            <button
+              type="button"
+              className="st-toggle-btn"
+              onClick={() => setShowAll((s) => !s)}
+            >
+              {showAll
+                ? locale === "ne"
+                  ? `शीर्ष ${numberText(locale, DEFAULT_VISIBLE)} मात्र`
+                  : `Show top ${DEFAULT_VISIBLE}`
+                : locale === "ne"
+                  ? `सबै ${numberText(locale, filtered.length)} देखाउनुहोस्`
+                  : `Show all ${filtered.length}`}
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* Secondary Folded Disclosures: Year-1 Estimator & NRB Rules */}
+      <div className="st-disclosure-stack">
+        {orderedScenarios.rows.length > 0 && (
+          <details className="st-disclosure-card">
+            <summary className="st-disclosure-summary">
+              <span>
+                {locale === "ne"
+                  ? "पहिलो वर्षको कुल लागत अनुमान (डिकोड गरिएका बैंकहरू)"
+                  : "Year-1 total cost estimator (decoded schedules)"}
+              </span>
+              <ChevronDown size={16} aria-hidden="true" />
+            </summary>
+            <div className="st-disclosure-body">
+              <p className="st-cat-hero-desc" style={{ marginBottom: 14 }}>
+                {locale === "ne"
+                  ? "रुपैयाँ र डलरलाई कहिल्यै आपसमा जोडिँदैन वा रूपान्तरण गरिँदैन। अपुरा शुल्कहरू स्पष्ट रूपमा अपूरो भनी देखाइन्छ।"
+                  : "NPR and USD are never converted or merged into a single rank. Schedules missing any fee event show known fees labeled Incomplete."}
+              </p>
+              <div style={{ display: "grid", gap: 8 }}>
+                {orderedScenarios.rows.slice(0, 10).map((res) => {
+                  const pair = cardMoneyPair(locale, res.totalNpr, res.totalUsd);
+                  const known = cardKnownFees(locale, res);
+                  const bankId = res.tariff.bankId;
+                  return (
+                    <div
+                      key={bankId}
+                      className="st-group-row"
+                      style={{
+                        gridTemplateColumns: "1fr auto",
+                        borderRadius: 10,
+                        background: "var(--surface-low)",
+                        padding: "10px 14px",
+                      }}
+                    >
+                      <div>
+                        <Link
+                          href={`${home}/banks/${bankId}`}
+                          className="st-row-bank-link"
+                          style={{ fontSize: 14 }}
+                        >
+                          {bankNames[bankId] ?? bankId}
+                        </Link>
+                        {known && (
+                          <span className="st-row-bank-sub">{known}</span>
+                        )}
+                      </div>
+                      <div style={{ textAlign: "right" }}>
+                        <span className="st-row-val-blue" style={{ fontSize: 14 }}>
+                          {pair}
+                        </span>
+                        {res.incomplete && (
+                          <span className="st-row-bank-sub">
+                            {t(locale, "costIncomplete")}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </details>
+        )}
+
+        <details className="st-disclosure-card">
+          <summary className="st-disclosure-summary">
+            <span>
+              {locale === "ne"
+                ? "NRB नियमहरू: एक PAN मा एक कार्ड, बैंक परिवर्तन र USD ५०० माथि शिक्षा भुक्तानी"
+                : "NRB rules, switching banks & payments above USD 500"}
+            </span>
+            <ChevronDown size={16} aria-hidden="true" />
+          </summary>
+          <div className="st-disclosure-body">
+            <ul
+              style={{
+                margin: 0,
+                paddingLeft: 18,
+                fontSize: 14,
+                lineHeight: 1.6,
+                color: "var(--ink-muted)",
+              }}
+            >
+              <li>
+                {locale === "ne"
+                  ? "एक PAN नम्बरमा एउटा मात्र प्रिपेड डलर कार्ड राख्न पाइन्छ।"
+                  : "One prepaid dollar card per PAN is permitted across Nepal’s banking system."}
+              </li>
+              <li>
+                {locale === "ne"
+                  ? "अर्को बैंकमा कार्ड सार्न पुरानो बैंकबाट कार्ड बन्द गरेको प्रमाणपत्र (closure certificate) चाहिन्छ।"
+                  : "Switching banks requires closing the existing card and obtaining a closure confirmation."}
+              </li>
+              <li>
+                {locale === "ne"
+                  ? "वार्षिक USD ५०० सीमा व्यक्तिगत ई-कमर्सका लागि हो; उच्च शिक्षा र स्वास्थ्य भुक्तानी अलग नियमअन्तर्गत पर्छन्।"
+                  : "The USD 500/year cap covers personal e-commerce; higher education and medical transfers follow separate NRB channels."}
+              </li>
+            </ul>
+          </div>
+        </details>
+      </div>
     </div>
   );
 }

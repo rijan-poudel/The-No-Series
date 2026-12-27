@@ -1,10 +1,15 @@
 import { defineConfig } from "@playwright/test";
 
+const stitch = Boolean(process.env.MONEY_E2E_STITCH);
 const demo = !process.env.MONEY_E2E_PUBLIC;
 const port = Number(process.env.MONEY_E2E_PORT) || (demo ? 3210 : 3211);
 export default defineConfig({
   testDir: "./tests/e2e",
-  testMatch: demo ? "**/journey.spec.ts" : "**/public.spec.ts",
+  testMatch: stitch
+    ? "**/stitch.spec.ts"
+    : demo
+      ? "**/journey.spec.ts"
+      : "**/public.spec.ts",
   workers: 2,
   use: {
     baseURL: "http://127.0.0.1:" + port,

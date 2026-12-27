@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { BadgeInfo } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { useMemo, useState } from "react";
-import type { Release } from "../domain/model";
-import { methodology } from "../domain/methodology";
+import type { Copy, Release } from "../domain/model";
 import { depositTerms } from "../domain/deposit-terms";
 import type { editorialPicks } from "../domain/picks";
 import {
@@ -16,18 +15,7 @@ import {
   t,
   type Locale,
 } from "./copy";
-import { evidenceNote } from "./evidence-date";
-import { InfoTip } from "./info-tip";
-import { HorizontalBarChart, type ChartDatum } from "./rate-chart";
-import {
-  CategorySwitcherBar,
-  DemoNotice,
-  HeadlineAnswerCard,
-  PaginationBar,
-  RankedResultRow,
-  StickyFilterBar,
-} from "./results-primitives";
-import { verificationDate } from "./verification-date";
+import { StitchBackRow } from "./shell";
 
 export type FdPickRow = ReturnType<typeof editorialPicks>["rows"][number];
 
@@ -49,20 +37,46 @@ export type LiveNoticeItem = {
   rate: string;
 };
 
-const PAGE_SIZE = 5;
+export type ParkDirectoryBank = {
+  id: string;
+  name: string;
+  kind: "commercial" | "development";
+  fdRate: string | null;
+  fdMinNpr: string | null;
+  fdPayout: "maturity" | "quarterly" | null;
+  fdStatus: "observed" | "missing" | "unavailable";
+  fdSource: string | null;
+  fdChecked: string | null;
+  fdEffective: string | null;
+  savRate: string | null;
+  savMinNpr: string | null;
+  savAccount: string | null;
+  savSource: string | null;
+};
+
+export type ParkSavingsItem = {
+  id: string;
+  name: string;
+  kind: "commercial" | "development";
+  account: string;
+  annualPercent: string;
+  minimumNpr: string | null;
+  belowMinimumFeeNpr: string | null;
+  source: string;
+  checkedOn: string;
+  edition: Copy;
+};
+
+const DEFAULT_VISIBLE = 12;
 
 export function ParkMoneyView({
   locale,
   term,
   payout,
   releaseKind,
-  releaseRevoked,
-  unavailable,
   verifiedRows,
-  leaderIds,
-  observed,
-  notices,
-  today,
+  directoryBanks,
+  savingsItems,
 }: {
   locale: Locale;
   term: (typeof depositTerms)[number];
@@ -74,556 +88,587 @@ export function ParkMoneyView({
   leaderIds: string[];
   observed: ObservedFdItem[];
   notices: LiveNoticeItem[];
-  // The ISO day the site counts ages from.
+  directoryBanks: ParkDirectoryBank[];
+  savingsItems: ParkSavingsItem[];
   today: string;
 }) {
-  const [search, setSearch] = useState("");
-  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [mode, setMode] = useState<"fd" | "sav">("fd");
+  const [activeClass, setActiveClass] = useState<"all" | "commercial" | "development">("all");
+  const [query, setQuery] = useState("");
+  const [showAll, setShowAll] = useState(false);
+
   const home = moneyPath(locale);
   const path = productPath(locale, "fixed-deposits");
   const isDemo = releaseKind === "demo";
-  const query = `?term=${term}&payout=${payout}`;
 
-  const q = search.trim().toLowerCase();
+  const commercialCount = directoryBanks.filter((b) => b.kind === "commercial").length;
+  const devCount = directoryBanks.filter((b) => b.kind === "development").length;
 
-  // Verified 31-day picks (present in approved releases or demo mode)
-  const filteredVerified = useMemo(() => {
-    if (!q) return verifiedRows;
-    return verifiedRows.filter((row) =>
-      local(locale, row.institution.name).toLowerCase().includes(q),
-    );
-  }, [verifiedRows, q, locale]);
+  const isSavings = mode === "sav";
 
-  // Observed official notices (public mode awaiting 31-day release review)
-  const filteredObserved = useMemo(() => {
-    if (!q) return observed;
-    return observed.filter(
-      (row) =>
-        row.bankName.toLowerCase().includes(q) ||
-        row.bankId.toLowerCase().includes(q) ||
-        (row.channel ?? "").toLowerCase().includes(q),
-    );
-  }, [observed, q]);
+  type DisplayRow = {
+    id: string;
+    name: string;
+    kind: "commercial" | "development";
+    rate: number | null;
+    rateStr: string | null;
+    col2: string;
+    col3: string;
+    sub?: string;
+    status: "observed" | "missing" | "unavailable";
+    source: string | null;
+  };
 
-  const filteredNotices = useMemo(() => {
-    if (!q) return notices;
-    return notices.filter(
-      (row) =>
-        row.bankName.toLowerCase().includes(q) ||
-        row.bank.toLowerCase().includes(q),
-    );
-  }, [notices, q]);
-
-  const hasVerified = verifiedRows.length > 0;
-  const topVerified = verifiedRows[0];
-  const topObserved = observed[0];
-  const topNotice = notices[0];
-  const noticeRate = (row: LiveNoticeItem) => Number(row.rate.replace("%", ""));
-  const topNoticeRate = notices.length
-    ? Math.max(...notices.map(noticeRate))
-    : null;
-
-  const chartData: ChartDatum[] = useMemo(() => {
-    if (hasVerified) {
-      return filteredVerified.slice(0, 8).map((row) => ({
-        id: row.offer.id,
-        label: local(locale, row.institution.name),
-        value: Number(row.value),
-        displayValue: `${numberText(locale, row.value, 2)}%`,
-        isBest: leaderIds.includes(row.offer.id),
+  const rows: DisplayRow[] = useMemo(() => {
+    if (isSavings) {
+      return savingsItems.map((s) => ({
+        id: s.id,
+        name: s.name,
+        kind: s.kind,
+        rate: Number(s.annualPercent),
+        rateStr: s.annualPercent,
+        col2:
+          s.minimumNpr === null
+            ? locale === "ne"
+              ? "पुष्टि बाँकी"
+              : "Unconfirmed"
+            : Number(s.minimumNpr) === 0
+              ? locale === "ne"
+                ? "निःशुल्क (०)"
+                : "NPR 0"
+              : amountText(locale, s.minimumNpr),
+        col3: local(locale, s.edition),
+        sub: s.account,
+        status: "observed" as const,
+        source: s.source,
       }));
     }
-    if (filteredObserved.length > 0) {
-      const seen = new Set<string>();
-      const topByBank: ObservedFdItem[] = [];
-      for (const row of filteredObserved) {
-        if (!seen.has(row.bankId)) {
-          seen.add(row.bankId);
-          topByBank.push(row);
-        }
-      }
-      const bestRate = topByBank[0]?.annualRate;
-      return topByBank.slice(0, 10).map((row) => ({
-        id: row.bankId + (row.channel ?? ""),
-        label: row.bankName,
-        value: Number(row.annualRate),
-        displayValue: `${numberText(locale, row.annualRate, 2)}%`,
-        isBest: row.annualRate === bestRate,
-      }));
-    }
-    return filteredNotices.slice(0, 10).map((row) => {
-      const val = row.rate.replace("%", "");
-      return {
-        id: row.bank,
-        label: row.bankName,
-        value: Number(val),
-        displayValue: `${numberText(locale, val, 2)}%`,
-        isBest: noticeRate(row) === topNoticeRate,
-      };
-    });
-  }, [
-    hasVerified,
-    filteredVerified,
-    filteredObserved,
-    filteredNotices,
-    leaderIds,
-    locale,
-  ]);
+    return directoryBanks.map((b) => ({
+      id: b.id,
+      name: b.name,
+      kind: b.kind,
+      rate: b.fdRate !== null ? Number(b.fdRate) : null,
+      rateStr: b.fdRate,
+      col2:
+        b.fdMinNpr !== null
+          ? amountText(locale, b.fdMinNpr)
+          : b.fdStatus === "observed"
+            ? locale === "ne"
+              ? "बैंकमा हेर्नुहोस्"
+              : "See bank"
+            : "—",
+      col3:
+        b.fdPayout === "quarterly"
+          ? locale === "ne"
+            ? "त्रैमासिक"
+            : "Quarterly"
+          : b.fdPayout === "maturity"
+            ? locale === "ne"
+              ? "परिपक्वतामा"
+              : "At maturity"
+            : b.fdStatus === "observed"
+              ? locale === "ne"
+                ? "पुष्टि बाँकी"
+                : "Pending"
+              : b.fdStatus === "unavailable"
+                ? locale === "ne"
+                  ? "उपलब्ध छैन"
+                  : "Unavailable"
+                : locale === "ne"
+                  ? "पुष्टि बाँकी"
+                  : "Unconfirmed",
+      status: b.fdStatus,
+      source: b.fdSource,
+    }));
+  }, [isSavings, savingsItems, directoryBanks, locale]);
 
-  const visibleVerified = filteredVerified.slice(0, limit);
-  const visibleObserved = filteredObserved.slice(0, limit);
+  const classFiltered = useMemo(
+    () => rows.filter((r) => activeClass === "all" || r.kind === activeClass),
+    [rows, activeClass],
+  );
+
+  const sortedAll = useMemo(
+    () =>
+      classFiltered.slice().sort((a, b) => {
+        if (a.rate !== null && b.rate !== null) return b.rate - a.rate;
+        if (a.rate !== null) return -1;
+        if (b.rate !== null) return 1;
+        return a.name.localeCompare(b.name);
+      }),
+    [classFiltered],
+  );
+
+  const withRates = sortedAll.filter((r) => r.rate !== null);
+  const top3 = withRates.slice(0, 3);
+  const maxRate = withRates[0]?.rate ?? 0;
+
+  const bestOverall = rows
+    .filter((r) => r.rate !== null)
+    .sort((a, b) => (b.rate ?? 0) - (a.rate ?? 0))[0];
+  const bestComm = rows
+    .filter((r) => r.kind === "commercial" && r.rate !== null)
+    .sort((a, b) => (b.rate ?? 0) - (a.rate ?? 0))[0];
+
+  const q = query.trim().toLowerCase();
+  const filtered = sortedAll.filter(
+    (r) =>
+      !q ||
+      r.name.toLowerCase().includes(q) ||
+      (r.sub ?? "").toLowerCase().includes(q),
+  );
+  const visible =
+    showAll || q.length > 0 ? filtered : filtered.slice(0, DEFAULT_VISIBLE);
+
+  const termLabel = isSavings
+    ? locale === "ne"
+      ? "बचत खाता"
+      : "Savings Account"
+    : locale === "ne"
+      ? `${numberText(locale, term)}म मुद्दती निक्षेप`
+      : `${term}m Fixed Deposit`;
+
+  const dotClass = (rate: number | null) => {
+    if (rate === null) return "st-dot-muted";
+    if (rate >= maxRate - 0.35) return "st-dot-mint";
+    if (rate >= maxRate - 0.85) return "st-dot-blue";
+    return "st-dot-tangerine";
+  };
+
+  function renderGroup(title: string, pillClass: string, list: DisplayRow[]) {
+    if (!list.length) return null;
+    const countLabel =
+      locale === "ne"
+        ? `${numberText(locale, list.length)} बैंक`
+        : `${list.length} ${list.length === 1 ? "bank" : "banks"}`;
+    return (
+      <div className="st-group-card" key={title}>
+        <div className="st-group-head">
+          <span className={pillClass}>{title}</span>
+          <span className="st-group-count">{countLabel}</span>
+        </div>
+        {list.map((item) => (
+          <div className="st-group-row st-cols-fd" key={item.id}>
+            <div className="st-row-bank-cell">
+              <div className="st-row-bank-main">
+                <span
+                  className={`st-tier-dot ${dotClass(item.rate)}`}
+                  aria-hidden="true"
+                />
+                <div>
+                  <Link
+                    href={`${home}/banks/${item.id}`}
+                    className="st-row-bank-link"
+                  >
+                    {item.name}
+                  </Link>
+                  {item.sub && (
+                    <span className="st-row-bank-sub">{item.sub}</span>
+                  )}
+                </div>
+              </div>
+              <span className="st-row-mobile-val">
+                {item.rateStr !== null
+                  ? `${numberText(locale, item.rateStr, 2)}%`
+                  : "—"}
+              </span>
+            </div>
+
+            <div className="st-row-kv">
+              <span className="st-row-mobile-label">
+                {isSavings
+                  ? locale === "ne"
+                    ? "न्यूनतम"
+                    : "Min NPR"
+                  : locale === "ne"
+                    ? "न्यूनतम मुद्दती"
+                    : "Min Deposit"}
+              </span>
+              <span>{item.col2}</span>
+            </div>
+
+            <div className="st-row-kv">
+              <span className="st-row-mobile-label">
+                {isSavings
+                  ? locale === "ne"
+                    ? "संस्करण"
+                    : "Edition"
+                  : locale === "ne"
+                    ? "भुक्तानी"
+                    : "Payout"}
+              </span>
+              <span>{item.col3}</span>
+            </div>
+
+            <div className="st-only-desktop st-text-right">
+              {item.rateStr !== null ? (
+                <span className="st-row-val-blue">
+                  {numberText(locale, item.rateStr, 2)}%
+                </span>
+              ) : (
+                <span className="st-row-val-muted">
+                  {item.status === "unavailable"
+                    ? locale === "ne"
+                      ? "उपलब्ध छैन"
+                      : "Unavailable"
+                    : locale === "ne"
+                      ? "पुष्टि बाँकी"
+                      : "Pending"}
+                </span>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   return (
-    <div className="container results-page">
-      <CategorySwitcherBar locale={locale} active="fixed" />
+    <div className="st-page">
+      <StitchBackRow locale={locale} />
 
-      <header className="results-header">
-        <div className="results-title-row">
-          <h1>{t(locale, "parkMoneyTitle")}</h1>
+      {/* Compact Graphic Header (Stitch ParkMoney.html) */}
+      <section aria-labelledby="page-title" className="st-cat-hero">
+        <div className="st-cat-hero-media">
+          <img
+            src="/images/hero-park-money.jpg"
+            alt={
+              locale === "ne"
+                ? "मुद्दती निक्षेप र बचतको त्रिआयामिक चित्र"
+                : "Fixed deposits and savings 3D illustration"
+            }
+          />
         </div>
-
-        {isDemo && <DemoNotice locale={locale} />}
-      </header>
-
-      {/* Answer-First Headline + Rich Chart Side-by-Side Above the Fold */}
-      <div className={chartData.length > 0 ? "results-top-fold" : undefined}>
-        <div className="results-top-left">
-          {hasVerified && topVerified ? (
-            <HeadlineAnswerCard
-              locale={locale}
-              badge={t(locale, "bestChoiceLabel")}
-              badgeInfo={t(locale, "rankedRateAge")}
-              isVerifiedRelease
-              bankId={topVerified.institution.id}
-              bankName={local(locale, topVerified.institution.name)}
-              subtitle={
-                local(locale, topVerified.offer.name) +
-                (topVerified.institution.fictional
-                  ? ` · ${t(locale, "demoShort")}`
-                  : "")
-              }
-              figure={numberText(
-                locale,
-                topVerified.value,
-                topVerified.value.split(".")[1]?.length ?? 2,
-              )}
-              figureUnit="%"
-              qualifier={`${numberText(locale, term)} ${t(locale, "months")} · ${t(locale, payout)} · ${t(
-                locale,
-                topVerified.offer.product === "fixed-deposits" &&
-                  topVerified.offer.principal.value.includeMin
-                  ? "depositFrom"
-                  : "depositAbove",
-              )} ${amountText(
-                locale,
-                topVerified.offer.product === "fixed-deposits"
-                  ? topVerified.offer.principal.value.min
-                  : "0",
-              )}`}
-              catchText={local(locale, topVerified.offer.catch.value)}
-              sourceUrl={
-                topVerified.evidence[0]
-                  ? path + "/sources/" + topVerified.evidence[0].id + query
-                  : topVerified.institution.officialUrl
-              }
-              sourceLabel={
-                topVerified.evidence[0]
-                  ? local(locale, topVerified.evidence[0].title)
-                  : t(locale, "official")
-              }
-              dated={
-                topVerified.verified
-                  ? evidenceNote(
-                      locale,
-                      { checkedOn: topVerified.verified },
-                      today,
-                      methodology.rateMaxDays,
-                    )
-                  : undefined
-              }
-              compareHref={`${home}/compare?a=${topVerified.institution.id}&product=fixed&term=${term}`}
-            />
-          ) : (
-            <>
-              {topObserved ? (
-                <HeadlineAnswerCard
-                  locale={locale}
-                  badge={t(locale, "highestObservedLabel")}
-                  badgeInfo={`${t(
-                    locale,
-                    unavailable
-                      ? "unavailablePicks"
-                      : releaseRevoked
-                        ? "revoked"
-                        : "noVerifiedPicks",
-                  )} ${t(locale, "rankedRateAge")}`}
-                  bankId={topObserved.bankId}
-                  bankName={topObserved.bankName}
-                  figure={numberText(locale, topObserved.annualRate, 2)}
-                  figureUnit="%"
-                  qualifier={`${numberText(locale, term)} ${t(locale, "months")} · ${t(locale, payout)} · ${
-                    topObserved.channel ??
-                    (locale === "ne" ? "मानक" : "Standard")
-                  }`}
-                  catchText={t(locale, "depositCatchLead")}
-                  sourceUrl={topObserved.source}
-                  sourceLabel={t(locale, "officialSource")}
-                  dated={evidenceNote(
-                    locale,
-                    { checkedOn: topObserved.checkedOn },
-                    today,
-                    methodology.rateMaxDays,
-                  )}
-                  compareHref={`${home}/compare?a=${topObserved.bankId}&product=fixed&term=${term}`}
-                />
-              ) : topNotice ? (
-                <HeadlineAnswerCard
-                  locale={locale}
-                  badge={t(locale, "publishedRates")}
-                  badgeInfo={`${t(
-                    locale,
-                    unavailable
-                      ? "unavailablePicks"
-                      : releaseRevoked
-                        ? "revoked"
-                        : "noVerifiedPicks",
-                  )} ${t(locale, "rankedRateAge")}`}
-                  bankId={topNotice.bank}
-                  bankName={topNotice.bankName}
-                  figure={numberText(
-                    locale,
-                    topNotice.rate.replace("%", ""),
-                    2,
-                  )}
-                  figureUnit="%"
-                  qualifier={`${numberText(locale, term)} ${t(locale, "months")} · NPR`}
-                  sourceUrl={topNotice.url}
-                  sourceLabel={t(locale, "officialSource")}
-                  dated={{
-                    basis: "effective",
-                    label: topNotice.effective,
-                    datetime: topNotice.effective,
-                  }}
-                  compareHref={`${home}/compare?a=${topNotice.bank}&product=fixed&term=${term}`}
-                />
-              ) : (
-                <div className="empty-filter-msg" role="status">
-                  <p>
-                    {t(
-                      locale,
-                      unavailable
-                        ? "unavailablePicks"
-                        : releaseRevoked
-                          ? "revoked"
-                          : "noVerifiedPicks",
-                    )}
-                  </p>
-                </div>
-              )}
-            </>
+        <div className="st-cat-hero-body">
+          {bestOverall && bestOverall.rateStr && (
+            <div>
+              <span className="st-mint-pill">
+                {locale === "ne"
+                  ? `उच्चतम ${termLabel}: ${bestOverall.name.split(" ")[0]} ${numberText(locale, bestOverall.rateStr, 2)}%`
+                  : `Best ${isSavings ? "Savings" : `${term}m FD`}: ${bestOverall.name.split(" ")[0]} ${numberText(locale, bestOverall.rateStr, 2)}%`}
+                {bestComm &&
+                  bestComm.id !== bestOverall.id &&
+                  bestComm.rateStr &&
+                  (locale === "ne"
+                    ? ` · वाणिज्य: ${bestComm.name.replace(" Bank", "")} ${numberText(locale, bestComm.rateStr, 2)}%`
+                    : ` · Commercial: ${bestComm.name.replace(" Bank", "")} ${numberText(locale, bestComm.rateStr, 2)}%`)}
+              </span>
+            </div>
           )}
-        </div>
 
-        {chartData.length > 0 && (
-          <div className="results-top-right">
-            <HorizontalBarChart
-              title={t(locale, "chartTitleRates")}
-              summary={`${t(locale, "chartTitleRates")}: ${chartData
-                .slice(0, 3)
-                .map((d) => `${d.label} ${d.displayValue}`)
-                .join(", ")}`}
-              data={chartData.slice(0, 7)}
-              locale={locale}
-              unitHeader={t(locale, "annualRate")}
-            />
-          </div>
-        )}
-      </div>
-
-      {/* Sticky Filter Bar */}
-      <StickyFilterBar
-        locale={locale}
-        searchValue={search}
-        onSearchChange={(v) => {
-          setSearch(v);
-          setLimit(PAGE_SIZE);
-        }}
-        searchPlaceholder={
-          locale === "ne" ? "बैंकको नामले खोज्नुहोस्…" : "Filter by bank…"
-        }
-      >
-        <div
-          className="filter-group"
-          role="group"
-          aria-label={t(locale, "term")}
-        >
-          {depositTerms.map((m) => (
-            <Link
-              key={m}
-              href={`${path}?term=${m}&payout=${payout}`}
-              className={`filter-pill${m === term ? " filter-pill-active" : ""}`}
-              aria-current={m === term ? "true" : undefined}
-            >
-              {numberText(locale, m)}
-              {locale === "ne" ? "म" : "m"}
-            </Link>
-          ))}
-        </div>
-        <div
-          className="filter-group"
-          role="group"
-          aria-label={t(locale, "payout")}
-        >
-          {(["maturity", "quarterly"] as const).map((p) => (
-            <Link
-              key={p}
-              href={`${path}?term=${term}&payout=${p}`}
-              className={`filter-pill${p === payout ? " filter-pill-active" : ""}`}
-              aria-current={p === payout ? "true" : undefined}
-            >
-              {t(locale, p)}
-            </Link>
-          ))}
-        </div>
-      </StickyFilterBar>
-
-      {/* Ranked / Observed List */}
-      <section className="ranked-list-section" id="picks">
-        <div className="section-subhead">
-          <div className="section-title-with-info">
-            <h2>
-              {hasVerified
-                ? t(locale, "highestRate")
-                : observed.length > 0
-                  ? t(locale, "observedRatesTitle")
-                  : t(locale, "publishedRates")}
-            </h2>
-            {!hasVerified && observed.length > 0 && (
-              <InfoTip label={t(locale, "observedRatesTitle")}>
-                <p>{t(locale, "observedRatesNote")}</p>
-              </InfoTip>
+          <h1 id="page-title">{t(locale, "parkMoneyTitle")}</h1>
+          <p className="st-cat-hero-desc">
+            {locale === "ne"
+              ? `नेपालका ${numberText(locale, directoryBanks.length)} बैंकहरूमा प्रकाशित व्यक्तिगत निक्षेप ब्याजदर, बैंक वर्गअनुसार समूहबद्ध।`
+              : `Published individual deposit rates across ${directoryBanks.length} banks in Nepal, grouped by bank class.`}
+            {!isDemo && verifiedRows.length === 0 && (
+              <>
+                {" "}
+                {t(locale, "noVerifiedPicks")}
+              </>
             )}
-          </div>
-          <span className="section-meta-count tabular">
-            {numberText(
-              locale,
-              hasVerified
-                ? filteredVerified.length
-                : observed.length > 0
-                  ? filteredObserved.length
-                  : filteredNotices.length,
-            )}{" "}
-            {locale === "ne" ? "नतिजा" : "results"}
-          </span>
-        </div>
+          </p>
 
-        {hasVerified ? (
-          filteredVerified.length === 0 ? (
-            <p className="empty-filter-msg">{t(locale, "noMatchingBanks")}</p>
-          ) : (
-            <>
-              <div className="ranked-list">
-                {visibleVerified.map((row, idx) => {
-                  const isLeader = leaderIds.includes(row.offer.id);
-                  const deposit =
-                    row.offer.product === "fixed-deposits" ? row.offer : null;
-                  const keyIds = new Set(row.keyCitations);
-                  const keySources = row.evidence.filter((s) =>
-                    keyIds.has(s.id),
-                  );
-                  const otherSources = row.evidence.filter(
-                    (s) => !keyIds.has(s.id),
-                  );
-                  return (
-                    <RankedResultRow
-                      key={row.offer.id}
-                      locale={locale}
-                      rank={isLeader ? 1 : idx + 1}
-                      isBest={isLeader}
-                      bankId={row.institution.id}
-                      bankName={local(locale, row.institution.name)}
-                      subtitle={local(locale, row.offer.name)}
-                      badge={
-                        row.institution.fictional
-                          ? t(locale, "demoShort")
-                          : isLeader
-                            ? t(locale, "bestChoiceLabel")
-                            : undefined
-                      }
-                      primaryFigure={`${numberText(locale, row.value, 2)}%`}
-                      compareHref={`${home}/compare?a=${row.institution.id}&product=fixed&term=${term}`}
-                      profileHref={`${home}/banks/${row.institution.id}`}
-                    >
-                      {deposit && (
-                        <dl className="detail-dl">
-                          <div>
-                            <dt>{t(locale, "depositFrom")}</dt>
-                            <dd>
-                              {amountText(locale, deposit.principal.value.min)}{" "}
-                              –{" "}
-                              {amountText(locale, deposit.principal.value.max)}
-                            </dd>
-                          </div>
-                          <div>
-                            <dt>{t(locale, "payout")}</dt>
-                            <dd>{t(locale, deposit.payout.value)}</dd>
-                          </div>
-                          {row.verified && (
-                            <div>
-                              <dt>{t(locale, "verifiedOn")}</dt>
-                              <dd>
-                                <time dateTime={row.verified}>
-                                  {verificationDate(locale, row.verified)}
-                                </time>
-                              </dd>
-                            </div>
-                          )}
-                        </dl>
-                      )}
-                      <div className="detail-catch">
-                        <BadgeInfo size={16} aria-hidden="true" />
-                        <p>
-                          <strong>{t(locale, "catch")}:</strong>{" "}
-                          {local(locale, row.offer.catch.value)}
-                        </p>
-                      </div>
-                      <div className="detail-sources">
-                        <strong>{t(locale, "viewEvidence")}</strong>
-                        <ul>
-                          {keySources.map((s) => (
-                            <li key={s.id}>
-                              <Link href={`${path}/sources/${s.id}${query}`}>
-                                {local(locale, s.title)}
-                              </Link>
-                            </li>
-                          ))}
-                          {otherSources.map((s) => (
-                            <li key={s.id}>
-                              <Link href={`${path}/sources/${s.id}${query}`}>
-                                {local(locale, s.title)}
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                        {!row.institution.fictional &&
-                          row.institution.officialUrl && (
-                            <a
-                              href={row.institution.officialUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-link"
-                            >
-                              {t(locale, "official")}
-                            </a>
-                          )}
-                      </div>
-                    </RankedResultRow>
-                  );
-                })}
-              </div>
-              <PaginationBar
-                locale={locale}
-                shown={visibleVerified.length}
-                total={filteredVerified.length}
-                onShowMore={() => setLimit((l) => l + PAGE_SIZE)}
-              />
-            </>
-          )
-        ) : observed.length > 0 ? (
-          filteredObserved.length === 0 ? (
-            <p className="empty-filter-msg">{t(locale, "noMatchingBanks")}</p>
-          ) : (
-            <>
-              <div className="ranked-list">
-                {visibleObserved.map((row, idx) => (
-                  <RankedResultRow
-                    key={`${row.bankId}-${row.channel ?? "std"}-${idx}`}
-                    locale={locale}
-                    isBest={row.annualRate === topObserved?.annualRate}
-                    bankId={row.bankId}
-                    bankName={row.bankName}
-                    subtitle={`${row.channel ?? (locale === "ne" ? "मानक" : "Standard")} · ${verificationDate(locale, row.checkedOn)}`}
-                    primaryFigure={`${numberText(locale, row.annualRate, 2)}%`}
-                    compareHref={`${home}/compare?a=${row.bankId}&product=fixed&term=${term}`}
-                    profileHref={`${home}/banks/${row.bankId}`}
-                  >
-                    <dl className="detail-dl">
-                      <div>
-                        <dt>{t(locale, "term")}</dt>
-                        <dd>
-                          {numberText(locale, term)} {t(locale, "months")}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>{t(locale, "checkedLabel")}</dt>
-                        <dd>
-                          <time dateTime={row.checkedOn}>
-                            {verificationDate(locale, row.checkedOn)}
-                          </time>
-                        </dd>
-                      </div>
-                    </dl>
-                    <div className="detail-sources">
-                      <a
-                        href={row.source}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-link"
-                      >
-                        {t(locale, "officialSource")}
-                      </a>
-                    </div>
-                  </RankedResultRow>
-                ))}
-              </div>
-              <PaginationBar
-                locale={locale}
-                shown={visibleObserved.length}
-                total={filteredObserved.length}
-                onShowMore={() => setLimit((l) => l + PAGE_SIZE)}
-              />
-            </>
-          )
-        ) : filteredNotices.length > 0 ? (
-          <div className="ranked-list">
-            {filteredNotices.slice(0, limit).map((row, idx) => {
-              const val = row.rate.replace("%", "");
-              return (
-                <RankedResultRow
-                  key={row.bank}
-                  locale={locale}
-                  isBest={noticeRate(row) === topNoticeRate}
-                  bankId={row.bank}
-                  bankName={row.bankName}
-                  subtitle={`${t(locale, "effective")}: ${row.effective}`}
-                  primaryFigure={`${numberText(locale, val, 2)}%`}
-                  compareHref={`${home}/compare?a=${row.bank}&product=fixed&term=${term}`}
-                  profileHref={`${home}/banks/${row.bank}`}
-                >
-                  <div className="detail-sources">
-                    <a
-                      href={row.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-link"
-                    >
-                      {t(locale, "officialSource")}
-                    </a>
-                  </div>
-                </RankedResultRow>
-              );
-            })}
+          {/* Interactive Tenure Filter */}
+          <div
+            className="st-pill-row"
+            role="group"
+            aria-label={locale === "ne" ? "निक्षेप अवधि" : "Deposit term"}
+          >
+            {([12, 6, 3] as const).map((m) => (
+              <Link
+                key={m}
+                href={`${path}?term=${m}&payout=${payout}`}
+                onClick={() => setMode("fd")}
+                className={`st-filter-pill ${!isSavings && term === m ? "is-active" : ""}`}
+                aria-current={!isSavings && term === m ? "page" : undefined}
+              >
+                {locale === "ne" ? `${numberText(locale, m)}म मुद्दती` : `${m}m FD`}
+              </Link>
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                setMode("sav");
+                setShowAll(false);
+              }}
+              className={`st-filter-pill ${isSavings ? "is-active" : ""}`}
+              aria-pressed={isSavings}
+            >
+              {locale === "ne" ? "बचत खाता" : "Savings"}
+            </button>
           </div>
-        ) : (
-          <p className="empty-filter-msg">{t(locale, "noBankNotices")}</p>
-        )}
+        </div>
       </section>
 
-      <p className="quiet-footer-note">
-        <Link className="inline-link" href={`${home}/resolve#fd-premature`}>
-          {t(locale, "fdPrematureTitle")}
-        </Link>
-      </p>
+      {isDemo && (
+        <div className="st-demo-banner">
+          <span>{t(locale, "demo")}</span>
+          {verifiedRows[0] && (
+            <span>
+              ·{" "}
+              {locale === "ne"
+                ? `डेमो शीर्ष: ${local(locale, verifiedRows[0].institution.name)} ${numberText(locale, verifiedRows[0].value, 2)}%`
+                : `Demo lead: ${local(locale, verifiedRows[0].institution.name)} ${numberText(locale, verifiedRows[0].value, 2)}%`}
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Top 3 Podium (Stitch ParkMoney.html) */}
+      {top3.length > 0 && (
+        <section
+          aria-label={locale === "ne" ? "शीर्ष ३ ब्याजदर" : "Top 3 deposit rates"}
+          className="st-podium-section"
+        >
+          <div className="st-section-head">
+            <h2>{locale === "ne" ? "अहिलेका शीर्ष ३" : "Top 3 right now"}</h2>
+            <span className="st-section-meta">{termLabel}</span>
+          </div>
+          <div className="st-podium-grid">
+            {top3.map((item, idx) => (
+              <Link
+                key={item.id}
+                href={`${home}/banks/${item.id}`}
+                className={`st-podium-card ${idx === 0 ? "st-podium-card-first" : ""}`}
+              >
+                <div className="st-podium-top">
+                  <span
+                    className={
+                      idx === 0 ? "st-mint-pill" : "st-neutral-pill"
+                    }
+                  >
+                    #{numberText(locale, idx + 1)} ·{" "}
+                    {locale === "ne"
+                      ? item.kind === "commercial"
+                        ? "क वर्ग"
+                        : "ख वर्ग"
+                      : item.kind === "commercial"
+                        ? "Class A"
+                        : "Class B"}
+                  </span>
+                  <span className="st-podium-figure">
+                    {item.rateStr !== null
+                      ? `${numberText(locale, item.rateStr, 2)}%`
+                      : "—"}
+                  </span>
+                </div>
+                <div>
+                  <h3 className="st-podium-name">{item.name}</h3>
+                  <p className="st-podium-sub">
+                    {isSavings
+                      ? `${item.sub ?? ""} · ${item.col2}`
+                      : `${item.col3} · ${item.col2}`}
+                  </p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Normalized & Grouped Directory */}
+      <section
+        aria-label={
+          isSavings
+            ? locale === "ne"
+              ? "बचत खाता भएका बैंकहरू"
+              : "Banks with savings readings"
+            : locale === "ne"
+              ? "सबै ३७ बैंक"
+              : "All 37 banks"
+        }
+        className="st-dir-section"
+      >
+        <div className="st-dir-head-card">
+          <div className="st-dir-toolbar">
+            <div className="st-search-wrap">
+              <span className="st-search-icon" aria-hidden="true">
+                <Search size={16} />
+              </span>
+              <input
+                type="search"
+                className="st-search-input"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={
+                  locale === "ne"
+                    ? `${numberText(locale, rows.length)} बैंक खोज्नुहोस्...`
+                    : `Search ${rows.length} banks...`
+                }
+                aria-label={
+                  locale === "ne" ? "बैंक खोज्नुहोस्" : "Search banks"
+                }
+              />
+            </div>
+
+            <div
+              className="st-pill-row"
+              role="group"
+              aria-label={
+                locale === "ne" ? "बैंक वर्ग छान्नुहोस्" : "Bank class filter"
+              }
+            >
+              <button
+                type="button"
+                className={`st-filter-pill st-filter-pill-sm ${activeClass === "all" ? "is-active" : ""}`}
+                onClick={() => {
+                  setActiveClass("all");
+                  setShowAll(false);
+                }}
+              >
+                {locale === "ne"
+                  ? `सबै (${numberText(locale, rows.length)})`
+                  : `All (${rows.length})`}
+              </button>
+              <button
+                type="button"
+                className={`st-filter-pill st-filter-pill-sm ${activeClass === "commercial" ? "is-active" : ""}`}
+                onClick={() => {
+                  setActiveClass("commercial");
+                  setShowAll(false);
+                }}
+              >
+                {locale === "ne"
+                  ? `वाणिज्य (${numberText(locale, isSavings ? savingsItems.filter((s) => s.kind === "commercial").length : commercialCount)})`
+                  : `Commercial (${isSavings ? savingsItems.filter((s) => s.kind === "commercial").length : commercialCount})`}
+              </button>
+              <button
+                type="button"
+                className={`st-filter-pill st-filter-pill-sm ${activeClass === "development" ? "is-active" : ""}`}
+                onClick={() => {
+                  setActiveClass("development");
+                  setShowAll(false);
+                }}
+              >
+                {locale === "ne"
+                  ? `विकास (${numberText(locale, isSavings ? savingsItems.filter((s) => s.kind === "development").length : devCount)})`
+                  : `Development (${isSavings ? savingsItems.filter((s) => s.kind === "development").length : devCount})`}
+              </button>
+            </div>
+          </div>
+
+          <div className="st-col-bar st-cols-fd">
+            <span>{locale === "ne" ? "बैंक" : "Bank"}</span>
+            <span>
+              {isSavings
+                ? locale === "ne"
+                  ? "न्यूनतम मौज्दात (रु)"
+                  : "Min Balance (NPR)"
+                : locale === "ne"
+                  ? "न्यूनतम निक्षेप (रु)"
+                  : "Min Deposit (NPR)"}
+            </span>
+            <span>
+              {isSavings
+                ? locale === "ne"
+                  ? "संस्करण"
+                  : "Edition"
+                : locale === "ne"
+                  ? "भुक्तानी"
+                  : "Payout"}
+            </span>
+            <span className="st-text-right">
+              {locale === "ne" ? "ब्याजदर (%)" : "Rate (%)"}
+            </span>
+          </div>
+        </div>
+
+        {visible.length === 0 ? (
+          <div className="st-empty-card">
+            {locale === "ne"
+              ? "मिल्दो बैंक भेटिएन।"
+              : "No matching banks found."}
+          </div>
+        ) : activeClass === "all" ? (
+          <>
+            {renderGroup(
+              locale === "ne"
+                ? "विकास बैंक (ख वर्ग)"
+                : "Development Banks (Class B)",
+              "st-mint-pill",
+              visible.filter((r) => r.kind === "development"),
+            )}
+            {renderGroup(
+              locale === "ne"
+                ? "वाणिज्य बैंक (क वर्ग)"
+                : "Commercial Banks (Class A)",
+              "st-blue-pill",
+              visible.filter((r) => r.kind === "commercial"),
+            )}
+          </>
+        ) : (
+          renderGroup(
+            activeClass === "commercial"
+              ? locale === "ne"
+                ? "वाणिज्य बैंक (क वर्ग)"
+                : "Commercial Banks (Class A)"
+              : locale === "ne"
+                ? "विकास बैंक (ख वर्ग)"
+                : "Development Banks (Class B)",
+            activeClass === "commercial" ? "st-blue-pill" : "st-mint-pill",
+            visible,
+          )
+        )}
+
+        <div className="st-dir-footer">
+          <span className="st-dir-count">
+            {locale === "ne"
+              ? `${numberText(locale, filtered.length)} मध्ये ${numberText(locale, visible.length)} बैंक देखाइँदै`
+              : `Showing ${visible.length} of ${filtered.length} ${filtered.length === 1 ? "bank" : "banks"}`}
+          </span>
+          {filtered.length > DEFAULT_VISIBLE && q.length === 0 && (
+            <button
+              type="button"
+              className="st-toggle-btn"
+              onClick={() => setShowAll((s) => !s)}
+            >
+              {showAll
+                ? locale === "ne"
+                  ? `शीर्ष ${numberText(locale, DEFAULT_VISIBLE)} मात्र`
+                  : `Show top ${DEFAULT_VISIBLE}`
+                : locale === "ne"
+                  ? `सबै ${numberText(locale, filtered.length)} देखाउनुहोस्`
+                  : `Show all ${filtered.length}`}
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* Secondary Evidence & Related Tools (Folded cleanly below) */}
+      <div className="st-disclosure-stack">
+        <details className="st-disclosure-card">
+          <summary className="st-disclosure-summary">
+            <span>
+              {locale === "ne"
+                ? "बचत न्यूनतम मौज्दात जाँच, समयपूर्व निकासी सर्त र स्रोतहरू"
+                : "Savings balance checker, early-withdrawal rules & sources"}
+            </span>
+            <ChevronDown size={16} aria-hidden="true" />
+          </summary>
+          <div className="st-disclosure-body">
+            <p className="st-cat-hero-desc" style={{ marginBottom: 14 }}>
+              {locale === "ne"
+                ? "प्रकाशित सूचनाबाट संकलित ब्याजदरहरू स्वतन्त्र समीक्षाअघि अवलोकित अवस्थाका रूपमा देखाइएका छन्। वास्तविक सर्त र भुक्तानी तालिका सधैं बैंकको आधिकारिक सूचनामा पुष्टि गर्नुहोस्।"
+                : "Rates shown here come from dated official bank notices awaiting independent editorial review. Confirm payout schedule, minimum deposit, and early-withdrawal penalty on the bank’s current notice."}
+            </p>
+            <div className="st-pill-row">
+              <Link href={home + "/savings"} className="st-filter-pill st-filter-pill-sm">
+                {locale === "ne"
+                  ? "बचत न्यूनतम मौज्दात जाँच्नुहोस्"
+                  : "Open savings balance checker"}
+              </Link>
+              <Link href={home + "/resolve"} className="st-filter-pill st-filter-pill-sm">
+                {locale === "ne"
+                  ? "मुद्दती समयपूर्व तोड्ने शुल्क"
+                  : "Early-withdrawal penalties"}
+              </Link>
+              <Link href={home + "/methodology"} className="st-filter-pill st-filter-pill-sm">
+                {t(locale, "methodology")}
+              </Link>
+            </div>
+          </div>
+        </details>
+      </div>
     </div>
   );
 }

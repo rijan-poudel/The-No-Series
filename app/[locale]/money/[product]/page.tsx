@@ -1,5 +1,8 @@
 import { notFound } from "next/navigation";
 import { callMcpTool } from "../../../../src/mcp/client";
+import { banks } from "../../../../src/data/banks";
+import { fixedDepositObservations } from "../../../../src/data/fd-observations";
+import { savingsChecked, savingsEdition, savingsReadings } from "../../../../src/data/savings";
 import { pageMetadata } from "../../../../src/ui/page-metadata";
 import {
   productSchema,
@@ -22,6 +25,8 @@ import {
   ParkMoneyView,
   type LiveNoticeItem,
   type ObservedFdItem,
+  type ParkDirectoryBank,
+  type ParkSavingsItem,
 } from "../../../../src/ui/park-money-view";
 import { DollarCardsView } from "../../../../src/ui/dollar-cards-view";
 import { isLocale } from "../../../../src/ui/copy";
@@ -89,7 +94,6 @@ export default async function ProductPage({
           ? "quarterly"
           : "maturity";
 
-    // The status clock is the day the site counts evidence ages from.
     const [best, status] = await Promise.all([
       callMcpTool<FindBestOutput>("money_find_best", {
         product: "fixed-deposits",
@@ -128,6 +132,56 @@ export default async function ProductPage({
           }))
       : [];
 
+    // Build complete 37-bank real directory for Park Money (with observed FD + savings)
+    const directoryBanks: ParkDirectoryBank[] = banks.map((bank) => {
+      const obsList = fixedDepositObservations[bank.id] ?? [];
+      const matchingObs = obsList
+        .filter((o) => {
+          if (o.status !== "observed" || !o.annualRate) return false;
+          if (o.minimumMonths != null && term < o.minimumMonths) return false;
+          if (o.maximumMonths != null && term > o.maximumMonths) return false;
+          return true;
+        })
+        .sort((a, b) => Number(b.annualRate) - Number(a.annualRate))[0];
+      const fallbackStatus = obsList[0]?.status ?? "missing";
+      const sav = savingsReadings[bank.id];
+      return {
+        id: bank.id,
+        name: bank.name,
+        kind: bank.kind,
+        fdRate: matchingObs?.annualRate ?? null,
+        fdMinNpr: matchingObs?.minimumNpr ?? null,
+        fdPayout: matchingObs?.payout ?? null,
+        fdStatus: matchingObs ? "observed" : fallbackStatus,
+        fdSource: matchingObs?.source ?? obsList[0]?.source ?? null,
+        fdChecked: matchingObs?.checkedOn ?? obsList[0]?.checkedOn ?? null,
+        fdEffective: matchingObs?.effectiveLabel ?? null,
+        savRate: sav?.annualPercent ?? null,
+        savMinNpr: sav?.minimumNpr ?? null,
+        savAccount: sav?.account ?? null,
+        savSource: sav?.source ?? null,
+      };
+    });
+
+    const savingsItems: ParkSavingsItem[] = banks.flatMap((bank) => {
+      const sav = savingsReadings[bank.id];
+      if (!sav) return [];
+      return [
+        {
+          id: bank.id,
+          name: bank.name,
+          kind: bank.kind,
+          account: sav.account,
+          annualPercent: sav.annualPercent,
+          minimumNpr: sav.minimumNpr,
+          belowMinimumFeeNpr: sav.belowMinimumFeeNpr ?? null,
+          source: sav.source,
+          checkedOn: savingsChecked,
+          edition: savingsEdition,
+        },
+      ];
+    });
+
     return (
       <ParkMoneyView
         locale={locale}
@@ -140,6 +194,8 @@ export default async function ProductPage({
         leaderIds={leaderIds}
         observed={best.observed ?? []}
         notices={notices}
+        directoryBanks={directoryBanks}
+        savingsItems={savingsItems}
         today={status.dataAsOf.clock}
       />
     );

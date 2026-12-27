@@ -1,38 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { TariffReading } from "../data/tariffs";
 import type { EverydayTariff } from "../data/everyday-tariffs";
-import { rankMarker, rankTied } from "../domain/ranking";
 import { orderEverydayCosts } from "../domain/usage-cost";
-import {
-  amountText,
-  local,
-  moneyPath,
-  numberText,
-  t,
-  type Locale,
-} from "./copy";
+import { amountText, moneyPath, numberText, t, type Locale } from "./copy";
 import { evidenceNote } from "./evidence-date";
-import { InfoTip } from "./info-tip";
-import {
-  HorizontalBarChart,
-  StackedBreakdownChart,
-  type ChartDatum,
-  type StackedChartDatum,
-} from "./rate-chart";
-import {
-  CategorySwitcherBar,
-  DemoNotice,
-  HeadlineAnswerCard,
-  PaginationBar,
-  RankedResultRow,
-  StickyFilterBar,
-} from "./results-primitives";
-import { StatusBadge } from "./status-badge";
-import { TariffDetails } from "./tariff-reading";
+import { StitchBackRow } from "./shell";
 
 export type MobileDecodedBank = {
   id: string;
@@ -56,19 +32,15 @@ export type EverydayEstimateItem = {
   publisher?: string;
 };
 
-type MobileFeeKind = "annual" | "registration" | "pin-reset" | "all";
-const PAGE_SIZE = 6;
+const DEFAULT_VISIBLE = 12;
 
 export function MobileBankingView({
   locale,
-  initialView,
   decodedDetails,
   missingBanks,
   everydayInput,
   everydayEstimates,
   everydayComplete,
-  allBanks,
-  selectedBankId,
   releaseKind,
   today,
 }: {
@@ -95,697 +67,565 @@ export function MobileBankingView({
   allBanks: { id: string; name: string }[];
   selectedBankId?: string;
   releaseKind: "public" | "demo";
-  // The ISO day the site counts ages from.
   today: string;
 }) {
-  const [view, setView] = useState<"mobile" | "everyday">(initialView);
-  const [feeKind, setFeeKind] = useState<MobileFeeKind>("annual");
-  const [search, setSearch] = useState("");
-  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [filter, setFilter] = useState<"all" | "free">("all");
+  const [query, setQuery] = useState("");
+  const [showAll, setShowAll] = useState(false);
 
   const home = moneyPath(locale);
-  const q = search.trim().toLowerCase();
+  const isDemo = releaseKind === "demo";
 
-  const sortedMobile = useMemo(() => {
-    return decodedDetails
-      .map((item) => {
-        const charges = item.reading.charges;
-        const primary =
-          feeKind === "registration"
-            ? charges.find((c) => c.registrationBasis && c.unit === "NPR")
-            : feeKind === "annual"
-              ? charges.find((c) => c.annualBasis && c.unit === "NPR")
-              : feeKind === "pin-reset"
-                ? charges.find((c) => c.pinResetChannel && c.unit === "NPR")
-                : (charges.find((c) => c.annualBasis && c.unit === "NPR") ??
-                  charges[0]);
+  type MobileRow = {
+    id: string;
+    name: string;
+    product: string;
+    decoded: boolean;
+    annual: number | null;
+    signup: number | null;
+    pinResetText: string;
+    datedLabel: string | null;
+    isAged: boolean;
+    source: string | null;
+  };
 
-        return {
-          ...item,
-          primary,
-          sortVal: primary ? Number(primary.value) : Number.MAX_SAFE_INTEGER,
-        };
-      })
-      .sort((a, b) => a.sortVal - b.sortVal);
-  }, [decodedDetails, feeKind]);
-
-  const filteredMobile = useMemo(() => {
-    if (!q) return sortedMobile;
-    return sortedMobile.filter(
-      (item) =>
-        item.name.toLowerCase().includes(q) ||
-        item.reading.product.toLowerCase().includes(q) ||
-        item.reading.charges.some((c) =>
-          local(locale, c.event).toLowerCase().includes(q),
-        ),
-    );
-  }, [sortedMobile, q, locale]);
-
-  const topMobile = sortedMobile.find((item) => item.primary);
-
-  // Registration and annual charges compare. PIN resets differ by channel and
-  // the all-events list mixes fees, so neither list carries a rank.
-  const mobileRanks = useMemo(
-    () =>
-      feeKind === "annual" || feeKind === "registration"
-        ? rankTied(
-            sortedMobile.filter((item) => item.primary),
-            (item) => Number(item.primary!.value),
-            (item) => item.id,
-          )
-        : undefined,
-    [sortedMobile, feeKind],
-  );
-
-  const mobileChartData: ChartDatum[] = useMemo(() => {
-    const withVal = filteredMobile.filter((item) => item.primary);
-    if (withVal.length === 0) return [];
-    const minVal = Math.min(
-      ...withVal.map((item) => Number(item.primary!.value)),
-    );
-    return withVal.slice(0, 10).map((item) => {
-      const val = Number(item.primary!.value);
+  const allRows: MobileRow[] = useMemo(() => {
+    const decoded: MobileRow[] = decodedDetails.map((item) => {
+      const charges = item.reading.charges;
+      const annualCharge = charges.find(
+        (c) => c.annualBasis && c.unit === "NPR",
+      );
+      const signupCharge = charges.find(
+        (c) => c.registrationBasis && c.unit === "NPR",
+      );
+      const pinCharge = charges.find(
+        (c) => c.pinResetChannel && c.unit === "NPR",
+      );
+      const dated = evidenceNote(
+        locale,
+        item.reading,
+        today,
+        90,
+      );
+      const basisWord = dated
+        ? dated.basis === "checked"
+          ? locale === "ne"
+            ? "जाँचिएको"
+            : "Checked"
+          : dated.basis === "published"
+            ? locale === "ne"
+              ? "प्रकाशित"
+              : "Published"
+            : locale === "ne"
+              ? "लागू"
+              : "Effective"
+        : "";
       return {
         id: item.id,
-        label: item.name,
-        value: val,
-        displayValue: amountText(locale, item.primary!.value, "NPR"),
-        isBest: val === minVal,
+        name: item.name,
+        product: item.reading.product,
+        decoded: true,
+        annual: annualCharge ? Number(annualCharge.value) : null,
+        signup: signupCharge ? Number(signupCharge.value) : null,
+        pinResetText: pinCharge
+          ? Number(pinCharge.value) === 0
+            ? locale === "ne"
+              ? "निःशुल्क"
+              : "Free"
+            : amountText(locale, pinCharge.value, "NPR")
+          : locale === "ne"
+            ? "पुष्टि बाँकी"
+            : "Unconfirmed",
+        datedLabel: dated
+          ? `${basisWord}: ${dated.label}${dated.age ? ` · ${dated.age}` : ""}`
+          : null,
+        isAged: Boolean(dated?.age),
+        source: item.reading.source,
       };
     });
-  }, [filteredMobile, locale]);
 
-  const filteredEveryday = useMemo(() => {
-    if (!q) return everydayEstimates;
-    return everydayEstimates.filter((item) =>
-      item.bank.name.toLowerCase().includes(q),
+    const missing: MobileRow[] = missingBanks.map((m) => ({
+      id: m.id,
+      name: m.name,
+      product:
+        locale === "ne" ? "शुल्क सूची संकलन बाँकी" : "Schedule not yet decoded",
+      decoded: false,
+      annual: null,
+      signup: null,
+      pinResetText: "—",
+      datedLabel: null,
+      isAged: false,
+      source: null,
+    }));
+
+    return [...decoded, ...missing];
+  }, [decodedDetails, missingBanks, locale, today]);
+
+  const sortedAll = useMemo(() => {
+    return allRows.slice().sort((a, b) => {
+      if (a.annual !== null && b.annual !== null) {
+        if (a.annual !== b.annual) return a.annual - b.annual;
+        return a.name.localeCompare(b.name);
+      }
+      if (a.annual !== null) return -1;
+      if (b.annual !== null) return 1;
+      if (a.decoded !== b.decoded) return a.decoded ? -1 : 1;
+      return a.name.localeCompare(b.name);
+    });
+  }, [allRows]);
+
+  const withAnnual = sortedAll.filter((r) => r.annual !== null);
+  const top3 = withAnnual.slice(0, 3);
+
+  const q = query.trim().toLowerCase();
+  const filtered = sortedAll
+    .filter((r) => (filter === "free" ? r.annual === 0 : true))
+    .filter(
+      (r) =>
+        !q ||
+        r.name.toLowerCase().includes(q) ||
+        r.product.toLowerCase().includes(q),
     );
-  }, [everydayEstimates, q]);
+  const visible =
+    showAll || q.length > 0 ? filtered : filtered.slice(0, DEFAULT_VISIBLE);
 
-  // Complete estimates stand from the lowest cost. The others follow in their
-  // catalog order and stay in the table without a rank.
-  const everydayRanks = useMemo(
-    () =>
-      rankTied(
-        everydayComplete,
-        (item) => item.estimate.total ?? Number.MAX_SAFE_INTEGER,
-        (item) => item.bank.id,
-      ),
-    [everydayComplete],
-  );
-  const orderedEveryday = useMemo(
-    () => orderEverydayCosts(filteredEveryday),
-    [filteredEveryday],
-  );
+  const dotClass = (annual: number | null) => {
+    if (annual === null) return "st-dot-muted";
+    if (annual <= 150) return "st-dot-mint";
+    if (annual <= 250) return "st-dot-blue";
+    return "st-dot-tangerine";
+  };
 
-  const usageChartData: ChartDatum[] = useMemo(() => {
-    const minVal = everydayComplete[0]?.estimate.total ?? 0;
-    return everydayComplete
-      .filter((item) => !q || item.bank.name.toLowerCase().includes(q))
-      .slice(0, 10)
-      .map((item) => ({
-        id: item.bank.id,
-        label: item.bank.name,
-        value: item.estimate.total ?? 0,
-        displayValue: amountText(locale, String(item.estimate.total ?? 0)),
-        isBest: (item.estimate.total ?? 0) === minVal,
-      }));
-  }, [everydayComplete, q, locale]);
-
-  const usageStackedData: StackedChartDatum[] = useMemo(() => {
-    const minVal = everydayComplete[0]?.estimate.total ?? 0;
-    return everydayComplete
-      .filter((item) => !q || item.bank.name.toLowerCase().includes(q))
-      .slice(0, 7)
-      .map((item) => {
-        const cardsTotal =
-          (item.estimate.debit ?? 0) +
-          (item.estimate.ecom ?? 0) +
-          (item.estimate.pinReset ?? 0);
-        const atmTotal =
-          (item.estimate.atm ?? 0) + (item.estimate.indiaAtm ?? 0);
-        return {
-          id: item.bank.id,
-          label: item.bank.name,
-          total: item.estimate.total ?? 0,
-          displayTotal: amountText(locale, String(item.estimate.total ?? 0)),
-          isBest: (item.estimate.total ?? 0) === minVal,
-          segments: [
-            {
-              key: "mobile",
-              label: t(locale, "mobileAnnualFee"),
-              value: item.estimate.renewal ?? 0,
-              colorClass: "stack-1",
-            },
-            {
-              key: "atm",
-              label: "ATM",
-              value: atmTotal,
-              colorClass: "stack-2",
-            },
-            {
-              key: "cards",
-              label: locale === "ne" ? "कार्ड र अन्य" : "Cards & PIN",
-              value: cardsTotal,
-              colorClass: "stack-3",
-            },
-          ],
-        };
-      });
-  }, [everydayComplete, q, locale]);
-
-  const topEveryday = everydayComplete[0];
-  const hasAnswer = topEveryday != null && topEveryday.estimate.total !== null;
-  const allValid =
-    everydayInput.atmValid &&
-    everydayInput.indiaValid &&
-    everydayInput.pinValid;
-
-  const visibleMobile = filteredMobile.slice(0, limit);
-  const visibleEveryday = orderedEveryday.slice(0, limit);
-
-  const price = (n: number | null) =>
-    n === null ? t(locale, "mobileFeeUnknown") : amountText(locale, String(n));
-
-  return (
-    <div className="container results-page">
-      <CategorySwitcherBar locale={locale} active="mobile" />
-
-      <header className="results-header">
-        <div className="results-title-row">
-          <h1>{t(locale, "bankFromPhoneTitle")}</h1>
-          <div
-            className="mode-tabs"
-            role="tablist"
-            aria-label={t(locale, "bankFromPhoneTitle")}
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view === "mobile"}
-              className="mode-tab"
-              onClick={() => setView("mobile")}
-            >
-              {t(locale, "phoneTabMobile")}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view === "everyday"}
-              className="mode-tab"
-              onClick={() => setView("everyday")}
-            >
-              {t(locale, "phoneTabEveryday")}
-            </button>
-          </div>
+  function renderGroup(title: string, pillClass: string, list: MobileRow[]) {
+    if (!list.length) return null;
+    const countLabel =
+      locale === "ne"
+        ? `${numberText(locale, list.length)} बैंक`
+        : `${list.length} ${list.length === 1 ? "bank" : "banks"}`;
+    return (
+      <div className="st-group-card" key={title}>
+        <div className="st-group-head">
+          <span className={pillClass}>{title}</span>
+          <span className="st-group-count">{countLabel}</span>
         </div>
-        {releaseKind === "demo" && <DemoNotice locale={locale} />}
-      </header>
-
-      {view === "mobile" ? (
-        <>
-          <div
-            className={
-              mobileChartData.length > 0 ? "results-top-fold" : undefined
-            }
-          >
-            <div className="results-top-left">
-              {topMobile && topMobile.primary && (
-                <HeadlineAnswerCard
-                  locale={locale}
-                  badge={t(locale, "lowestPublishedLabel")}
-                  bankId={topMobile.id}
-                  bankName={topMobile.name}
-                  subtitle={topMobile.reading.product}
-                  figure={amountText(locale, topMobile.primary.value, "NPR")}
-                  qualifier={`${local(locale, topMobile.primary.event)}${
-                    topMobile.primary.annualBasis === "per-account" ||
-                    topMobile.primary.registrationBasis === "per-account"
-                      ? " · " + t(locale, "feePerAccount")
-                      : ""
-                  }`}
-                  catchText={local(locale, topMobile.reading.catch)}
-                  sourceUrl={topMobile.reading.source}
-                  sourceLabel={`${t(locale, "officialSchedule")} · ${topMobile.reading.section}`}
-                  dated={evidenceNote(locale, topMobile.reading, today)}
-                  compareHref={`${home}/compare?a=${topMobile.id}&product=mobileBankingFees`}
+        {list.map((item) => (
+          <div className="st-group-row st-cols-mob" key={item.id}>
+            <div className="st-row-bank-cell">
+              <div className="st-row-bank-main">
+                <span
+                  className={`st-tier-dot ${dotClass(item.annual)}`}
+                  aria-hidden="true"
                 />
-              )}
-            </div>
-
-            {mobileChartData.length > 0 && (
-              <div className="results-top-right">
-                <HorizontalBarChart
-                  title={t(locale, "chartTitleFees")}
-                  summary={`${t(locale, "chartTitleFees")}: ${mobileChartData
-                    .slice(0, 3)
-                    .map((d) => `${d.label} ${d.displayValue}`)
-                    .join(", ")}`}
-                  data={mobileChartData.slice(0, 7)}
-                  locale={locale}
-                  unitHeader={t(locale, "mobileAnnualFee")}
-                />
+                <div>
+                  <Link
+                    href={`${home}/banks/${item.id}`}
+                    className="st-row-bank-link"
+                  >
+                    {item.name}
+                  </Link>
+                  <span className="st-row-bank-sub">
+                    {item.product}
+                    {item.datedLabel ? ` · ${item.datedLabel}` : ""}
+                  </span>
+                </div>
               </div>
-            )}
-          </div>
-
-          <StickyFilterBar
-            locale={locale}
-            searchValue={search}
-            onSearchChange={(v) => {
-              setSearch(v);
-              setLimit(PAGE_SIZE);
-            }}
-            searchPlaceholder={
-              locale === "ne"
-                ? "बैंक वा मोबाइल शुल्क खोज्नुहोस्…"
-                : "Filter by bank or mobile fee…"
-            }
-          >
-            <div
-              className="filter-group"
-              role="group"
-              aria-label={t(locale, "mobileBankingFees")}
-            >
-              {(
-                [
-                  ["annual", "annualFeeLabel"],
-                  ["registration", "registrationFeeLabel"],
-                  ["pin-reset", "pinResetLabel"],
-                  ["all", "allFeeEventsLabel"],
-                ] as const
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={`filter-pill${feeKind === key ? " filter-pill-active" : ""}`}
-                  aria-pressed={feeKind === key}
-                  onClick={() => {
-                    setFeeKind(key);
-                    setLimit(PAGE_SIZE);
-                  }}
-                >
-                  {t(locale, label)}
-                </button>
-              ))}
-            </div>
-          </StickyFilterBar>
-
-          <section className="ranked-list-section">
-            <div className="section-subhead">
-              <h2>{t(locale, "mobileBankingFees")}</h2>
-              <span className="section-meta-count tabular">
-                {numberText(locale, filteredMobile.length)}{" "}
-                {locale === "ne" ? "बैंक" : "banks"}
+              <span className="st-row-mobile-val">
+                {item.annual === 0
+                  ? locale === "ne"
+                    ? "निःशुल्क"
+                    : "Free"
+                  : item.annual !== null
+                    ? `${numberText(locale, item.annual)}/yr`
+                    : "—"}
               </span>
             </div>
 
-            {visibleMobile.length === 0 ? (
-              <p className="empty-filter-msg">{t(locale, "noMatchingBanks")}</p>
-            ) : (
-              <>
-                <div className="ranked-list">
-                  {visibleMobile.map((item) => (
-                    <RankedResultRow
-                      key={item.id}
-                      id={`mobile-fees-${item.id}`}
-                      locale={locale}
-                      rank={
-                        mobileRanks ? rankMarker(mobileRanks, item) : undefined
-                      }
-                      isBest={Boolean(mobileRanks?.lead.has(item.id))}
-                      bankId={item.id}
-                      bankName={item.name}
-                      subtitle={item.reading.product}
-                      primaryFigure={
-                        item.primary
-                          ? amountText(locale, item.primary.value, "NPR")
-                          : t(locale, "mobileFeeUnknown")
-                      }
-                      primaryNote={
-                        item.primary
-                          ? local(locale, item.primary.event)
-                          : undefined
-                      }
-                      compareHref={`${home}/compare?a=${item.id}&product=mobileBankingFees`}
-                      profileHref={`${home}/banks/${item.id}`}
-                    >
-                      <TariffDetails tariff={item.reading} locale={locale} />
-                    </RankedResultRow>
-                  ))}
-                </div>
-                <PaginationBar
-                  locale={locale}
-                  shown={visibleMobile.length}
-                  total={filteredMobile.length}
-                  onShowMore={() => setLimit((l) => l + PAGE_SIZE)}
-                />
-              </>
-            )}
-          </section>
+            <div className="st-row-kv">
+              <span className="st-row-mobile-label">
+                {locale === "ne" ? "पिन रिसेट" : "PIN Reset"}
+              </span>
+              <span>
+                {item.signup === 0
+                  ? locale === "ne"
+                    ? "दर्ता निःशुल्क"
+                    : "Free sign-up"
+                  : item.signup !== null
+                    ? locale === "ne"
+                      ? `दर्ता ${numberText(locale, item.signup)}`
+                      : `Sign-up ${numberText(locale, item.signup)}`
+                    : item.pinResetText}
+              </span>
+            </div>
 
-          {missingBanks.length > 0 && (
-            <details
-              className="panel-card panel-card-muted"
-              style={{ marginTop: 24 }}
-            >
-              <summary style={{ cursor: "pointer", fontWeight: 700 }}>
-                {t(locale, "missingBanksTitle")} (
-                {numberText(locale, missingBanks.length)})
-                <ChevronDown size={16} aria-hidden="true" />
-              </summary>
-              <div className="preview-bank-grid" style={{ marginTop: 14 }}>
-                {missingBanks.map((bank) => (
-                  <Link
-                    key={bank.id}
-                    className="preview-bank-item"
-                    href={`${home}/banks/${bank.id}`}
-                  >
-                    <strong>{bank.name}</strong>
-                    <StatusBadge state="not-captured" locale={locale} />
-                  </Link>
-                ))}
-              </div>
-            </details>
-          )}
-        </>
-      ) : (
-        /* Everyday Usage Cost Estimator (merged from /usage-cost) */
-        <>
-          {/* With an answer, it sits beside the form that produces it. */}
-          <div className={hasAnswer ? "results-top-fold" : undefined}>
-            {topEveryday && topEveryday.estimate.total !== null && (
-              <div className="results-top-left">
-                <HeadlineAnswerCard
-                  locale={locale}
-                  badge={t(locale, "lowestPublishedLabel")}
-                  bankId={topEveryday.bank.id}
-                  bankName={topEveryday.bank.name}
-                  subtitle={t(locale, "selectedCosts")}
-                  figure={amountText(
-                    locale,
-                    String(topEveryday.estimate.total),
-                  )}
-                  sourceUrl={
-                    topEveryday.estimate.source ?? topEveryday.publisher
+            <div className="st-only-desktop st-text-right">
+              {item.annual === 0 ? (
+                <span className="st-mint-pill">
+                  {locale === "ne" ? "निःशुल्क" : "Free"}
+                </span>
+              ) : item.annual !== null ? (
+                <span
+                  className={
+                    item.annual >= 300 ? "st-row-val-tang" : "st-row-val-blue"
                   }
-                  sourceLabel={
-                    topEveryday.estimate.source
-                      ? t(locale, "officialSchedule")
-                      : t(locale, "publisherSite")
-                  }
-                  dated={
-                    topEveryday.estimate.tariff
-                      ? evidenceNote(locale, topEveryday.estimate.tariff, today)
-                      : undefined
-                  }
-                  compareHref={`${home}/compare?a=${topEveryday.bank.id}&product=mobileBankingFees`}
-                />
-              </div>
-            )}
-            <div className={hasAnswer ? "results-top-right" : undefined}>
-              <section className="panel-card">
-                <div className="section-title-with-info">
-                  <h2>{t(locale, "usageCost")}</h2>
-                  <InfoTip label={t(locale, "usageCost")}>
-                    <p>{t(locale, "usageScope")}</p>
-                  </InfoTip>
-                </div>
-                <form
-                  className={`estimator-form${hasAnswer ? " estimator-form-compact" : ""}`}
-                  action={`${home}/mobile-banking`}
                 >
-                  <input type="hidden" name="view" value="everyday" />
-                  <label>
-                    <span>{t(locale, "mobileFeeBank")}</span>
-                    <select name="bank" defaultValue={selectedBankId ?? ""}>
-                      <option value="">{t(locale, "costBanks")}</option>
-                      {allBanks.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    <span>{t(locale, "domesticWithdrawals")}</span>
-                    <input
-                      name="atm"
-                      inputMode="numeric"
-                      required
-                      maxLength={3}
-                      defaultValue={everydayInput.atmRaw}
-                    />
-                  </label>
-                  <label>
-                    <span>{t(locale, "indiaWithdrawals")}</span>
-                    <input
-                      name="india"
-                      inputMode="numeric"
-                      maxLength={2}
-                      defaultValue={everydayInput.indiaRaw}
-                    />
-                  </label>
-                  <label>
-                    <span>{t(locale, "branchPinResets")}</span>
-                    <input
-                      name="pin"
-                      inputMode="numeric"
-                      maxLength={2}
-                      defaultValue={everydayInput.pinRaw}
-                    />
-                  </label>
-                  <div className="estimator-checks">
-                    <label className="checkbox-pill">
-                      <input
-                        type="checkbox"
-                        name="mobile"
-                        value="yes"
-                        defaultChecked={everydayInput.mobile}
-                      />
-                      <span>{t(locale, "includeRenewal")}</span>
-                    </label>
-                    <label className="checkbox-pill">
-                      <input
-                        type="checkbox"
-                        name="debit"
-                        value="yes"
-                        defaultChecked={everydayInput.debit}
-                      />
-                      <span>{t(locale, "includeDebit")}</span>
-                    </label>
-                    <label className="checkbox-pill">
-                      <input
-                        type="checkbox"
-                        name="ecom"
-                        value="yes"
-                        defaultChecked={everydayInput.ecom}
-                      />
-                      <span>{t(locale, "includeEcom")}</span>
-                    </label>
-                  </div>
-                  <button type="submit" className="btn btn-primary">
-                    {t(locale, "calculateCost")}
-                  </button>
-                </form>
+                  {numberText(locale, item.annual)}
+                  {locale === "ne" ? "/वर्ष" : "/yr"}
+                </span>
+              ) : (
+                <span className="st-row-val-muted">
+                  {item.decoded
+                    ? locale === "ne"
+                      ? "पुष्टि बाँकी"
+                      : "Unconfirmed"
+                    : locale === "ne"
+                      ? "बाँकी"
+                      : "Pending"}
+                </span>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
 
-                {!everydayInput.atmValid && (
-                  <p role="alert" className="field-error">
-                    {t(locale, "withdrawalError")}
+  const orderedEveryday = useMemo(
+    () => orderEverydayCosts(everydayComplete.length ? everydayComplete : everydayEstimates),
+    [everydayComplete, everydayEstimates],
+  );
+
+  return (
+    <div className="st-page">
+      <StitchBackRow locale={locale} />
+
+      {/* Compact Graphic Header (Stitch BankFromPhone.html) */}
+      <section aria-labelledby="page-title" className="st-cat-hero">
+        <div className="st-cat-hero-media">
+          <img
+            src="/images/hero-mobile-bank.jpg"
+            alt={
+              locale === "ne"
+                ? "मोबाइल बैंकिङ र क्यूआर भुक्तानीको त्रिआयामिक चित्र"
+                : "Mobile banking and QR payments 3D illustration"
+            }
+          />
+        </div>
+        <div className="st-cat-hero-body">
+          <div>
+            <span className="st-neutral-pill">
+              {locale === "ne"
+                ? `${numberText(locale, decodedDetails.length)} डिकोड गरिएका बैंक · कुल ${numberText(locale, allRows.length)}`
+                : `${decodedDetails.length} decoded schedules · ${allRows.length} banks total`}
+            </span>
+          </div>
+          <h1 id="page-title">{t(locale, "intentMobileTitle")}</h1>
+          <p className="st-cat-hero-desc">
+            {locale === "ne"
+              ? `नेपालका ${numberText(locale, allRows.length)} बैंकहरूमा वार्षिक मोबाइल बैंकिङ शुल्क, दर्ता र पिन रिसेट लागत, शुल्क स्तरअनुसार समूहबद्ध।`
+              : `Annual mobile banking fees, sign-up charges, and PIN reset terms across ${allRows.length} banks in Nepal, grouped by cost tier.`}
+          </p>
+
+          <div className="st-pill-row">
+            <button
+              type="button"
+              onClick={() => {
+                setFilter("all");
+                setShowAll(false);
+              }}
+              className={`st-filter-pill ${filter === "all" ? "is-active" : ""}`}
+              aria-pressed={filter === "all"}
+            >
+              {locale === "ne" ? "सबै बैंक" : "All banks"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFilter("free");
+                setShowAll(false);
+              }}
+              className={`st-filter-pill ${filter === "free" ? "is-active" : ""}`}
+              aria-pressed={filter === "free"}
+            >
+              {locale === "ne" ? "निःशुल्क वार्षिक" : "Free annual fee"}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {isDemo && (
+        <div className="st-demo-banner">
+          <span>{t(locale, "demo")}</span>
+        </div>
+      )}
+
+      {(!everydayInput.atmValid ||
+        !everydayInput.indiaValid ||
+        !everydayInput.pinValid) && (
+        <div className="st-demo-banner" role="alert">
+          <span>{t(locale, "withdrawalError")}</span>
+        </div>
+      )}
+
+      {/* Lowest Annual Cost Podium */}
+      {top3.length > 0 && (
+        <section
+          aria-label={
+            locale === "ne"
+              ? "न्यूनतम मोबाइल बैंकिङ शुल्क"
+              : "Lowest mobile banking fees"
+          }
+          className="st-podium-section"
+        >
+          <div className="st-section-head">
+            <h2>
+              {locale === "ne"
+                ? "न्यूनतम वार्षिक शुल्क"
+                : "Lowest annual cost"}
+            </h2>
+            <span className="st-section-meta">
+              {locale === "ne" ? "डिकोड गरिएको वार्षिक शुल्क" : "Published annual fee"}
+            </span>
+          </div>
+          <div className="st-podium-grid">
+            {top3.map((item, idx) => (
+              <Link
+                key={item.id}
+                href={`${home}/banks/${item.id}`}
+                className={`st-podium-card ${idx === 0 ? "st-podium-card-first" : ""}`}
+              >
+                <div className="st-podium-top">
+                  <span
+                    className={
+                      idx === 0 ? "st-mint-pill" : "st-neutral-pill"
+                    }
+                  >
+                    #{numberText(locale, idx + 1)}
+                  </span>
+                  <span className="st-podium-figure">
+                    {item.annual === 0
+                      ? locale === "ne"
+                        ? "निःशुल्क"
+                        : "Free"
+                      : `${locale === "ne" ? "रु " : "NPR "}${numberText(locale, item.annual ?? 0)}${locale === "ne" ? "/वर्ष" : "/yr"}`}
+                  </span>
+                </div>
+                <div>
+                  <h3 className="st-podium-name">{item.name}</h3>
+                  <p className="st-podium-sub">
+                    {item.datedLabel ?? item.product}
+                    {item.isAged
+                      ? locale === "ne"
+                        ? " · पुरानो सूची"
+                        : " · aged schedule"
+                      : ""}
                   </p>
-                )}
-                {!everydayInput.indiaValid && (
-                  <p role="alert" className="field-error">
-                    {t(locale, "indiaAtmError")}
-                  </p>
-                )}
-                {!everydayInput.pinValid && (
-                  <p role="alert" className="field-error">
-                    {t(locale, "pinResetError")}
-                  </p>
-                )}
-              </section>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Normalized & Grouped 37-Bank Mobile Directory */}
+      <section
+        aria-label={
+          locale === "ne"
+            ? "सबै ३७ बैंकको मोबाइल शुल्क"
+            : "All 37 banks mobile costs"
+        }
+        className="st-dir-section"
+      >
+        <div className="st-dir-head-card">
+          <div className="st-dir-toolbar">
+            <div className="st-search-wrap">
+              <span className="st-search-icon" aria-hidden="true">
+                <Search size={16} />
+              </span>
+              <input
+                type="search"
+                className="st-search-input"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={
+                  locale === "ne"
+                    ? `${numberText(locale, allRows.length)} बैंक खोज्नुहोस्...`
+                    : `Search ${allRows.length} banks or apps...`
+                }
+                aria-label={
+                  locale === "ne" ? "बैंक खोज्नुहोस्" : "Search banks"
+                }
+              />
+            </div>
+
+            <div className="st-legend-row">
+              <span className="st-legend-item">
+                <span className="st-tier-dot st-dot-mint" aria-hidden="true" />
+                {locale === "ne" ? "निःशुल्क–१५०" : "Free–150"}
+              </span>
+              <span className="st-legend-item">
+                <span className="st-tier-dot st-dot-blue" aria-hidden="true" />
+                {locale === "ne" ? "२००–२५०" : "200–250"}
+              </span>
+              <span className="st-legend-item">
+                <span
+                  className="st-tier-dot st-dot-tangerine"
+                  aria-hidden="true"
+                />
+                {locale === "ne" ? "३००+" : "300+"}
+              </span>
             </div>
           </div>
 
-          {allValid && (
-            <>
-              <StickyFilterBar
-                locale={locale}
-                searchValue={search}
-                onSearchChange={(v) => {
-                  setSearch(v);
-                  setLimit(PAGE_SIZE);
-                }}
-                searchPlaceholder={
-                  locale === "ne" ? "बैंक खोज्नुहोस्…" : "Filter by bank…"
-                }
-              />
+          <div className="st-col-bar st-cols-mob">
+            <span>{locale === "ne" ? "बैंक र स्रोत मिति" : "Bank & Schedule"}</span>
+            <span>
+              {locale === "ne" ? "दर्ता / पिन रिसेट" : "Sign-up / PIN Reset"}
+            </span>
+            <span className="st-text-right">
+              {locale === "ne" ? "वार्षिक शुल्क (रु)" : "Annual Fee (NPR)"}
+            </span>
+          </div>
+        </div>
 
-              {usageStackedData.length > 0 && (
-                <StackedBreakdownChart
-                  title={t(locale, "chartTitleUsage")}
-                  summary={`${t(locale, "chartTitleUsage")}: ${usageChartData
-                    .slice(0, 3)
-                    .map((d) => `${d.label} ${d.displayValue}`)
-                    .join(", ")}`}
-                  data={usageStackedData}
-                  legend={[
-                    {
-                      label: t(locale, "mobileAnnualFee"),
-                      colorClass: "stack-1",
-                    },
-                    {
-                      label: "ATM",
-                      colorClass: "stack-2",
-                    },
-                    {
-                      label: locale === "ne" ? "कार्ड र पिन" : "Cards & PIN",
-                      colorClass: "stack-3",
-                    },
-                  ]}
-                  locale={locale}
-                  unitHeader={t(locale, "costTotal")}
-                />
-              )}
+        {visible.length === 0 ? (
+          <div className="st-empty-card">
+            {filter === "free"
+              ? locale === "ne"
+                ? "निःशुल्क वार्षिक शुल्क पुष्टि भएको कुनै बैंक भेटिएन।"
+                : "No decoded bank schedule confirms a NPR 0 annual fee yet."
+              : locale === "ne"
+                ? "मिल्दो बैंक भेटिएन।"
+                : "No matching banks found."}
+          </div>
+        ) : (
+          <>
+            {renderGroup(
+              locale === "ne" ? "निःशुल्क · रु ०/वर्ष" : "Free · NPR 0/yr",
+              "st-mint-pill",
+              visible.filter((r) => r.annual === 0),
+            )}
+            {renderGroup(
+              locale === "ne"
+                ? "कम लागत · रु १५०–२५०/वर्ष"
+                : "Low Cost · NPR 150–250/yr",
+              "st-blue-pill",
+              visible.filter(
+                (r) => r.annual !== null && r.annual > 0 && r.annual <= 250,
+              ),
+            )}
+            {renderGroup(
+              locale === "ne"
+                ? "सामान्य · रु ३००+/वर्ष"
+                : "Standard · NPR 300+/yr",
+              "st-tangerine-pill",
+              visible.filter((r) => r.annual !== null && r.annual >= 300),
+            )}
+            {renderGroup(
+              locale === "ne"
+                ? "वार्षिक शुल्क पुष्टि बाँकी / संकलन नभएको"
+                : "Annual fee unconfirmed / not decoded yet",
+              "st-neutral-pill",
+              visible.filter((r) => r.annual === null),
+            )}
+          </>
+        )}
 
-              <section className="ranked-list-section">
-                <div className="section-subhead">
-                  <h2>{t(locale, "selectedCosts")}</h2>
-                  <span className="section-meta-count tabular">
-                    {numberText(locale, filteredEveryday.length)}{" "}
-                    {locale === "ne" ? "बैंक" : "banks"}
-                  </span>
-                </div>
-                <div className="ranked-list">
-                  {visibleEveryday.map((item) => {
-                    const { bank, estimate, publisher } = item;
-                    const totalStr =
-                      estimate.total === null
-                        ? t(locale, "costIncomplete")
-                        : price(estimate.total);
-                    return (
-                      <RankedResultRow
-                        key={bank.id}
-                        id={`cost-${bank.id}`}
-                        locale={locale}
-                        rank={rankMarker(everydayRanks, item)}
-                        isBest={everydayRanks.lead.has(bank.id)}
-                        bankId={bank.id}
-                        bankName={bank.name}
-                        subtitle={
-                          estimate.source
-                            ? t(locale, "officialSchedule")
-                            : t(locale, "publisherSite")
-                        }
-                        primaryFigure={totalStr}
-                        primaryNote={t(locale, "costTotal")}
-                        compareHref={`${home}/compare?a=${bank.id}&product=mobileBankingFees`}
-                        profileHref={`${home}/banks/${bank.id}`}
-                      >
-                        <dl className="detail-dl">
-                          <div>
-                            <dt>ATM</dt>
-                            <dd>{price(estimate.atm)}</dd>
-                          </div>
-                          {everydayInput.indiaCount > 0 && (
-                            <div>
-                              <dt>{t(locale, "indiaAtmLabel")}</dt>
-                              <dd>
-                                {price(estimate.indiaAtm)}
-                                {estimate.tariff?.indiaNote && (
-                                  <small className="detail-sub">
-                                    {local(locale, estimate.tariff.indiaNote)}
-                                  </small>
-                                )}
-                              </dd>
-                            </div>
-                          )}
-                          {everydayInput.mobile && (
-                            <div>
-                              <dt>{t(locale, "mobileAnnualFee")}</dt>
-                              <dd>
-                                {price(estimate.renewal)}
-                                {estimate.tariff?.mobileNote && (
-                                  <small className="detail-sub">
-                                    {local(locale, estimate.tariff.mobileNote)}
-                                  </small>
-                                )}
-                              </dd>
-                            </div>
-                          )}
-                          {everydayInput.debit && (
-                            <div>
-                              <dt>{t(locale, "debitAnnualFee")}</dt>
-                              <dd>
-                                {price(estimate.debit)}
-                                {estimate.tariff?.debitNote && (
-                                  <small className="detail-sub">
-                                    {local(locale, estimate.tariff.debitNote)}
-                                  </small>
-                                )}
-                              </dd>
-                            </div>
-                          )}
-                          {everydayInput.ecom && (
-                            <div>
-                              <dt>{t(locale, "ecomAnnualFee")}</dt>
-                              <dd>
-                                {price(estimate.ecom)}
-                                {estimate.tariff?.ecomNote && (
-                                  <small className="detail-sub">
-                                    {local(locale, estimate.tariff.ecomNote)}
-                                  </small>
-                                )}
-                              </dd>
-                            </div>
-                          )}
-                          {everydayInput.pinCount > 0 && (
-                            <div>
-                              <dt>{t(locale, "branchPinLabel")}</dt>
-                              <dd>
-                                {price(estimate.pinReset)}
-                                {estimate.tariff?.pinNote && (
-                                  <small className="detail-sub">
-                                    {local(locale, estimate.tariff.pinNote)}
-                                  </small>
-                                )}
-                              </dd>
-                            </div>
-                          )}
-                        </dl>
-                        {(estimate.source ?? publisher) && (
-                          <div className="detail-sources">
-                            <a
-                              href={estimate.source ?? publisher}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-link"
-                            >
-                              {t(
-                                locale,
-                                estimate.source
-                                  ? "officialSchedule"
-                                  : "publisherSite",
-                              )}
-                            </a>
-                          </div>
-                        )}
-                      </RankedResultRow>
-                    );
-                  })}
-                </div>
-                <PaginationBar
-                  locale={locale}
-                  shown={visibleEveryday.length}
-                  total={filteredEveryday.length}
-                  onShowMore={() => setLimit((l) => l + PAGE_SIZE)}
-                />
-              </section>
-            </>
+        <div className="st-dir-footer">
+          <span className="st-dir-count">
+            {locale === "ne"
+              ? `${numberText(locale, filtered.length)} मध्ये ${numberText(locale, visible.length)} बैंक देखाइँदै`
+              : `Showing ${visible.length} of ${filtered.length} ${filtered.length === 1 ? "bank" : "banks"}`}
+          </span>
+          {filtered.length > DEFAULT_VISIBLE && q.length === 0 && (
+            <button
+              type="button"
+              className="st-toggle-btn"
+              onClick={() => setShowAll((s) => !s)}
+            >
+              {showAll
+                ? locale === "ne"
+                  ? `शीर्ष ${numberText(locale, DEFAULT_VISIBLE)} मात्र`
+                  : `Show top ${DEFAULT_VISIBLE}`
+                : locale === "ne"
+                  ? `सबै ${numberText(locale, filtered.length)} देखाउनुहोस्`
+                  : `Show all ${filtered.length}`}
+            </button>
           )}
-        </>
-      )}
+        </div>
+      </section>
+
+      {/* Folded Everyday Annual Cost Summary & Sources */}
+      <div className="st-disclosure-stack">
+        {orderedEveryday.length > 0 && (
+          <details className="st-disclosure-card">
+            <summary className="st-disclosure-summary">
+              <span>
+                {locale === "ne"
+                  ? "दैनिक बैंकिङ वार्षिक खर्च अनुमान (१२ एटीएम निकासी + मोबाइल नवीकरण)"
+                  : "Everyday annual cost estimate (12 off-us ATM withdrawals + mobile renewal)"}
+              </span>
+              <ChevronDown size={16} aria-hidden="true" />
+            </summary>
+            <div className="st-disclosure-body">
+              <div style={{ display: "grid", gap: 8 }}>
+                {orderedEveryday.slice(0, 10).map((item) => (
+                  <div
+                    key={item.bank.id}
+                    className="st-group-row"
+                    style={{
+                      gridTemplateColumns: "1fr auto",
+                      borderRadius: 10,
+                      background: "var(--surface-low)",
+                      padding: "10px 14px",
+                    }}
+                  >
+                    <Link
+                      href={`${home}/banks/${item.bank.id}`}
+                      className="st-row-bank-link"
+                      style={{ fontSize: 14 }}
+                    >
+                      {item.bank.name}
+                    </Link>
+                    <span className="st-row-val-blue" style={{ fontSize: 14 }}>
+                      {item.estimate.total !== null
+                        ? amountText(locale, String(item.estimate.total), "NPR")
+                        : t(locale, "costIncomplete")}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </details>
+        )}
+
+        <details className="st-disclosure-card">
+          <summary className="st-disclosure-summary">
+            <span>
+              {locale === "ne"
+                ? "स्रोत मिति, अड्किएको भुक्तानी र समस्या समाधान गाइड"
+                : "Evidence date notes, stuck transfers & NRB complaint guide"}
+            </span>
+            <ChevronDown size={16} aria-hidden="true" />
+          </summary>
+          <div className="st-disclosure-body">
+            <p className="st-cat-hero-desc" style={{ marginBottom: 14 }}>
+              {locale === "ne"
+                ? "हरेक बैंकको शुल्क सूचीमा बैंकले प्रकाशित गरेको वा साइटमा हेरिएको मिति मात्र देखाइन्छ। पुरानो सूची भएको बैंकलाई स्पष्ट रूपमा जनाइएको छ।"
+                : "Each bank fee carries only the date its official schedule states (Published or Checked). Schedules older than 90 days are marked clearly without guessing newer amounts."}
+            </p>
+            <div className="st-pill-row">
+              <Link href={home + "/resolve"} className="st-filter-pill st-filter-pill-sm">
+                {locale === "ne"
+                  ? "NRB गुनासो र समस्या समाधान"
+                  : "NRB Gunaso & troubleshooting"}
+              </Link>
+              <Link href={home + "/methodology"} className="st-filter-pill st-filter-pill-sm">
+                {t(locale, "methodology")}
+              </Link>
+            </div>
+          </div>
+        </details>
+      </div>
     </div>
   );
 }

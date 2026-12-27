@@ -352,8 +352,9 @@ test("built bilingual pages render through Next's server without a listening por
     /<title>नेपालका मुद्दती निक्षेपको तुलना \| The No Series<\/title>/,
   );
   assert.match(comparison.html, /name="robots" content="noindex, follow"/);
+  const fdFooterCheck = await render("/en/money/fixed-deposits");
   assert.match(
-    en.html,
+    fdFooterCheck.html,
     /<footer[\s\S]*?independent of the banks it compares[\s\S]*?<\/footer>/,
   );
   const fixtureEvidence = await render(
