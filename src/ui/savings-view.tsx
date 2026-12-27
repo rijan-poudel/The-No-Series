@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { methodology } from "../domain/methodology";
 import { minimumStatus } from "../domain/savings-balance";
 import { rankMarker, rankTied } from "../domain/ranking";
 import { amountText, moneyPath, numberText, t, type Locale } from "./copy";
+import { evidenceNote } from "./evidence-date";
 import { HorizontalBarChart, type ChartDatum } from "./rate-chart";
 import {
   CategorySwitcherBar,
@@ -44,6 +46,7 @@ export function SavingsView({
   invalidBalance,
   checkedDate,
   releaseKind,
+  today,
 }: {
   locale: Locale;
   rows: SavingsViewRow[];
@@ -53,6 +56,8 @@ export function SavingsView({
   invalidBalance: boolean;
   checkedDate: string;
   releaseKind: "public" | "demo";
+  // The ISO day the site counts ages from.
+  today: string;
 }) {
   const [search, setSearch] = useState("");
   const [filterGroup, setFilterGroup] = useState<
@@ -167,11 +172,12 @@ export function SavingsView({
               }
               sourceUrl={topAccount.source}
               sourceLabel={t(locale, "rateNotice")}
-              checkedLabel={verificationDate(
+              dated={evidenceNote(
                 locale,
-                topAccount.checked ?? checkedDate,
+                { checkedOn: topAccount.checked ?? checkedDate },
+                today,
+                methodology.rateMaxDays,
               )}
-              checkedDatetime={topAccount.checked ?? checkedDate}
               compareHref={`${home}/compare?a=${topAccount.id}&product=savingsAccounts${
                 normalizedBalance ? "&balance=" + normalizedBalance : ""
               }`}

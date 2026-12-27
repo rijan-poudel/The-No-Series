@@ -1126,6 +1126,12 @@ html[lang="ne"] .home-hero h1 {
   font-variant-numeric: tabular-nums;
 }
 
+/* An age appears only once a reading is older than its verification window. */
+.headline-aged {
+  font-weight: 700;
+  color: #fff;
+}
+
 .headline-bank-id {
   display: flex;
   align-items: center;

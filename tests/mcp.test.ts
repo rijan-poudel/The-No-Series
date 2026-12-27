@@ -309,3 +309,71 @@ test("the card estimator names an unlisted fee instead of returning a zero", () 
   assert.deepEqual(everest.missing, []);
   assert.match(result.warning, /not converted or ranked/);
 });
+
+test("a comparison row states the date its reading rests on and how old it is", async () => {
+  type Evidence = {
+    basis: string;
+    state: string;
+    asOf?: string;
+    precision?: string;
+    earliestDay?: string;
+    ageDays?: number;
+  };
+  type Row = {
+    id: string;
+    readings: { publishedOn?: string; checkedOn?: string }[];
+    evidence?: Evidence;
+  };
+  const check = (rows: Row[]) => {
+    for (const { readings, evidence } of rows) {
+      assert.ok(evidence, "each row reports evidence");
+      const reading = readings[0];
+      if (!reading?.publishedOn && !reading?.checkedOn) {
+        assert.equal(evidence.state, "undated");
+        continue;
+      }
+      // The date is the one the reading itself states, at its own precision.
+      assert.equal(evidence.asOf, reading.checkedOn ?? reading.publishedOn);
+      assert.equal(evidence.basis, reading.checkedOn ? "checked" : "published");
+      assert.equal(typeof evidence.ageDays, "number");
+      assert.ok(evidence.ageDays! >= 0);
+      // A stated day is its own earliest day; a stated month starts on the first.
+      const stated = reading.checkedOn ?? reading.publishedOn!;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(stated))
+        assert.equal(evidence.earliestDay, stated);
+      else if (/^\d{4}-\d{2}$/.test(stated))
+        assert.equal(evidence.earliestDay, stated + "-01");
+      else assert.equal(evidence.precision, "month");
+    }
+  };
+
+  const mobile = await callMcpTool<{ asOf: string; rows: Row[] }>(
+    "money_compare_mobile_banking",
+  );
+  assert.match(mobile.asOf, /^\d{4}-\d{2}-\d{2}$/);
+  check(mobile.rows);
+  // ADBL's schedule is dated Shrawan 2082 and has no recorded check.
+  const adbl = mobile.rows.find((row) => row.id === "adbl")!;
+  assert.equal(adbl.readings[0].publishedOn, "bs:2082-04");
+  assert.equal(adbl.evidence!.precision, "month");
+  assert.equal(adbl.evidence!.earliestDay, "2025-07-17");
+  assert.equal(adbl.evidence!.state, "aged");
+
+  const cards = await callMcpTool<{ asOf: string; rows: Row[] }>(
+    "money_compare_dollar_cards",
+    { banks: ["nic-asia", "everest"] },
+  );
+  assert.equal(cards.asOf, mobile.asOf);
+  check(cards.rows);
+  const byId = new Map(cards.rows.map((row) => [row.id, row]));
+  assert.equal(byId.get("nic-asia")!.evidence!.asOf, "2026-09");
+  assert.equal(byId.get("everest")!.evidence!.basis, "checked");
+
+  // A fee event carries the dates of the reading it was read from.
+  const fees = await callMcpTool<{
+    fees: { bankId: string; reading: { checkedOn?: string } }[];
+  }>("money_list_fees", { bank: "nepal", product: "mobile-banking" });
+  assert.ok(fees.fees.length > 0);
+  for (const fee of fees.fees)
+    assert.equal(fee.reading.checkedOn, "2026-11-24");
+});

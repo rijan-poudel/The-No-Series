@@ -64,3 +64,15 @@ The everyday-cost list stands from the lowest complete cost. With an answer, the
 The Year-1 card estimator ranks only complete NPR estimates, and only when two or more exist. It lists cards priced in USD in their own currency, and when a fee is unlisted it shows the fees that are known beside an Incomplete label. Its chart covers issuance and reload fees in NPR. An earlier version numbered rows by their position in the tariff file and let a card priced in USD appear as NPR 0.
 
 Everyday estimates read a bank's curated tariff first and fall back to its decoded schedule, so the bank profile, both estimates and the two-bank comparison give the same fee.
+
+## Reading dates
+
+A reading states only the date its own label states. A check date is the day the page was read on the bank's site. A publication date is the date the bank's document carries. The site never turns one into the other, and a reading whose label gives no check date never shows one.
+
+A date keeps the precision that was stated. A month stays a month: "Sept 2026", "Shrawan 2082". The site does not pick a day for the bank.
+
+A lead card names its date's basis, as Checked, Published or Effective, and adds the age in months once the reading is older than the verification window. As of 27 December 2026, 14 of the 27 banks with a mobile-banking reading are older than 90 days, and ADBL's Shrawan 2082 schedule leads three lists. Whether an aged reading should still lead is an open decision; until it is made, the card says how old the evidence is and the order does not change.
+
+Nepali month names for Gregorian dates are written in the code, in the spelling the catalog's labels use. Do not ask the browser's formatter for them: a browser with a reduced locale dataset answers in English.
+
+Result pages keep the schema library out of the browser. Put a value or helper that a page needs in the browser into a module without it, as `digits`, `normalizeAmount` and `depositTerms` are, and leave a re-export at the old path.

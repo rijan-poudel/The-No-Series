@@ -12,6 +12,7 @@ import {
   productKeys,
 } from "../data/market.ts";
 import { depositTerms, feePriorities, type Priority } from "../domain/picks.ts";
+import { nepalDate } from "../domain/model.ts";
 import {
   compareBanks,
   compareCards,
@@ -291,12 +292,17 @@ export function createMoneyServer(options: { demo?: boolean } = {}) {
     "Compare mobile banking fees",
     "Compare decoded registration, annual, PIN reset and other mobile banking charges. Banks without a decoded schedule are listed as gaps, not free.",
     { banks: z.array(bankArg).max(37).optional() },
-    (args) =>
-      ok(
+    async (args) => {
+      // Evidence ages count from the service clock, which a demonstration
+      // build keeps fixed.
+      const { clock } = await loadRelease();
+      return ok(
         compareMobile({
           banks: args.banks as string[] | undefined,
+          today: nepalDate(clock),
         }) as unknown as Json,
-      ),
+      );
+    },
   );
 
   tool(
@@ -311,8 +317,9 @@ export function createMoneyServer(options: { demo?: boolean } = {}) {
       payments: z.number().int().min(0).max(500).optional(),
       avgUsd: z.number().min(0).max(500).optional(),
     },
-    (args) =>
-      ok(
+    async (args) => {
+      const { clock } = await loadRelease();
+      return ok(
         compareCards({
           banks: args.banks as string[] | undefined,
           form: args.form as "virtual" | "physical" | undefined,
@@ -320,8 +327,10 @@ export function createMoneyServer(options: { demo?: boolean } = {}) {
           reloads: args.reloads as number | undefined,
           payments: args.payments as number | undefined,
           avgUsd: args.avgUsd as number | undefined,
+          today: nepalDate(clock),
         }) as unknown as Json,
-      ),
+      );
+    },
   );
 
   tool(

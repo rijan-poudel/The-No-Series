@@ -4,7 +4,9 @@ import Link from "next/link";
 import { BadgeInfo } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { Release } from "../domain/model";
-import { depositTerms, editorialPicks } from "../domain/picks";
+import { methodology } from "../domain/methodology";
+import { depositTerms } from "../domain/deposit-terms";
+import type { editorialPicks } from "../domain/picks";
 import {
   amountText,
   local,
@@ -14,6 +16,7 @@ import {
   t,
   type Locale,
 } from "./copy";
+import { evidenceNote } from "./evidence-date";
 import { InfoTip } from "./info-tip";
 import { HorizontalBarChart, type ChartDatum } from "./rate-chart";
 import {
@@ -59,6 +62,7 @@ export function ParkMoneyView({
   leaderIds,
   observed,
   notices,
+  today,
 }: {
   locale: Locale;
   term: (typeof depositTerms)[number];
@@ -70,6 +74,8 @@ export function ParkMoneyView({
   leaderIds: string[];
   observed: ObservedFdItem[];
   notices: LiveNoticeItem[];
+  // The ISO day the site counts ages from.
+  today: string;
 }) {
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(PAGE_SIZE);
@@ -225,12 +231,16 @@ export function ParkMoneyView({
                   ? local(locale, topVerified.evidence[0].title)
                   : t(locale, "official")
               }
-              checkedLabel={
+              dated={
                 topVerified.verified
-                  ? verificationDate(locale, topVerified.verified)
+                  ? evidenceNote(
+                      locale,
+                      { checkedOn: topVerified.verified },
+                      today,
+                      methodology.rateMaxDays,
+                    )
                   : undefined
               }
-              checkedDatetime={topVerified.verified}
               compareHref={`${home}/compare?a=${topVerified.institution.id}&product=fixed&term=${term}`}
             />
           ) : (
@@ -258,8 +268,12 @@ export function ParkMoneyView({
                   catchText={t(locale, "depositCatchLead")}
                   sourceUrl={topObserved.source}
                   sourceLabel={t(locale, "officialSource")}
-                  checkedLabel={verificationDate(locale, topObserved.checkedOn)}
-                  checkedDatetime={topObserved.checkedOn}
+                  dated={evidenceNote(
+                    locale,
+                    { checkedOn: topObserved.checkedOn },
+                    today,
+                    methodology.rateMaxDays,
+                  )}
                   compareHref={`${home}/compare?a=${topObserved.bankId}&product=fixed&term=${term}`}
                 />
               ) : topNotice ? (
@@ -285,8 +299,11 @@ export function ParkMoneyView({
                   qualifier={`${numberText(locale, term)} ${t(locale, "months")} · NPR`}
                   sourceUrl={topNotice.url}
                   sourceLabel={t(locale, "officialSource")}
-                  checkedLabel={topNotice.effective}
-                  checkedDatetime={topNotice.effective}
+                  dated={{
+                    basis: "effective",
+                    label: topNotice.effective,
+                    datetime: topNotice.effective,
+                  }}
                   compareHref={`${home}/compare?a=${topNotice.bank}&product=fixed&term=${term}`}
                 />
               ) : (

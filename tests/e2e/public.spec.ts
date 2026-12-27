@@ -89,6 +89,23 @@ test("production ignores the demo flag, preserves redirects, and stays private",
 
   // Mobile banking + PIN reset + narrow Nepali layout
   await page.goto("/en/money/mobile-banking");
+  // The lead rests on a schedule dated Shrawan 2082 with no recorded check,
+  // so it says so and shows its age on the real clock.
+  const leadDate = page.locator(".headline-answer-card .headline-checked");
+  await expect(leadDate).toContainText("Published: Shrawan 2082 ·");
+  await expect(page.locator(".headline-answer-card .headline-aged")).toHaveText(
+    /(months|years) ago/,
+  );
+  // A schedule dated only to a month keeps that precision and carries its age.
+  await page.goto(
+    "/en/money/mobile-banking?view=everyday&atm=12&bank=nic-asia",
+  );
+  await expect(leadDate).toHaveText(/^Published: Sept 2026 · \d+ months? ago$/);
+  await page.goto(
+    "/ne/money/mobile-banking?view=everyday&atm=12&bank=nic-asia",
+  );
+  await expect(leadDate).toHaveText(/^प्रकाशित: सेप्टेम्बर २०२६ · /);
+  await page.goto("/en/money/mobile-banking");
   await page.getByRole("button", { name: "Registration" }).click();
   await expect(page.locator(".headline-answer-card")).toContainText("NPR 0.00");
   const nepalRow = page.locator("#mobile-fees-nepal");

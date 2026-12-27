@@ -1,10 +1,14 @@
 import type { BankEntry } from "./banks.ts";
 import type { Copy } from "../domain/model.ts";
+import type { StatedDate } from "../domain/freshness.ts";
 
 export type DollarCardScenarioTariff = {
   bankId: BankEntry["id"];
   product: string;
   edition: Copy;
+  // The dates the edition label states.
+  publishedOn?: StatedDate;
+  checkedOn?: StatedDate;
   section: string;
   source: string;
   productPage?: string;
@@ -36,6 +40,7 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
       en: "17 September 2026 tariff",
       ne: "१७ सेप्टेम्बर २०२६ को शुल्क सूची",
     },
+    publishedOn: "2026-09-17",
     section: "2.17",
     source: "https://nmb.com.np/np/download/standard-tariff-charges",
     productPage:
@@ -63,6 +68,7 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
       en: "September 2026 tariff",
       ne: "सेप्टेम्बर २०२६ को शुल्क सूची",
     },
+    publishedOn: "2026-09",
     section: "4.10, pp. 22–23",
     source:
       "https://cms.nicasiabank.com/framework/uploads/STC/STC_Sept%202026.pdf",
@@ -91,6 +97,7 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
       en: "Bank product page, checked 24 November 2026",
       ne: "बैंकको उत्पादन पृष्ठ, २४ नोभेम्बर २०२६ मा हेरिएको",
     },
+    checkedOn: "2026-11-24",
     section: "Fees and charges",
     source:
       "https://everestbankltd.com/product-and-services/card-services/prepaid-dollar-e-commerce-card/",
@@ -119,6 +126,7 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
       en: "September 2026 tariff",
       ne: "सेप्टेम्बर २०२६ को शुल्क सूची",
     },
+    publishedOn: "2026-09",
     section: "12, pp. 14–15",
     source:
       "https://gibl-assets.gibl.com.np/uploads/Schedule%20of%20Fees%20and%20Charges-%20Sep%202026.pdf",
@@ -147,6 +155,7 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
       en: "Bank tariff schedule, checked 24 November 2026",
       ne: "बैंकको शुल्क सूची, २४ नोभेम्बर २०२६ मा हेरिएको",
     },
+    checkedOn: "2026-11-24",
     section: "4.2.1–4.2.3",
     source: "https://www.laxmisunrise.com/rates/schedule-of-service-charges/",
     issuance: {
@@ -175,6 +184,7 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
       en: "Bank tariff schedule, checked 24 November 2026",
       ne: "बैंकको शुल्क सूची, २४ नोभेम्बर २०२६ मा हेरिएको",
     },
+    checkedOn: "2026-11-24",
     section: "7.1.4 & 7.1.7",
     source:
       "https://www.siddharthabank.com/rates-charges-limit/standard-tariff-of-charges",
@@ -203,6 +213,7 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
       en: "27 January 2026 tariff",
       ne: "२७ जनवरी २०२६ को शुल्क सूची",
     },
+    publishedOn: "2026-01-27",
     section: "9.1–9.3, p. 10",
     source:
       "https://cms.sanimabank.com/framework/uploads/STC%2027th%20January.pdf",
@@ -229,6 +240,7 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
       en: "Checked 24 November 2026",
       ne: "२४ नोभेम्बर २०२६ मा हेरिएको",
     },
+    checkedOn: "2026-11-24",
     section: "VISA Debit & USD E-Com Card Fees",
     source: "https://www.ctznbank.com/interest-rate/fees-and-commission",
     issuance: {
@@ -254,6 +266,7 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
       en: "Shrawan 2082 (August 2025) tariff",
       ne: "साउन २०८२ (अगस्ट २०२५) को शुल्क सूची",
     },
+    publishedOn: "bs:2082-04",
     section: "2.2",
     source:
       "https://adb1backend.adbl.gov.np/storage/download/2025/08/1307-4904-00-fee-and-charges-shrawan-2082-website_1755490285.pdf",
@@ -280,6 +293,7 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
       en: "July 2025 tariff",
       ne: "जुलाई २०२५ को शुल्क सूची",
     },
+    publishedOn: "2025-07",
     section: "8.5",
     source:
       "https://www.prabhubank.com/uploads/Downloads/STANDARD%20TARIFF%20OF%20CHARGES-July%2C%202025-WEBSITE%20%281%29.pdf",
@@ -307,6 +321,7 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
       en: "18 September 2023 Digital STC",
       ne: "१८ सेप्टेम्बर २०२३ डिजिटल शुल्क सूची",
     },
+    publishedOn: "2023-09-18",
     section: "Dollar Prepaid Card, p. 12",
     source:
       "https://primebank.com.np/pr1me4dm1n/uploads/stcproduct/Digital_banking_STANDARED_TARIFF_OF_CHARGES_18_09_2023a.pdf",
@@ -335,6 +350,7 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
       en: "Asadh 2083 (2026) tariff",
       ne: "असार २०८३ (२०२६) को शुल्क सूची",
     },
+    publishedOn: "bs:2083-03",
     section: "4.5, p. 10",
     source:
       "https://assets.machbank.com/uploads/Comission_and_Charges/STC%20MBL%202026%20ASADH%2083.pdf",
@@ -362,6 +378,7 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
       en: "FY 2083/84 tariff (eff. Shrawan 2083)",
       ne: "आ.व. २०८३/८४ शुल्क सूची (साउन २०८३ देखि लागू)",
     },
+    publishedOn: "bs:2083-04",
     section: "A.5, p. 3",
     source:
       "https://garimabank.com.np/storage/download/1784522590_STC_FY_2083-84.pdf",
@@ -388,6 +405,7 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
       en: "Bank tariff schedule, checked 24 November 2026",
       ne: "बैंकको शुल्क सूची, २४ नोभेम्बर २०२६ मा हेरिएको",
     },
+    checkedOn: "2026-11-24",
     section: "A.9–A.12",
     source: "https://muktinathbank.com.np/extra/standard-tariff--charges",
     issuance: {
@@ -415,6 +433,7 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
       en: "Bank card charges, checked 7 December 2026",
       ne: "बैंकको कार्ड शुल्क सूची, ७ डिसेम्बर २०२६ मा हेरिएको",
     },
+    checkedOn: "2026-12-07",
     section: "Sec 13 ($Tech Card)",
     source: "https://www.kumaribank.com/cards-service-charges",
     issuance: {
@@ -440,6 +459,7 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
       en: "Standard Tariff of Charges, checked 7 December 2026",
       ne: "मानक शुल्क सूची, ७ डिसेम्बर २०२६ मा हेरिएको",
     },
+    checkedOn: "2026-12-07",
     section: "Section 4 (Card)",
     source:
       "https://www.nimb.com.np/personal-banking/standard-tariff-of-charges",
@@ -466,6 +486,7 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
       en: "Schedule of Charges (eff. 1 June 2026)",
       ne: "सेवा शुल्क सूची (१ जुन २०२६ देखि लागू)",
     },
+    publishedOn: "2026-06-01",
     section: "22 (Prepaid Card Issuance)",
     source: "https://av.sc.com/np/others/np-stc-individual.xlsx",
     productPage: "https://www.sc.com/np/help-centre/",

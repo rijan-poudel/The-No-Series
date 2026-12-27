@@ -22,6 +22,7 @@ import {
 } from "../domain/model.ts";
 import { everydayAccountCost, usageCost } from "../domain/usage-cost.ts";
 import { evaluateCardScenario } from "../domain/card-scenario.ts";
+import { freshness, type EvidenceDates } from "../domain/freshness.ts";
 import { dollarCardScenarioTariffs } from "../data/dollar-card-scenarios.ts";
 import {
   bankGrievanceSources,
@@ -542,7 +543,15 @@ export function compareSavings(
   };
 }
 
-export function compareMobile(input: { banks?: readonly string[] } = {}) {
+// The dates a reading states and how old they are on the day given. Every row
+// reports one, so a bank without a reading or a date reads as undated rather
+// than being left out.
+const evidenceOf = (reading: EvidenceDates | undefined, today?: string) =>
+  today ? freshness(reading ?? {}, today) : undefined;
+
+export function compareMobile(
+  input: { banks?: readonly string[]; today?: string } = {},
+) {
   const selected = input.banks?.length
     ? input.banks
         .map((id) => resolveBank(id).record)
@@ -551,12 +560,15 @@ export function compareMobile(input: { banks?: readonly string[] } = {}) {
   return {
     scope:
       "Registration, annual, PIN reset and other published mobile banking charges.",
+    // The ISO day that evidence ages count from.
+    ...(input.today ? { asOf: input.today } : {}),
     rows: selected.map((record) => ({
       id: record.bank.id,
       name: record.bank.name,
       state: record.mobileBanking.state,
       edition: record.mobileBanking.edition,
       readings: record.mobileBanking.readings,
+      evidence: evidenceOf(record.mobileBanking.readings[0], input.today),
       fees: record.fees.filter((fee) => fee.product === "mobile-banking"),
       catch: record.mobileBanking.readings[0]?.catch,
       source: record.mobileBanking.source,
@@ -578,6 +590,7 @@ export function compareCards(
     reloads?: number;
     payments?: number;
     avgUsd?: number;
+    today?: string;
   } = {},
 ) {
   const selected = input.banks?.length
@@ -609,12 +622,14 @@ export function compareCards(
   return {
     scope:
       "Dollar card issuance, reload, payment and renewal charges from decoded schedules.",
+    ...(input.today ? { asOf: input.today } : {}),
     rows: selected.map((record) => ({
       id: record.bank.id,
       name: record.bank.name,
       state: record.dollarCards.state,
       edition: record.dollarCards.edition,
       readings: record.dollarCards.readings,
+      evidence: evidenceOf(record.dollarCards.readings[0], input.today),
       fees: record.fees.filter((fee) => fee.product === "dollar-cards"),
       catch: record.dollarCards.readings[0]?.catch,
       source: record.dollarCards.source,

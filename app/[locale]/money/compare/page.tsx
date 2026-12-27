@@ -254,6 +254,12 @@ export default async function CompareBanks({
         const { edition, section, source, mobileAnnualNpr } = curated.tariff;
         const reading: TariffReading = {
           edition,
+          ...(curated.tariff.publishedOn
+            ? { publishedOn: curated.tariff.publishedOn }
+            : {}),
+          ...(curated.tariff.checkedOn
+            ? { checkedOn: curated.tariff.checkedOn }
+            : {}),
           section,
           source,
           product: t(locale, "mobileBankingFees"),

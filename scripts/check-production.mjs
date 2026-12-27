@@ -396,6 +396,8 @@ test("first-party compressed route JavaScript stays within the 180 KiB budget", 
   for (const route of [
     "/[locale]/money/page",
     "/[locale]/money/[product]/page",
+    "/[locale]/money/mobile-banking/page",
+    "/[locale]/money/savings/page",
   ]) {
     assert(pages[route]?.length);
     const files = [
@@ -413,5 +415,36 @@ test("first-party compressed route JavaScript stays within the 180 KiB budget", 
       route + " " + (compressedBytes / 1024).toFixed(1) + " KiB gzip",
     );
     assert(compressedBytes <= 180 * 1024);
+  }
+});
+
+test("result pages keep the schema library out of the browser bundle", async () => {
+  // The engine validates scenarios with zod on the server. A result page that
+  // imports a module which reaches it loads about 58 KiB more script for
+  // nothing the reader can use.
+  const { pages } = JSON.parse(
+    await readFile(".next/app-build-manifest.json", "utf8"),
+  );
+  // zod's issue codes survive minification.
+  const schemaLibrary = /invalid_type|invalid_enum_value|too_small/;
+  for (const route of [
+    "/[locale]/money/page",
+    "/[locale]/money/[product]/page",
+    "/[locale]/money/mobile-banking/page",
+    "/[locale]/money/savings/page",
+    "/[locale]/money/banks/[id]/page",
+  ]) {
+    for (const file of [
+      ...new Set([
+        ...(pages[route] ?? []),
+        ...(pages["/[locale]/layout"] ?? []),
+      ]),
+    ].filter((file) => file.endsWith(".js"))) {
+      const script = await readFile(join(".next", file), "utf8");
+      assert(
+        !schemaLibrary.test(script),
+        route + " loads the schema library through " + file,
+      );
+    }
   }
 });

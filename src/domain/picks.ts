@@ -1,8 +1,9 @@
 import Decimal from "decimal.js-light";
 import { feeFor, reviewedOffers, validDecimal } from "./engine.ts";
 import { nepalDate, payouts, type Product, type Release } from "./model.ts";
+import { depositTerms } from "./deposit-terms.ts";
 
-export const depositTerms = [3, 6, 12, 24] as const;
+export { depositTerms };
 export const feePriorities = ["issuance", "app", "branch"] as const;
 
 export type DepositChoice = {

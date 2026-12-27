@@ -1,8 +1,12 @@
 import type { BankEntry } from "./banks.ts";
 import type { Copy } from "../domain/model.ts";
+import type { StatedDate } from "../domain/freshness.ts";
 
 export type EverydayTariff = {
   edition: Copy;
+  // The dates the edition label states.
+  publishedOn?: StatedDate;
+  checkedOn?: StatedDate;
   section: string;
   source: string;
   atmNepalNpr: number | null;
@@ -25,6 +29,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
         en: "Bank service charges, checked 24 November 2026",
         ne: "बैंकको सेवा शुल्क, २४ नोभेम्बर २०२६ मा हेरिएको",
       },
+      checkedOn: "2026-11-24",
       section: "2.1–2.2, 8.1",
       source: "https://www.nepalbank.com.np/personal/service-charge",
       atmNepalNpr: 15,
@@ -59,6 +64,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
         en: "1 June 2026 service charges",
         ne: "१ जुन २०२६ को सेवा शुल्क",
       },
+      publishedOn: "2026-06-01",
       section: "27.1–27.8, 30.1–30.3",
       source:
         "https://nsbl.statebank/documents/1872337/1875858/Service%2BCharges%2Band%2BFees%2B2026-06-01.pdf/58266e90-6d22-2610-4bff-d2280689ba61?t=1780303766274",
@@ -86,6 +92,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
         en: "Bank service charges, checked 24 November 2026",
         ne: "बैंकको सेवा शुल्क, २४ नोभेम्बर २०२६ मा हेरिएको",
       },
+      checkedOn: "2026-11-24",
       section: "ATM/Card Services & Omni Banking",
       source:
         "https://everestbankltd.com/supports/interest-and-rates/fees-and-services/",
@@ -113,6 +120,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
         en: "September 2026 tariff",
         ne: "सेप्टेम्बर २०२६ को शुल्क सूची",
       },
+      publishedOn: "2026-09",
       section: "4.5–4.6",
       source:
         "https://cms.nicasiabank.com/framework/uploads/STC/STC_Sept%202026.pdf",
@@ -144,6 +152,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
         en: "September 2026 tariff",
         ne: "सेप्टेम्बर २०२६ को शुल्क सूची",
       },
+      publishedOn: "2026-09",
       section: "12 & 14, pp. 14–17",
       source:
         "https://gibl-assets.gibl.com.np/uploads/Schedule%20of%20Fees%20and%20Charges-%20Sep%202026.pdf",
@@ -175,6 +184,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
         en: "Bank tariff schedule, checked 24 November 2026",
         ne: "बैंकको शुल्क सूची, २४ नोभेम्बर २०२६ मा हेरिएको",
       },
+      checkedOn: "2026-11-24",
       section: "7.1.1–7.1.5",
       source:
         "https://www.siddharthabank.com/rates-charges-limit/standard-tariff-of-charges",
@@ -206,6 +216,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
         en: "Bank tariff schedule, checked 24 November 2026",
         ne: "बैंकको शुल्क सूची, २४ नोभेम्बर २०२६ मा हेरिएको",
       },
+      checkedOn: "2026-11-24",
       section: "2.1–2.13, 7.1–7.2",
       source: "https://www.laxmisunrise.com/rates/schedule-of-service-charges/",
       atmNepalNpr: 15,
@@ -236,6 +247,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
         en: "17 September 2026 tariff",
         ne: "१७ सेप्टेम्बर २०२६ को शुल्क सूची",
       },
+      publishedOn: "2026-09-17",
       section: "2.14.1, 2.18.2",
       source: "https://nmb.com.np/np/download/standard-tariff-charges",
       atmNepalNpr: 15,
@@ -266,6 +278,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
         en: "27 January 2026 tariff",
         ne: "२७ जनवरी २०२६ को शुल्क सूची",
       },
+      publishedOn: "2026-01-27",
       section: "1.1–1.3, 4.2–4.3, 6.1",
       source:
         "https://cms.sanimabank.com/framework/uploads/STC%2027th%20January.pdf",
@@ -293,6 +306,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
         en: "Bank service charges, checked 24 November 2026",
         ne: "बैंकको सेवा शुल्क, २४ नोभेम्बर २०२६ मा हेरिएको",
       },
+      checkedOn: "2026-11-24",
       section: "Mobile Banking & VISA Debit Card",
       source: "https://www.ctznbank.com/interest-rate/fees-and-commission",
       atmNepalNpr: 15,
@@ -327,6 +341,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
         en: "Shrawan 2082 (August 2025) tariff",
         ne: "साउन २०८२ (अगस्ट २०२५) को शुल्क सूची",
       },
+      publishedOn: "bs:2082-04",
       section: "2.1, 3",
       source:
         "https://adb1backend.adbl.gov.np/storage/download/2025/08/1307-4904-00-fee-and-charges-shrawan-2082-website_1755490285.pdf",
@@ -358,6 +373,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
         en: "July 2025 tariff",
         ne: "जुलाई २०२५ को शुल्क सूची",
       },
+      publishedOn: "2025-07",
       section: "7.1, 8.1–8.2, 8.7, 8.22",
       source:
         "https://www.prabhubank.com/uploads/Downloads/STANDARD%20TARIFF%20OF%20CHARGES-July%2C%202025-WEBSITE%20%281%29.pdf",
@@ -389,6 +405,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
         en: "Bank service charges, checked 24 November 2026",
         ne: "बैंकको सेवा शुल्क, २४ नोभेम्बर २०२६ मा हेरिएको",
       },
+      checkedOn: "2026-11-24",
       section: "ATM/Debit & Mobile Banking",
       source: "https://shangrilabank.com/standard-charge",
       atmNepalNpr: 15,
@@ -411,6 +428,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
         en: "14 October 2026 tariff",
         ne: "१४ अक्टोबर २०२६ को शुल्क सूची",
       },
+      publishedOn: "2026-10-14",
       section: "H & K · Cards & Smart Banking",
       source:
         "https://admin.skdbl.com.np/uploads/doc/2083-84-SKDBL-CIR-03-Fees%2C_Chr__Com_-for_Notice_Board-14_10_2026-Anx_II.pdf",
@@ -442,6 +460,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
         en: "18 September 2023 Digital STC",
         ne: "१८ सेप्टेम्बर २०२३ डिजिटल शुल्क सूची",
       },
+      publishedOn: "2023-09-18",
       section: "pp. 11–12",
       source:
         "https://primebank.com.np/pr1me4dm1n/uploads/stcproduct/Digital_banking_STANDARED_TARIFF_OF_CHARGES_18_09_2023a.pdf",
@@ -469,6 +488,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
         en: "Asadh 2083 (2026) tariff",
         ne: "असार २०८३ (२०२६) को शुल्क सूची",
       },
+      publishedOn: "bs:2083-03",
       section: "4.1 & 6, pp. 7 & 15",
       source:
         "https://assets.machbank.com/uploads/Comission_and_Charges/STC%20MBL%202026%20ASADH%2083.pdf",
@@ -496,6 +516,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
         en: "FY 2083/84 tariff (eff. Shrawan 2083)",
         ne: "आ.व. २०८३/८४ शुल्क सूची (साउन २०८३ देखि लागू)",
       },
+      publishedOn: "bs:2083-04",
       section: "A.3 & A.12",
       source:
         "https://garimabank.com.np/storage/download/1784522590_STC_FY_2083-84.pdf",
@@ -523,6 +544,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
         en: "Bank tariff schedule, checked 24 November 2026",
         ne: "बैंकको शुल्क सूची, २४ नोभेम्बर २०२६ मा हेरिएको",
       },
+      checkedOn: "2026-11-24",
       section: "A & B",
       source: "https://muktinathbank.com.np/extra/standard-tariff--charges",
       atmNepalNpr: null,
@@ -553,6 +575,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
         en: "Bank tariff schedule, checked 24 November 2026",
         ne: "बैंकको शुल्क सूची, २४ नोभेम्बर २०२६ मा हेरिएको",
       },
+      checkedOn: "2026-11-24",
       section: "Mobile & VISA Debit Card",
       source:
         "https://www.lumbinibikasbank.com/rates--charges-footer/standard-tariff--charges",
@@ -584,6 +607,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
         en: "Bank tariff schedule, checked 21 November 2026",
         ne: "बैंकको शुल्क सूची, २१ नोभेम्बर २०२६ मा हेरिएको",
       },
+      checkedOn: "2026-11-21",
       section: "2.19 & 2.21, pp. 13–15",
       source:
         "https://www.mahalaxmibank.com/assets/backend/uploads/StandardTariff%2021112026.pdf",
@@ -611,6 +635,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
         en: "Bank tariff schedule, checked 24 November 2026",
         ne: "बैंकको शुल्क सूची, २४ नोभेम्बर २०२६ मा हेरिएको",
       },
+      checkedOn: "2026-11-24",
       section: "3.1–3.2",
       source: "https://www.sindhubank.com.np/other-rates/",
       atmNepalNpr: null,
@@ -637,6 +662,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
         en: "Bank card charges, checked 7 December 2026",
         ne: "बैंकको कार्ड शुल्क सूची, ७ डिसेम्बर २०२६ मा हेरिएको",
       },
+      checkedOn: "2026-12-07",
       section: "1, 4 & 5",
       source: "https://www.kumaribank.com/cards-service-charges",
       atmNepalNpr: 15,
@@ -667,6 +693,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
         en: "Standard Tariff of Charges, checked 7 December 2026",
         ne: "मानक शुल्क सूची, ७ डिसेम्बर २०२६ मा हेरिएको",
       },
+      checkedOn: "2026-12-07",
       section: "Section 1 & Section 4",
       source:
         "https://www.nimb.com.np/personal-banking/standard-tariff-of-charges",
@@ -698,6 +725,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
         en: "Schedule of Charges (eff. 1 June 2026)",
         ne: "सेवा शुल्क सूची (१ जुन २०२६ देखि लागू)",
       },
+      publishedOn: "2026-06-01",
       section: "11 & 12",
       source: "https://av.sc.com/np/others/np-stc-individual.xlsx",
       atmNepalNpr: 15,
@@ -728,6 +756,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
         en: "Fee, Commission, Charges & Rates (2083-02-05)",
         ne: "शुल्क तथा कमिसन सूची (२०८३-०२-०५)",
       },
+      publishedOn: "2026-05-19",
       section: "10 & 11",
       source:
         "https://www.rbb.com.np/storage/files/13/fees-charges/Fee,%20Comission,%20Charges%20and%20Rates20830205.pdf",
@@ -755,6 +784,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
         en: "Standard Tariff of Charges (eff. Bhadra 2083)",
         ne: "मानक शुल्क सूची (भदौ २०८३ देखि लागू)",
       },
+      publishedOn: "bs:2083-05",
       section: "B & C, pp. 4–5",
       source:
         "https://edb.com.np/wp-content/uploads/2026/09/Standard-Tariff-of-Charges-2083-1.pdf",

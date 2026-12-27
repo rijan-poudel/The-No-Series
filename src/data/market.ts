@@ -1,5 +1,6 @@
 import { coverageStateLabels } from "./coverage-labels.ts";
 import type { Copy } from "../domain/model.ts";
+import type { StatedDate } from "../domain/freshness.ts";
 import {
   banks,
   findBanks,
@@ -111,6 +112,8 @@ export type NormalizedFee = {
   basis?: "per-account" | "standard";
   reading: {
     edition: Copy;
+    publishedOn?: StatedDate;
+    checkedOn?: StatedDate;
     section: string;
     product: string;
     source: string;
@@ -207,6 +210,8 @@ function bankFees(bank: BankEntry): NormalizedFee[] {
       ...(charge.minimumUsd ? { minimumUsd: charge.minimumUsd } : {}),
       reading: {
         edition: reading.edition,
+        ...(reading.publishedOn ? { publishedOn: reading.publishedOn } : {}),
+        ...(reading.checkedOn ? { checkedOn: reading.checkedOn } : {}),
         section: reading.section,
         product: reading.product,
         source: reading.source,

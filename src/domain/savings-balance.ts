@@ -1,4 +1,4 @@
-import { digits, normalizeAmount } from "./model.ts";
+import { digits, normalizeAmount } from "./amount-text.ts";
 
 export function savingsBalance(value: string | string[] | undefined) {
   const text = typeof value === "string" ? value.trim() : "";

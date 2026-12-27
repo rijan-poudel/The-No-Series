@@ -900,6 +900,12 @@ const words = {
   minimumLabel: ["Minimum balance", "न्यूनतम मौज्दात"],
   accountLabel: ["Account", "खाता"],
   checkedLabel: ["Checked", "जाँचिएको"],
+  publishedLabel: ["Published", "प्रकाशित"],
+  effectiveShort: ["Effective", "लागू मिति (ईस्वी)"],
+  monthAgo: ["month ago", "महिना अगाडि"],
+  monthsAgo: ["months ago", "महिना अगाडि"],
+  yearAgo: ["year ago", "वर्ष अगाडि"],
+  yearsAgo: ["years ago", "वर्ष अगाडि"],
   notRanked: [
     "Observed notice · not a ranked offer",
     "संकलित सूचना · वरीयतामा नपरेको",

@@ -517,3 +517,65 @@ test("a cost check shows its result only once it has been run", async ({
   await expect(results.first()).toContainText("Months to break even");
   await expect(results.first()).toContainText("Total upfront switch cost");
 });
+
+test("a lead says whether its date is a check or a publication, and its age once old", async ({
+  page,
+}) => {
+  const date = () => page.locator(".headline-answer-card .headline-checked");
+  const age = () => page.locator(".headline-answer-card .headline-aged");
+
+  // This schedule is dated Shrawan 2082 and has no recorded check. Against
+  // the demonstration clock of 23 November 2026 it is 16 months old.
+  await page.goto("/en/money/mobile-banking");
+  await expect(date()).toHaveText("Published: Shrawan 2082 · 16 months ago");
+  await expect(age()).toHaveText("16 months ago");
+  await expect(page.locator(".headline-answer-card")).not.toContainText(
+    "Checked",
+  );
+
+  // The estimate beside the everyday form rests on the same schedule.
+  await page.goto("/ne/money/mobile-banking?view=everyday&atm=12");
+  await expect(date()).toHaveText("प्रकाशित: साउन २०८२ · १६ महिना अगाडि");
+  await expect(age()).toHaveText("१६ महिना अगाडि");
+
+  // A reading that was checked shows the check, its day for machines, and
+  // no age while it is inside the window.
+  await page.goto("/en/money/savings");
+  await expect(date()).toHaveText("Checked: 26 Nov 2026");
+  await expect(date().locator("time")).toHaveAttribute(
+    "datetime",
+    "2026-11-26",
+  );
+  await expect(age()).toHaveCount(0);
+  await page.goto("/en/money/banks/adbl");
+  await expect(page.locator("#savings-breakdown")).toContainText(
+    /Checked\s*26 Nov 2026/,
+  );
+
+  // A stated month stays a month in both scripts. Its year is never grouped,
+  // and its Nepali name does not depend on the browser's locale data.
+  await page.goto(
+    "/en/money/mobile-banking?view=everyday&atm=12&bank=nic-asia",
+  );
+  await expect(date()).toHaveText("Published: Sept 2026");
+  await expect(date().locator("time")).toHaveAttribute("datetime", "2026-09");
+  await expect(age()).toHaveCount(0);
+  await page.goto(
+    "/ne/money/mobile-banking?view=everyday&atm=12&bank=nic-asia",
+  );
+  await expect(date()).toHaveText("प्रकाशित: सेप्टेम्बर २०२६");
+
+  // The age stays on one line with its date at a narrow width.
+  await page.setViewportSize({ width: 360, height: 780 });
+  for (const locale of ["en", "ne"]) {
+    await page.goto("/" + locale + "/money/mobile-banking");
+    await expect(age()).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth,
+      ),
+      locale,
+    ).toBeLessThanOrEqual(1);
+  }
+  await accessibility(page);
+});

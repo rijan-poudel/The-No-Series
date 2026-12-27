@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AlertTriangle, ChevronDown, GitCompare, Search } from "lucide-react";
 import { useState } from "react";
 import { BankAvatar } from "./bank-avatar";
+import type { DateNote } from "./evidence-date";
 import { moneyPath, numberText, t, type Locale } from "./copy";
 import { InfoTip } from "./info-tip";
 
@@ -86,8 +87,7 @@ export function HeadlineAnswerCard({
   catchText,
   sourceUrl,
   sourceLabel,
-  checkedLabel,
-  checkedDatetime,
+  dated,
   compareHref,
 }: {
   locale: Locale;
@@ -103,8 +103,9 @@ export function HeadlineAnswerCard({
   catchText?: string;
   sourceUrl?: string;
   sourceLabel?: string;
-  checkedLabel?: string;
-  checkedDatetime?: string;
+  // Says which kind of date it is, so a publication date never reads as a
+  // check.
+  dated?: DateNote;
   compareHref: string;
 }) {
   return (
@@ -126,13 +127,27 @@ export function HeadlineAnswerCard({
             </InfoTip>
           )}
         </div>
-        {checkedLabel && (
+        {dated && (
           <span className="headline-checked">
-            {t(locale, "checkedLabel")}:{" "}
-            {checkedDatetime ? (
-              <time dateTime={checkedDatetime}>{checkedLabel}</time>
+            {t(
+              locale,
+              dated.basis === "published"
+                ? "publishedLabel"
+                : dated.basis === "effective"
+                  ? "effectiveShort"
+                  : "checkedLabel",
+            )}
+            :{" "}
+            {dated.datetime ? (
+              <time dateTime={dated.datetime}>{dated.label}</time>
             ) : (
-              checkedLabel
+              dated.label
+            )}
+            {dated.age && (
+              <>
+                {" · "}
+                <span className="headline-aged">{dated.age}</span>
+              </>
             )}
           </span>
         )}

@@ -10,8 +10,9 @@ import {
 import { orderFlatCardFees } from "../domain/card-fee-order";
 import { rankMarker } from "../domain/ranking";
 import type { Release } from "../domain/model";
-import { editorialPicks } from "../domain/picks";
+import type { editorialPicks } from "../domain/picks";
 import { cardKnownFees, cardMoneyPair } from "./card-money";
+import { evidenceNote } from "./evidence-date";
 import type { CardCompareRow } from "./guide";
 import {
   amountText,
@@ -38,7 +39,6 @@ import {
   StickyFilterBar,
 } from "./results-primitives";
 import { TariffDetails } from "./tariff-reading";
-import { verificationDate } from "./verification-date";
 
 type CardPickRow = ReturnType<typeof editorialPicks>["rows"][number];
 type FeeFilter = "issuance" | "reload" | "payment" | "renewal" | "all";
@@ -56,6 +56,7 @@ export function DollarCardsView({
   scenarioQuery,
   scenarioResults,
   bankNames,
+  today,
 }: {
   locale: Locale;
   initialFee: "issuance" | "app" | "branch";
@@ -74,6 +75,8 @@ export function DollarCardsView({
   };
   scenarioResults: CardScenarioResult[];
   bankNames: Record<string, string>;
+  // The ISO day the site counts ages from.
+  today: string;
 }) {
   const mappedInitial: FeeFilter =
     initialFee === "app" || initialFee === "branch" ? "reload" : "issuance";
@@ -327,12 +330,15 @@ export function DollarCardsView({
                       ? local(locale, topVerified.evidence[0].title)
                       : t(locale, "official")
                   }
-                  checkedLabel={
+                  dated={
                     topVerified.verified
-                      ? verificationDate(locale, topVerified.verified)
+                      ? evidenceNote(
+                          locale,
+                          { checkedOn: topVerified.verified },
+                          today,
+                        )
                       : undefined
                   }
-                  checkedDatetime={topVerified.verified}
                   compareHref={`${home}/compare?a=${topVerified.institution.id}&product=dollarCardFees`}
                 />
               ) : (
@@ -349,7 +355,7 @@ export function DollarCardsView({
                     catchText={local(locale, topTariff.reading.catch)}
                     sourceUrl={topTariff.reading.source}
                     sourceLabel={`${t(locale, "officialSchedule")} · ${topTariff.reading.section}`}
-                    checkedLabel={local(locale, topTariff.reading.edition)}
+                    dated={evidenceNote(locale, topTariff.reading, today)}
                     compareHref={`${home}/compare?a=${topTariff.id}&product=dollarCardFees`}
                   />
                 )

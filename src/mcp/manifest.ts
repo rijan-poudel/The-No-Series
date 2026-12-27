@@ -16,11 +16,12 @@ Rules for answering:
    - "observed" (fixed deposits only): a dated official notice row has been captured but has not passed independent review; it is not a ranked offer.
    - gap: missing, unavailable or not-captured. Do not rank gaps as free.
 3. Cite the source URL and edition returned with each amount. The bank's official page is evidence; this server is the index.
-4. Amounts are decimal strings and keep their published unit (NPR, USD or percent). NPR uses lakh/crore grouping in the UI, but tool output is machine-readable.
-5. Fixed-deposit reviewed picks come from the approved release. If no approved offers exist, do not describe observed rows as the best rate.
-6. Savings rates are point-in-time notice readings. A minimum balance is separate from a fee for falling below it.
-7. Dollar-card and mobile-banking fees are per event and may be per account or per card. App, branch/counter and cross-border scopes are different.
-8. Branch records come from NCHL-IPS and do not establish opening hours or services.
+4. A decoded reading states its own dates: checkedOn is the day it was read on the bank's site, publishedOn is the date the bank's document carries. Each keeps the precision that was stated: an ISO day, an ISO month (YYYY-MM) or a Bikram Sambat month (bs:YYYY-MM). A reading states one or the other, never both dates as one. Comparison rows add evidence with the basis, ageDays counted from asOf, and state, which is "aged" once the date is older than the verification window (31 days for rates, 90 for tariffs). Say when a figure rests on an aged or undated reading.
+5. Amounts are decimal strings and keep their published unit (NPR, USD or percent). NPR uses lakh/crore grouping in the UI, but tool output is machine-readable.
+6. Fixed-deposit reviewed picks come from the approved release. If no approved offers exist, do not describe observed rows as the best rate.
+7. Savings rates are point-in-time notice readings. A minimum balance is separate from a fee for falling below it.
+8. Dollar-card and mobile-banking fees are per event and may be per account or per card. App, branch/counter and cross-border scopes are different.
+9. Branch records come from NCHL-IPS and do not establish opening hours or services.
 
 Prefer task tools over dumping the whole catalog: money_compare_savings, money_compare_mobile_banking, money_compare_dollar_cards, money_compare_fixed_deposits, money_compare_banks, money_find_best.`;
 
@@ -85,7 +86,8 @@ export const toolCatalog: readonly ToolCatalogEntry[] = [
       "List normalized card and mobile-banking fee events across decoded bank schedules. Filter by bank, product, event, channel or unit.",
     inputs:
       "bank?, product? (dollar-cards|mobile-banking), event?, channel?, unit?, limit?",
-    returns: "fee events with amount, unit, basis, edition, section and source",
+    returns:
+      "fee events with amount, unit, basis, edition, section, source, and the publishedOn or checkedOn date of the reading each came from",
     example: '{"product":"mobile-banking","event":"annual"}',
   },
   {
@@ -116,7 +118,8 @@ export const toolCatalog: readonly ToolCatalogEntry[] = [
     description:
       "Compare decoded registration, annual, PIN reset and other mobile banking charges. Banks without a decoded schedule are listed as gaps.",
     inputs: "banks?",
-    returns: "per-bank fees, catch, source, withFees/withoutFees counts",
+    returns:
+      "per-bank fees, catch, source, withFees/withoutFees counts; each row's readings carry publishedOn or checkedOn and evidence gives the basis, ageDays from asOf and state (fresh, aged or undated)",
     example: '{"banks":["nepal","nepal-sbi","everest"]}',
   },
   {
@@ -128,7 +131,7 @@ export const toolCatalog: readonly ToolCatalogEntry[] = [
     inputs:
       "banks?, form? (virtual|physical), channel? (app|branch|counter), reloads? (0–120), payments? (0–500), avgUsd? (0–500)",
     returns:
-      "per-bank fees, catch, source, withFees/withoutFees counts; a usage pattern adds scenarioResults with native NPR and USD fees, a null total for each unlisted fee and its missing events. Totals are not converted or ranked across currencies.",
+      "per-bank fees, catch, source, withFees/withoutFees counts, and each row's publishedOn or checkedOn date with its evidence basis, ageDays from asOf and state; a usage pattern adds scenarioResults with native NPR and USD fees, a null total for each unlisted fee and its missing events. Totals are not converted or ranked across currencies.",
     example: '{"form":"virtual"}',
   },
   {

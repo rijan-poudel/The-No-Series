@@ -9,6 +9,7 @@ import {
 } from "../../../../../src/data/market";
 import { grievanceSourceForBank } from "../../../../../src/data/bank-catches";
 import type { BankEntry } from "../../../../../src/data/banks";
+import { methodology } from "../../../../../src/domain/methodology";
 import { pageMetadata } from "../../../../../src/ui/page-metadata";
 import { verificationDate } from "../../../../../src/ui/verification-date";
 import {
@@ -21,6 +22,7 @@ import {
 } from "../../../../../src/ui/copy";
 import { TariffDetails } from "../../../../../src/ui/tariff-reading";
 import { Editorial } from "../../../../../src/ui/editorial";
+import { evidenceNote } from "../../../../../src/ui/evidence-date";
 import { Fold } from "../../../../../src/ui/fold";
 import { StatusBadge } from "../../../../../src/ui/status-badge";
 import { DemoNotice } from "../../../../../src/ui/results-primitives";
@@ -89,6 +91,15 @@ export default async function BankPage({
     gaps,
   } = breakdown;
 
+  // An edition label is not a check date, so the row shows only a real one.
+  const savingsChecked = savings.checked
+    ? evidenceNote(
+        locale,
+        { checkedOn: savings.checked },
+        status.dataAsOf.clock,
+        methodology.rateMaxDays,
+      )
+    : undefined;
   const publisherLink = officialSources.find(
     (s) => s.kind === "rates" || s.kind === "deposits" || s.kind === "website",
   );
@@ -162,14 +173,17 @@ export default async function BankPage({
                     <dd>{amountText(locale, savings.belowMinimumFeeNpr)}</dd>
                   </div>
                 )}
-                <div>
-                  <dt>{t(locale, "checkedLabel")}</dt>
-                  <dd>
-                    {savings.checked
-                      ? verificationDate(locale, savings.checked)
-                      : savings.edition[locale]}
-                  </dd>
-                </div>
+                {savingsChecked && (
+                  <div>
+                    <dt>{t(locale, "checkedLabel")}</dt>
+                    <dd>
+                      <time dateTime={savingsChecked.datetime}>
+                        {savingsChecked.label}
+                      </time>
+                      {savingsChecked.age && ` · ${savingsChecked.age}`}
+                    </dd>
+                  </div>
+                )}
               </dl>
               <div className="row-links">
                 {savings.source && (

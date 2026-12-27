@@ -182,6 +182,7 @@ export default async function MobileBanking({
       allBanks={listed.banks.map((b) => ({ id: b.id, name: b.name }))}
       selectedBankId={selectedBank?.id}
       releaseKind={status.release.kind}
+      today={status.dataAsOf.clock}
     />
   );
 }

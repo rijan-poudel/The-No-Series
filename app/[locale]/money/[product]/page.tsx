@@ -15,6 +15,7 @@ import type { CardScenarioResult } from "../../../../src/domain/card-scenario";
 import type {
   McpListBanksOutput,
   McpLiveNoticesOutput,
+  McpStatusOutput,
 } from "../../../../src/ui/mcp-types";
 import type { CardCompareRow } from "../../../../src/ui/guide";
 import {
@@ -88,12 +89,16 @@ export default async function ProductPage({
           ? "quarterly"
           : "maturity";
 
-    const best = await callMcpTool<FindBestOutput>("money_find_best", {
-      product: "fixed-deposits",
-      term,
-      payout,
-      includeObserved: true,
-    });
+    // The status clock is the day the site counts evidence ages from.
+    const [best, status] = await Promise.all([
+      callMcpTool<FindBestOutput>("money_find_best", {
+        product: "fixed-deposits",
+        term,
+        payout,
+        includeObserved: true,
+      }),
+      callMcpTool<McpStatusOutput>("money_get_status"),
+    ]);
 
     const releaseKind = best.release.kind;
     const releaseRevoked = best.release.revoked;
@@ -135,6 +140,7 @@ export default async function ProductPage({
         leaderIds={leaderIds}
         observed={best.observed ?? []}
         notices={notices}
+        today={status.dataAsOf.clock}
       />
     );
   }
@@ -172,7 +178,7 @@ export default async function ProductPage({
     cavgNum >= 0 &&
     cavgNum <= 500;
 
-  const [best, cardData, listedBanks] = await Promise.all([
+  const [best, cardData, listedBanks, status] = await Promise.all([
     callMcpTool<FindBestOutput>("money_find_best", {
       product: "dollar-cards",
       fee,
@@ -186,6 +192,7 @@ export default async function ProductPage({
       avgUsd: validCardScenario ? cavgNum : 15,
     }),
     callMcpTool<McpListBanksOutput>("money_list_banks", { limit: 100 }),
+    callMcpTool<McpStatusOutput>("money_get_status"),
   ]);
 
   const cardRows = cardData.rows.filter((row) => row.state === "decoded");
@@ -212,6 +219,7 @@ export default async function ProductPage({
       }}
       scenarioResults={cardData.scenarioResults ?? []}
       bankNames={bankNames}
+      today={status.dataAsOf.clock}
     />
   );
 }

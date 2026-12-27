@@ -29,6 +29,8 @@ The bilingual homepage introduces rates and fees together, then leads to a bank 
 
 The lead figure, bank name, applicable conditions and verification date appear together. The verification date is the oldest verification among the citations for that figure. Every demo card carries its own fictional-data label, including alternatives. Coverage and Methodology are in the footer, and the header language switch preserves the current route and query.
 
+A lead card names the basis of its date: Checked when the page was read on the bank's site, Published when only the bank's document date is known, Effective for a rate notice. The date keeps the precision that was stated, so a month reads "Sept 2026" or "Shrawan 2082" and never a chosen day. Once the reading is older than its verification window the card adds its age in months, in full weight and in the site's neutral colours. An edition label is never printed as a check.
+
 Result cards use lining figures and a smaller percent sign on the same baseline. Each demo card carries a short label with the full explanation in its title. The results section gives that explanation once in plain text.
 
 Verification dates on Nepali cards use Bikram Sambat. The machine-readable date, evidence and freshness calculations retain the original Gregorian day. The pinned calendar converter accepts an ISO civil date, has no runtime dependencies and reports unsupported dates explicitly. Those dates display with a Gregorian label. The tests cross-check the start of Mangsir 2083 and the demo verification day against the [published calendar](https://nepcalendar.com/2083/mangsir/).

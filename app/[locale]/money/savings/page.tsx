@@ -95,6 +95,7 @@ export default async function Savings({
       invalidBalance={invalidBalance}
       checkedDate={savingsData.checked}
       releaseKind={status.release.kind}
+      today={status.dataAsOf.clock}
     />
   );
 }

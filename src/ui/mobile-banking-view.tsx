@@ -15,6 +15,7 @@ import {
   t,
   type Locale,
 } from "./copy";
+import { evidenceNote } from "./evidence-date";
 import { InfoTip } from "./info-tip";
 import {
   HorizontalBarChart,
@@ -69,6 +70,7 @@ export function MobileBankingView({
   allBanks,
   selectedBankId,
   releaseKind,
+  today,
 }: {
   locale: Locale;
   initialView: "mobile" | "everyday";
@@ -93,6 +95,8 @@ export function MobileBankingView({
   allBanks: { id: string; name: string }[];
   selectedBankId?: string;
   releaseKind: "public" | "demo";
+  // The ISO day the site counts ages from.
+  today: string;
 }) {
   const [view, setView] = useState<"mobile" | "everyday">(initialView);
   const [feeKind, setFeeKind] = useState<MobileFeeKind>("annual");
@@ -323,7 +327,7 @@ export function MobileBankingView({
                   catchText={local(locale, topMobile.reading.catch)}
                   sourceUrl={topMobile.reading.source}
                   sourceLabel={`${t(locale, "officialSchedule")} · ${topMobile.reading.section}`}
-                  checkedLabel={local(locale, topMobile.reading.edition)}
+                  dated={evidenceNote(locale, topMobile.reading, today)}
                   compareHref={`${home}/compare?a=${topMobile.id}&product=mobileBankingFees`}
                 />
               )}
@@ -489,6 +493,11 @@ export function MobileBankingView({
                     topEveryday.estimate.source
                       ? t(locale, "officialSchedule")
                       : t(locale, "publisherSite")
+                  }
+                  dated={
+                    topEveryday.estimate.tariff
+                      ? evidenceNote(locale, topEveryday.estimate.tariff, today)
+                      : undefined
                   }
                   compareHref={`${home}/compare?a=${topEveryday.bank.id}&product=mobileBankingFees`}
                 />

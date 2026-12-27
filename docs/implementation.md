@@ -111,3 +111,26 @@ The savings answer card read "Minimum unconfirmed · Minimum unconfirmed" when t
 | ------------------------------ | ------------------------------------------------------------------------------------------ |
 | A lead when most banks tie     | Card issuance shows ten banks at NPR 500, so the first page of the fee list is all leaders |
 | `counterOnly` on a card tariff | It states where a card is issued and has no cost effect. The tariff note carries it        |
+
+## Reading dates, 27 December 2026
+
+Every tariff-type reading states the date its edition label already states, as `publishedOn` or `checkedOn`: 26 everyday tariffs, 17 card scenarios and 8 hand-coded readings, and the readings derived from them. A check date is the day the page was read on the bank's site. A publication date is the date the bank's document carries. A reading states the one its label states and never both, and neither is inferred from the other.
+
+Each date keeps the precision that was stated. A day is an ISO day. A Gregorian month is written `YYYY-MM`. A Bikram Sambat month is written `bs:YYYY-MM`, because neither calendar's month matches the other's. `editionDates` in `src/editorial/edition-dates.ts` reads the label forms the catalog uses, and it produced the stored dates from the English labels. A unit test fails when a stored date differs from its label, when the two language labels state different numbers, or when a stored date is not well formed.
+
+`freshness` in `src/domain/freshness.ts` resolves a stated date to the earliest day it can mean and gives the basis, the age in days from the site's today, and a state of fresh or aged against the verification window. The window is the methodology's, 90 days for tariffs and 31 for rates, with the engine's boundary: the last day is still valid. A check date is used before a publication date. A date that today has not reached yet has an age of zero, which a demonstration build needs because its clock is fixed at 23 November 2026 and some readings were checked after that.
+
+The answer card takes one `dated` note with a basis, and prints the basis in words. The Phone & ATM lead and the dollar-card lead printed the edition under "Checked:", so a schedule read "Checked: Shrawan 2082 (August 2025) tariff" with no check behind it. The fixed-deposit notice lead printed its effective date under "Checked:". They now read "Published: Shrawan 2082", "Checked: 24 Nov 2026" or "Effective: 2026-11-01". A month stays a month: "Sept 2026" and "सेप्टेम्बर २०२६", "Shrawan 2082" and "साउन २०८२". Once a reading is older than its window the card adds its age in months, in full weight: "Published: Shrawan 2082 · 16 months ago". The everyday answer card, which showed no date, and the bank profile's savings row state theirs. A reading without a check date no longer falls back to its edition under "Checked". Which reading leads is unchanged by this work: an aged reading still leads, and its card says how old it is.
+
+The pages pass the service clock to the views as `today`. It is the Nepal day from `money_get_status`, so a demonstration build counts from its fixed date and the public build from the real one.
+
+`readings` in the MCP output carry the dates, and so does each fee event. `money_compare_mobile_banking` and `money_compare_dollar_cards` return `asOf` and, on every row, `evidence` with the basis, the stated date, its precision and calendar, the earliest day, the age in days and the state. A row without a reading reports `undated` rather than no field. The server's instructions have a fourth rule about these dates.
+
+Three definitions moved so that result pages stop loading the schema library in the browser. `digits` and `normalizeAmount` are in `src/domain/amount-text.ts` and `depositTerms` is in `src/domain/deposit-terms.ts`. The savings view reached the schemas through the balance helper, and the fixed-deposit and dollar-card view through the term list. The old import paths still work through re-exports. The savings page and the fixed-deposit and dollar-card page each lost about 13 KiB gzip. A production check now fails when a result page ships the schema library, and the route budget covers the Phone & ATM and savings pages as well.
+
+Not done: a stored review state per reading. Nothing in the catalog records which decoded readings had an independent review, so a field for it would be invented. That is the next slice of the evidence model.
+
+| Open decision  | What it changes                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| An aged lead   | A reading older than 90 days still leads its list and its card states the age. Stepping it down changes the first bank a reader sees |
+| Nepali wording | "प्रकाशित", "लागू मिति (ईस्वी)", "महिना अगाडि" and "वर्ष अगाडि" need a native review before a public release                         |

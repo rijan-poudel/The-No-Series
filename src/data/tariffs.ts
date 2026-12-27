@@ -1,4 +1,5 @@
 import type { Copy } from "../domain/model.ts";
+import type { StatedDate } from "../domain/freshness.ts";
 import { dollarCardScenarioTariffs } from "./dollar-card-scenarios.ts";
 import { everydayTariffs } from "./everyday-tariffs.ts";
 
@@ -31,6 +32,9 @@ type TariffCharge = {
 };
 export type TariffReading = {
   edition: Copy;
+  // The dates the edition label states.
+  publishedOn?: StatedDate;
+  checkedOn?: StatedDate;
   subject?: "mobile-banking";
   section: string;
   product: string;
@@ -46,6 +50,7 @@ export const tariffReadings: Partial<Record<string, TariffReading>> = {
       en: "September 2026 tariff",
       ne: "सेप्टेम्बर २०२६ को शुल्क सूची",
     },
+    publishedOn: "2026-09",
     section: "2.17",
     product: "Visa International $500 Prepaid Card",
     source: "https://nmb.com.np/np/download/standard-tariff-charges",
@@ -81,6 +86,7 @@ export const tariffReadings: Partial<Record<string, TariffReading>> = {
       en: "September 2026 tariff",
       ne: "सेप्टेम्बर २०२६ को शुल्क सूची",
     },
+    publishedOn: "2026-09",
     section: "4.10, pp. 22–23",
     product: "FCY Freedom Card",
     source:
@@ -128,6 +134,7 @@ export const tariffReadings: Partial<Record<string, TariffReading>> = {
       en: "Bank product page, checked 24 November 2026",
       ne: "बैंकको उत्पादन पृष्ठ, २४ नोभेम्बर २०२६ मा हेरिएको",
     },
+    checkedOn: "2026-11-24",
     section: "Fees and charges",
     product: "EBL E-Com Dollar Card",
     source:
@@ -192,6 +199,7 @@ export const tariffReadings: Partial<Record<string, TariffReading>> = {
       en: "September 2026 tariff",
       ne: "सेप्टेम्बर २०२६ को शुल्क सूची",
     },
+    publishedOn: "2026-09",
     section: "12, pp. 14–15",
     product: "Global E-Com Card",
     source:
@@ -251,6 +259,7 @@ export const tariffReadings: Partial<Record<string, TariffReading>> = {
       en: "Bank service charges, checked 24 November 2026",
       ne: "बैंकको सेवा शुल्क, २४ नोभेम्बर २०२६ मा हेरिएको",
     },
+    checkedOn: "2026-11-24",
     section: "8.1",
     product: "Nepal Bank mobile banking",
     source: "https://www.nepalbank.com.np/digital/service-charge",
@@ -288,6 +297,7 @@ export const tariffReadings: Partial<Record<string, TariffReading>> = {
       en: "1 June 2026 service charges",
       ne: "१ जुन २०२६ को सेवा शुल्क",
     },
+    publishedOn: "2026-06-01",
     section: "30.1–30.6",
     product: "Yono mobile banking",
     source:
@@ -336,6 +346,7 @@ export const tariffReadings: Partial<Record<string, TariffReading>> = {
       en: "Effective 18 Baisakh 2082",
       ne: "१८ वैशाख २०८२ देखि लागू",
     },
+    publishedOn: "2025-05-01",
     section: "5.1–5.4",
     product: "Narayani Mobile Banking",
     source: "https://ndbl.com.np/charges/",
@@ -469,6 +480,8 @@ const cardScenarioFallbackReadings: Partial<Record<string, TariffReading>> =
           s.bankId,
           {
             edition: s.edition,
+            ...(s.publishedOn ? { publishedOn: s.publishedOn } : {}),
+            ...(s.checkedOn ? { checkedOn: s.checkedOn } : {}),
             section: s.section,
             product: s.product,
             source: s.source,
@@ -497,6 +510,7 @@ const additionalReadings: Readonly<Record<string, readonly TariffReading[]>> = {
         en: "Bank service charges, checked 24 November 2026",
         ne: "बैंकको सेवा शुल्क, २४ नोभेम्बर २०२६ मा हेरिएको",
       },
+      checkedOn: "2026-11-24",
       section: "Digital Banking Related Service Charges",
       product: "Everest Omni Banking",
       source:
@@ -585,6 +599,8 @@ const everydayMobileReadings: Partial<Record<string, TariffReading>> =
           {
             subject: "mobile-banking" as const,
             edition: t.edition,
+            ...(t.publishedOn ? { publishedOn: t.publishedOn } : {}),
+            ...(t.checkedOn ? { checkedOn: t.checkedOn } : {}),
             section: t.section,
             product: "Mobile Banking",
             source: t.source,
