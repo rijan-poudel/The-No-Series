@@ -125,8 +125,10 @@ export const toolCatalog: readonly ToolCatalogEntry[] = [
     category: "compare",
     description:
       "Compare decoded dollar-card issuance, reload, payment and renewal charges across USD/NPR units, with scope and source. Undecoded banks remain gaps.",
-    inputs: "banks?, form? (virtual|physical), channel? (app|branch|counter)",
-    returns: "per-bank fees, catch, source, withFees/withoutFees counts",
+    inputs:
+      "banks?, form? (virtual|physical), channel? (app|branch|counter), reloads? (0–120), payments? (0–500), avgUsd? (0–500)",
+    returns:
+      "per-bank fees, catch, source, withFees/withoutFees counts; a usage pattern adds scenarioResults with native NPR and USD fees, a null total for each unlisted fee and its missing events. Totals are not converted or ranked across currencies.",
     example: '{"form":"virtual"}',
   },
   {
@@ -156,8 +158,10 @@ export const toolCatalog: readonly ToolCatalogEntry[] = [
     category: "compare",
     description:
       "Estimate annual domestic off-us ATM withdrawal fees and optional mobile banking renewal. A null subtotal means an applicable fee is unconfirmed.",
-    inputs: "bank, withdrawals? (0–365), includeMobileRenewal?",
-    returns: "atm, renewal, total, source, scope, warning",
+    inputs:
+      "bank, withdrawals? (0–365), includeMobileRenewal?, indiaWithdrawals? (0–50), includeDebit?, includeEcom?, pinResets? (0–10), everyday?",
+    returns:
+      "atm, renewal, total, source, scope, warning; an everyday estimate adds indiaAtm, debit, ecom and pinReset",
     example:
       '{"bank":"nepal-sbi","withdrawals":12,"includeMobileRenewal":true}',
   },

@@ -128,6 +128,164 @@ test("dollar card results filter cleanly by fee type and format", async ({
   await expect(page.locator(".rank-row").first()).toBeVisible();
 });
 
+test("dollar card fees rank within one unit and unconfirmed estimates stay unranked", async ({
+  page,
+}) => {
+  // A published free payment fee leads the event; a percentage never does.
+  await page.goto("/en/money/dollar-cards?fee=issuance&form=virtual");
+  // The first page holds six of the banks tied at NPR 500, and ties share the
+  // lead.
+  await expect(page.locator("#fees .rank-row-best")).toHaveCount(6);
+  await page.getByRole("button", { name: "Per payment" }).click();
+  const fees = page.locator("#fees .rank-row");
+  await expect(fees).toHaveCount(6);
+  await expect(page.locator("#fees .rank-row-best")).toHaveCount(3);
+  const feeRow = (id: string) =>
+    fees.filter({ has: page.locator(`a[href="/en/money/banks/${id}"]`) });
+  await expect(feeRow("everest").locator(".rank-num")).toHaveText("#6");
+  await expect(feeRow("nic-asia").locator(".rank-figure")).toHaveText(
+    "NPR 0.00",
+  );
+
+  // The usual usage: nothing is best, a card priced in USD never reads as
+  // NPR 0, and an unlisted fee keeps the known fees beside an Incomplete badge.
+  await page.goto(
+    "/en/money/dollar-cards?cform=virtual&cchannel=app&creloads=4&cpayments=12&cavg=15",
+  );
+  const estimate = page.locator("#card-scenario");
+  await expect(
+    estimate.getByRole("heading", { name: "Issuance and reload fees in NPR" }),
+  ).toBeVisible();
+  await expect(estimate.locator(".rank-row")).toHaveCount(17);
+  await expect(estimate.locator(".rank-row-best")).toHaveCount(0);
+  const row = (id: string) =>
+    estimate
+      .locator(".rank-row")
+      .filter({ has: page.locator(`a[href="/en/money/banks/${id}"]`) });
+  // Nothing can be ranked, so the list carries no rank markers at all.
+  await expect(estimate.locator(".rank-num")).toHaveCount(0);
+  await expect(row("muktinath").locator(".rank-mini-badge")).toHaveText(
+    "Incomplete",
+  );
+  await expect(row("muktinath").locator(".rank-figure")).toHaveText(
+    "NPR 800.00",
+  );
+  await expect(row("everest").locator(".rank-figure")).toHaveText("USD 18.00");
+  await expect(row("laxmi-sunrise").locator(".rank-figure")).toHaveText(
+    "NPR 1,900.00",
+  );
+  // The chart draws the lowest NPR issuance and reload fees, never a USD fee.
+  await expect(estimate.locator(".chart-row")).toHaveCount(7);
+  await expect(estimate.locator(".chart-row").first()).toContainText("800.00");
+  await expect(
+    estimate.locator(".chart-row").first().locator(".chart-label"),
+  ).toHaveClass(/chart-label-best/);
+  await expect(estimate.locator(".chart-row", { hasText: "USD" })).toHaveCount(
+    0,
+  );
+
+  // Without payment fees the complete NPR estimates rank lowest first.
+  await page.goto(
+    "/en/money/dollar-cards?cform=virtual&cchannel=app&creloads=4&cpayments=0&cavg=0",
+  );
+  await expect(page.locator("#card-scenario .rank-row-best")).toHaveCount(1);
+  await expect(row("muktinath").locator(".rank-num")).toHaveText("#1");
+
+  // The same estimate in Nepali carries the chart scope and the known fees.
+  await page.goto(
+    "/ne/money/dollar-cards?cform=virtual&cchannel=app&creloads=4&cpayments=12&cavg=15",
+  );
+  await expect(
+    page.locator("#card-scenario").getByRole("heading", {
+      name: "नेपाली रुपैयाँमा जारी र रकम थप्ने शुल्क",
+    }),
+  ).toBeVisible();
+  await expect(
+    page
+      .locator("#card-scenario .rank-row")
+      .filter({ has: page.locator('a[href="/ne/money/banks/muktinath"]') })
+      .locator(".rank-figure"),
+  ).toHaveText("रु ८००.००");
+});
+
+test("everyday costs list the lowest estimate first and equal fees share a rank", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(
+    "/en/money/mobile-banking?view=everyday&atm=12&mobile=yes&debit=yes",
+  );
+  // The answer sits beside the form that produced it.
+  const card = page.locator(".headline-answer-card");
+  const form = page.locator(".estimator-form");
+  await expect(card).toContainText("NPR 630.00");
+  expect((await card.boundingBox())!.x).toBeLessThan(
+    (await form.boundingBox())!.x,
+  );
+  await expect(form.locator("select")).toHaveValue("");
+
+  const list = page.locator(".ranked-list-section");
+  await expect(list.locator(".rank-num")).toHaveText([
+    "#1",
+    "#2",
+    "#3",
+    "#3",
+    "#3",
+    "#6",
+  ]);
+  await expect(list.locator(".rank-row-best")).toHaveCount(1);
+  await expect(list.locator(".rank-row").first()).toContainText("NPR 630.00");
+  await expect(list.locator(".rank-row").first()).toHaveClass(/rank-row-best/);
+
+  // On a phone the form follows the answer.
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect((await form.boundingBox())!.y).toBeGreaterThan(
+    (await card.boundingBox())!.y,
+  );
+});
+
+test("banks that publish the same fee share the lead", async ({ page }) => {
+  await page.goto("/en/money/mobile-banking");
+  // Four banks publish NPR 200 for mobile banking each year.
+  const fees = page.locator(".rank-row[id^='mobile-fees-']");
+  const leaders = fees.and(page.locator(".rank-row-best"));
+  await expect(leaders).toHaveCount(4);
+  await expect(fees.locator(".rank-num")).toHaveText([
+    "#1",
+    "#1",
+    "#1",
+    "#1",
+    "#5",
+    "#5",
+  ]);
+  for (const leader of await leaders.all())
+    await expect(leader.locator(".rank-figure")).toHaveText("NPR 200.00");
+  // PIN resets differ by channel, so that list ranks nothing.
+  await page.getByRole("button", { name: "PIN reset" }).click();
+  await expect(fees.locator(".rank-num")).toHaveCount(0);
+  await expect(fees.and(page.locator(".rank-row-best"))).toHaveCount(0);
+  await page.getByRole("button", { name: "All fee events" }).click();
+  await expect(fees.locator(".rank-num")).toHaveCount(0);
+
+  // The savings answer states an unconfirmed minimum once.
+  await page.goto("/en/money/savings?balance=1000");
+  await expect(page.locator(".headline-qualifier")).toHaveText(
+    "Minimum unconfirmed",
+  );
+
+  // The comparison reads the curated annual charge where the schedule tags
+  // none, so it agrees with the estimator.
+  await page.goto(
+    "/en/money/compare?a=everest&b=nepal-sbi&product=mobileBankingFees",
+  );
+  const annual = page
+    .getByRole("table", { name: "Compare banks" })
+    .getByRole("row", { name: /Mobile banking fees · Annual/ });
+  await expect(annual).toContainText("NPR 300.00");
+  await expect(annual).toContainText("Annual fee");
+  await expect(annual).toContainText("NPR 200.00");
+});
+
 test("two-slot searchable bank picker operates by keyboard and compares two banks", async ({
   page,
 }) => {

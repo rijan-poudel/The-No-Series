@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { minimumStatus } from "../domain/savings-balance";
+import { rankMarker, rankTied } from "../domain/ranking";
 import { amountText, moneyPath, numberText, t, type Locale } from "./copy";
 import { HorizontalBarChart, type ChartDatum } from "./rate-chart";
 import {
@@ -76,6 +77,17 @@ export function SavingsView({
     ? rows.find((r) => r.id === selectedBank.id)
     : decoded[0];
 
+  // The highest rate leads, and equal rates share the lead.
+  const savingsRanks = useMemo(
+    () =>
+      rankTied(
+        decoded,
+        (row) => -Number(row.annualPercent),
+        (row) => row.id,
+      ),
+    [decoded],
+  );
+
   const filtered = useMemo(() => {
     const base = selectedBank ? rows : decoded;
     return base.filter((row) => {
@@ -136,19 +148,23 @@ export function SavingsView({
               subtitle={topAccount.account}
               figure={numberText(locale, topAccount.annualPercent, 2)}
               figureUnit="%"
-              qualifier={`${
+              qualifier={
+                // Without a published minimum there is no balance status to add.
                 topAccount.minimumNpr === null
                   ? t(locale, "balanceUnknown")
-                  : `${t(locale, "savingsMinimum")}: ${amountText(locale, topAccount.minimumNpr)}`
-              }${
-                normalizedBalance
-                  ? " · " +
-                    t(
-                      locale,
-                      minimumStatus(normalizedBalance, topAccount.minimumNpr),
-                    )
-                  : ""
-              }`}
+                  : `${t(locale, "savingsMinimum")}: ${amountText(locale, topAccount.minimumNpr)}${
+                      normalizedBalance
+                        ? " · " +
+                          t(
+                            locale,
+                            minimumStatus(
+                              normalizedBalance,
+                              topAccount.minimumNpr,
+                            ),
+                          )
+                        : ""
+                    }`
+              }
               sourceUrl={topAccount.source}
               sourceLabel={t(locale, "rateNotice")}
               checkedLabel={verificationDate(
@@ -273,7 +289,7 @@ export function SavingsView({
         ) : (
           <>
             <div className="ranked-list">
-              {visible.map((row, idx) => {
+              {visible.map((row) => {
                 const statusKey = normalizedBalance
                   ? minimumStatus(normalizedBalance, row.minimumNpr)
                   : undefined;
@@ -282,8 +298,8 @@ export function SavingsView({
                   <RankedResultRow
                     key={row.id}
                     locale={locale}
-                    rank={isDecoded ? idx + 1 : null}
-                    isBest={Boolean(isDecoded && idx === 0 && !q)}
+                    rank={isDecoded ? rankMarker(savingsRanks, row) : undefined}
+                    isBest={Boolean(isDecoded && savingsRanks.lead.has(row.id))}
                     bankId={row.id}
                     bankName={row.name}
                     subtitle={row.account ?? t(locale, "noSavingsReading")}

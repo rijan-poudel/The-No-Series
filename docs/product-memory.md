@@ -54,3 +54,13 @@ User research across `r/Nepal`, `r/technepal`, `r/NepalSocial` (1,658 collected 
 ## December index and annual fees
 
 The bilingual index puts bank lookup next to four product links. The receipt selector counts matching card and mobile fee events. The calendar opens the edition and section, and the source control opens the original bank publication. A direct link opens annual usage. Keep the entire site blue and neutral. The annual view orders complete estimates for the selected events and links to conditions in the full table. Unknown totals stay in the table. The daily document watch produces private working files locally and GitHub review artifacts, separate from the public read path.
+
+## Ranking and fee sources
+
+Lists rank by value. Equal values share a rank and the lead, a list that ranks nothing shows no rank marker, and fees of different events or channels are not ranked against each other. A published card fee compares only with fees in its own unit, and a published zero leads its event. The site never converts NPR to USD, so it does not order them against each other.
+
+The everyday-cost list stands from the lowest complete cost. With an answer, the estimator sits beside the form that produced it.
+
+The Year-1 card estimator ranks only complete NPR estimates, and only when two or more exist. It lists cards priced in USD in their own currency, and when a fee is unlisted it shows the fees that are known beside an Incomplete label. Its chart covers issuance and reload fees in NPR. An earlier version numbered rows by their position in the tariff file and let a card priced in USD appear as NPR 0.
+
+Everyday estimates read a bank's curated tariff first and fall back to its decoded schedule, so the bank profile, both estimates and the two-bank comparison give the same fee.

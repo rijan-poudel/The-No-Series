@@ -307,15 +307,7 @@ export function compareBanks(
       bankId: string;
       state: CoverageState;
       note?: string;
-      rows: {
-        key: string;
-        label?: { en: string; ne: string };
-        value?: string;
-        unit?: string;
-        basis?: string;
-        source?: string;
-        edition?: string;
-      }[];
+      rows: CompareRow[];
     }[];
   }[];
 }> {
@@ -351,6 +343,7 @@ type CompareRow = {
   value?: string;
   unit?: string;
   basis?: string;
+  channel?: string;
   source?: string;
   edition?: string;
 };
@@ -465,7 +458,7 @@ function compareColumn(
         value: fee.value,
         unit: fee.unit,
         ...(fee.basis ? { basis: fee.basis } : {}),
-        ...(fee.channel ? { basis: fee.channel } : {}),
+        ...(fee.channel ? { channel: fee.channel } : {}),
         source: fee.reading.source,
         edition: fee.reading.edition.en + " · " + fee.reading.section,
       })),
@@ -636,7 +629,10 @@ export function compareCards(
       channel: input.channel ?? null,
     },
     warning:
-      "A card with no decoded tariff is a coverage gap, not a free card. Transaction, FX and closure costs may sit outside the decoded lines.",
+      "A card with no decoded tariff is a coverage gap, not a free card. Transaction, FX and closure costs may sit outside the decoded lines." +
+      (scenarioResults
+        ? " Scenario fees are native NPR and USD and are not converted or ranked: a null total means a fee is unlisted, and only estimates complete in one currency compare."
+        : ""),
   };
 }
 

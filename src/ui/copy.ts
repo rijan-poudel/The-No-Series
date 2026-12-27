@@ -1026,6 +1026,10 @@ const words = {
     "Estimate your yearly dollar card cost",
     "आफ्नो प्रयोगअनुसार डलर कार्डको वार्षिक खर्च अनुमान",
   ],
+  cardScenarioNprFees: [
+    "Issuance and reload fees in NPR",
+    "नेपाली रुपैयाँमा जारी र रकम थप्ने शुल्क",
+  ],
   cardScenarioIntro: [
     "Issuance, reloads and per-payment charges vary sharply across banks. Enter your expected pattern to compare Year 1 fees in native NPR and USD without guessing FX rates.",
     "कार्ड जारी, रकम थप्ने र प्रति कारोबार शुल्क बैंकअनुसार धेरै फरक पर्छ। विनिमय दर अनुमान नगरी पहिलो वर्षको शुल्क नेपाली रुपैयाँ र अमेरिकी डलरमा तुलना गर्नुहोस्।",

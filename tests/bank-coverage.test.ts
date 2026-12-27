@@ -44,7 +44,9 @@ test("branch search preserves source codes, bounds pages and handles the missing
 test("subtotal counts only requested events and propagates missing fees", () => {
   assert.equal(usageCost("nepal-sbi", 12, true).total, 380);
   assert.equal(usageCost("everest", 12, false).total, 180);
-  assert.equal(usageCost("everest", 12, true).total, null);
+  // The curated tariff supplies the annual charge that the decoded reading
+  // leaves untagged.
+  assert.equal(usageCost("everest", 12, true).total, 480);
   assert.equal(usageCost("nepal", 0, true).total, 300);
   assert.equal(usageCost("karnali", 1, false).total, null);
   assert.throws(() => usageCost("nepal", 1.5, true));

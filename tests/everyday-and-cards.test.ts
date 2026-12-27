@@ -18,7 +18,13 @@ import {
   evaluateLoanSwap,
   simulateMinimumDue,
 } from "../src/domain/debt-math.ts";
-import { everydayAccountCost } from "../src/domain/usage-cost.ts";
+import {
+  curatedMobileAnnual,
+  everydayAccountCost,
+  orderEverydayCosts,
+  usageCost,
+} from "../src/domain/usage-cost.ts";
+import { everydayTariffs } from "../src/data/everyday-tariffs.ts";
 
 test("everydayAccountCost calculates multi-fee annual totals and propagates unknowns", () => {
   assert.equal(everydayBankIds.length, 26);
@@ -105,6 +111,62 @@ test("everydayAccountCost covers Citizens, ADBL, and Prabhu verified schedules",
   assert.equal(prabhu.renewal, 399);
   assert.equal(prabhu.debit, 375);
   assert.equal(prabhu.total, 954);
+});
+
+test("everyday estimates read the curated tariff before the decoded schedule", () => {
+  // Nepal Bank's published NPR 15 comes from its curated tariff.
+  assert.equal(usageCost("nepal", 12, false).atm, 180);
+  // Without a curated tariff, the decoded schedule answers for what it lists.
+  const narayani = everydayAccountCost("narayani", {
+    withdrawals: 0,
+    includeMobile: true,
+  });
+  assert.equal(narayani.renewal, 300);
+  assert.equal(narayani.tariff, undefined);
+  assert.equal(narayani.source, "https://ndbl.com.np/charges/");
+  assert.equal(usageCost("narayani", 1, false).atm, null);
+  assert.equal(
+    everydayAccountCost("karnali", { withdrawals: 1, includeMobile: true })
+      .total,
+    null,
+  );
+});
+
+test("everyday estimates list the lowest complete cost first and keep the rest after", () => {
+  const estimate = (id: string, total: number | null) => ({
+    bank: { id },
+    estimate: { total },
+  });
+  const ordered = orderEverydayCosts([
+    estimate("a", 500),
+    estimate("b", null),
+    estimate("c", 300),
+    estimate("d", 500),
+    estimate("e", null),
+  ]);
+  // Equal costs keep the order they arrived in.
+  assert.deepEqual(
+    ordered.map((item) => [item.bank.id, item.estimate.total]),
+    [
+      ["c", 300],
+      ["a", 500],
+      ["d", 500],
+      ["b", null],
+      ["e", null],
+    ],
+  );
+});
+
+test("the curated annual charge answers only where the schedule tags none", () => {
+  // Everest's schedule lists the bundle without an annual-basis tag.
+  assert.deepEqual(curatedMobileAnnual("everest"), {
+    amount: 300,
+    tariff: everydayTariffs.everest,
+  });
+  // Narayani has no curated tariff, and Nepal SBI's schedule tags its charge.
+  assert.equal(curatedMobileAnnual("narayani"), null);
+  assert.equal(curatedMobileAnnual("nepal-sbi"), null);
+  assert.equal(curatedMobileAnnual("karnali"), null);
 });
 
 test("evaluateCardScenario distinguishes reload structures, minimums, and unconfirmed fees", () => {

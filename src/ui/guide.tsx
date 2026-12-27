@@ -5,6 +5,7 @@ import type {
 } from "../domain/card-scenario";
 import type { TariffReading } from "../data/tariffs";
 import { TariffDetails } from "./tariff-reading";
+import { cardKnownFees, cardMoneyPair } from "./card-money";
 import { ChoiceField } from "./choice-field";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
@@ -293,15 +294,12 @@ function CardScenarioSection({
     avgUsd >= 0 &&
     avgUsd <= 500;
 
-  const moneyPair = (npr: number | null, usd: number | null) => {
-    if (npr === null && usd === null) return t(locale, "mobileFeeUnknown");
-    const parts: string[] = [];
-    if (npr !== null && (npr > 0 || usd === null || usd === 0))
-      parts.push(amountText(locale, String(npr), "NPR"));
-    if (usd !== null && usd > 0)
-      parts.push(amountText(locale, String(usd), "USD"));
-    return parts.join(" + ") || amountText(locale, "0", "NPR");
-  };
+  // A table cell has no badge, so an incomplete total names its known fees and
+  // its state together.
+  const incompleteTotal = (known: string | null) =>
+    known === null
+      ? t(locale, "costIncomplete")
+      : `${known} · ${t(locale, "costIncomplete")}`;
 
   return (
     <section
@@ -394,17 +392,24 @@ function CardScenarioSection({
                       </small>
                       <small>{local(locale, tariff.note)}</small>
                     </th>
-                    <td>{moneyPair(res.issuanceNpr, res.issuanceUsd)}</td>
-                    <td>{moneyPair(res.reloadsNpr, res.reloadsUsd)}</td>
                     <td>
-                      {res.paymentsUsd === null
-                        ? t(locale, "mobileFeeUnknown")
-                        : amountText(locale, String(res.paymentsUsd), "USD")}
+                      {cardMoneyPair(locale, res.issuanceNpr, res.issuanceUsd)}
+                    </td>
+                    <td>
+                      {cardMoneyPair(locale, res.reloadsNpr, res.reloadsUsd)}
+                    </td>
+                    <td>
+                      {cardMoneyPair(
+                        locale,
+                        res.paymentsNpr,
+                        res.paymentsUsd,
+                        "USD",
+                      )}
                     </td>
                     <td>
                       {res.incomplete
-                        ? t(locale, "costIncomplete")
-                        : moneyPair(res.totalNpr, res.totalUsd)}
+                        ? incompleteTotal(cardKnownFees(locale, res))
+                        : cardMoneyPair(locale, res.totalNpr, res.totalUsd)}
                     </td>
                   </tr>
                 );

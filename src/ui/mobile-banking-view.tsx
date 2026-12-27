@@ -5,6 +5,8 @@ import { ChevronDown } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { TariffReading } from "../data/tariffs";
 import type { EverydayTariff } from "../data/everyday-tariffs";
+import { rankMarker, rankTied } from "../domain/ranking";
+import { orderEverydayCosts } from "../domain/usage-cost";
 import {
   amountText,
   local,
@@ -137,6 +139,20 @@ export function MobileBankingView({
 
   const topMobile = sortedMobile.find((item) => item.primary);
 
+  // Registration and annual charges compare. PIN resets differ by channel and
+  // the all-events list mixes fees, so neither list carries a rank.
+  const mobileRanks = useMemo(
+    () =>
+      feeKind === "annual" || feeKind === "registration"
+        ? rankTied(
+            sortedMobile.filter((item) => item.primary),
+            (item) => Number(item.primary!.value),
+            (item) => item.id,
+          )
+        : undefined,
+    [sortedMobile, feeKind],
+  );
+
   const mobileChartData: ChartDatum[] = useMemo(() => {
     const withVal = filteredMobile.filter((item) => item.primary);
     if (withVal.length === 0) return [];
@@ -161,6 +177,22 @@ export function MobileBankingView({
       item.bank.name.toLowerCase().includes(q),
     );
   }, [everydayEstimates, q]);
+
+  // Complete estimates stand from the lowest cost. The others follow in their
+  // catalog order and stay in the table without a rank.
+  const everydayRanks = useMemo(
+    () =>
+      rankTied(
+        everydayComplete,
+        (item) => item.estimate.total ?? Number.MAX_SAFE_INTEGER,
+        (item) => item.bank.id,
+      ),
+    [everydayComplete],
+  );
+  const orderedEveryday = useMemo(
+    () => orderEverydayCosts(filteredEveryday),
+    [filteredEveryday],
+  );
 
   const usageChartData: ChartDatum[] = useMemo(() => {
     const minVal = everydayComplete[0]?.estimate.total ?? 0;
@@ -219,13 +251,14 @@ export function MobileBankingView({
   }, [everydayComplete, q, locale]);
 
   const topEveryday = everydayComplete[0];
+  const hasAnswer = topEveryday != null && topEveryday.estimate.total !== null;
   const allValid =
     everydayInput.atmValid &&
     everydayInput.indiaValid &&
     everydayInput.pinValid;
 
   const visibleMobile = filteredMobile.slice(0, limit);
-  const visibleEveryday = filteredEveryday.slice(0, limit);
+  const visibleEveryday = orderedEveryday.slice(0, limit);
 
   const price = (n: number | null) =>
     n === null ? t(locale, "mobileFeeUnknown") : amountText(locale, String(n));
@@ -368,13 +401,15 @@ export function MobileBankingView({
             ) : (
               <>
                 <div className="ranked-list">
-                  {visibleMobile.map((item, idx) => (
+                  {visibleMobile.map((item) => (
                     <RankedResultRow
                       key={item.id}
                       id={`mobile-fees-${item.id}`}
                       locale={locale}
-                      rank={item.primary ? idx + 1 : null}
-                      isBest={Boolean(item.primary) && idx === 0 && !q}
+                      rank={
+                        mobileRanks ? rankMarker(mobileRanks, item) : undefined
+                      }
+                      isBest={Boolean(mobileRanks?.lead.has(item.id))}
                       bankId={item.id}
                       bankName={item.name}
                       subtitle={item.reading.product}
@@ -433,122 +468,136 @@ export function MobileBankingView({
       ) : (
         /* Everyday Usage Cost Estimator (merged from /usage-cost) */
         <>
-          {topEveryday && topEveryday.estimate.total !== null && (
-            <HeadlineAnswerCard
-              locale={locale}
-              badge={t(locale, "lowestPublishedLabel")}
-              bankId={topEveryday.bank.id}
-              bankName={topEveryday.bank.name}
-              subtitle={t(locale, "selectedCosts")}
-              figure={amountText(locale, String(topEveryday.estimate.total))}
-              sourceUrl={topEveryday.estimate.source ?? topEveryday.publisher}
-              sourceLabel={
-                topEveryday.estimate.source
-                  ? t(locale, "officialSchedule")
-                  : t(locale, "publisherSite")
-              }
-              compareHref={`${home}/compare?a=${topEveryday.bank.id}&product=mobileBankingFees`}
-            />
-          )}
-
-          <section className="panel-card" style={{ marginTop: 16 }}>
-            <div className="section-title-with-info">
-              <h2>{t(locale, "usageCost")}</h2>
-              <InfoTip label={t(locale, "usageCost")}>
-                <p>{t(locale, "usageScope")}</p>
-              </InfoTip>
-            </div>
-            <form className="estimator-form" action={`${home}/mobile-banking`}>
-              <input type="hidden" name="view" value="everyday" />
-              <label>
-                <span>{t(locale, "mobileFeeBank")}</span>
-                <select name="bank" defaultValue={selectedBankId ?? ""}>
-                  <option value="">{t(locale, "costBanks")}</option>
-                  {allBanks.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span>{t(locale, "domesticWithdrawals")}</span>
-                <input
-                  name="atm"
-                  inputMode="numeric"
-                  required
-                  maxLength={3}
-                  defaultValue={everydayInput.atmRaw}
+          {/* With an answer, it sits beside the form that produces it. */}
+          <div className={hasAnswer ? "results-top-fold" : undefined}>
+            {topEveryday && topEveryday.estimate.total !== null && (
+              <div className="results-top-left">
+                <HeadlineAnswerCard
+                  locale={locale}
+                  badge={t(locale, "lowestPublishedLabel")}
+                  bankId={topEveryday.bank.id}
+                  bankName={topEveryday.bank.name}
+                  subtitle={t(locale, "selectedCosts")}
+                  figure={amountText(
+                    locale,
+                    String(topEveryday.estimate.total),
+                  )}
+                  sourceUrl={
+                    topEveryday.estimate.source ?? topEveryday.publisher
+                  }
+                  sourceLabel={
+                    topEveryday.estimate.source
+                      ? t(locale, "officialSchedule")
+                      : t(locale, "publisherSite")
+                  }
+                  compareHref={`${home}/compare?a=${topEveryday.bank.id}&product=mobileBankingFees`}
                 />
-              </label>
-              <label>
-                <span>{t(locale, "indiaWithdrawals")}</span>
-                <input
-                  name="india"
-                  inputMode="numeric"
-                  maxLength={2}
-                  defaultValue={everydayInput.indiaRaw}
-                />
-              </label>
-              <label>
-                <span>{t(locale, "branchPinResets")}</span>
-                <input
-                  name="pin"
-                  inputMode="numeric"
-                  maxLength={2}
-                  defaultValue={everydayInput.pinRaw}
-                />
-              </label>
-              <div className="estimator-checks">
-                <label className="checkbox-pill">
-                  <input
-                    type="checkbox"
-                    name="mobile"
-                    value="yes"
-                    defaultChecked={everydayInput.mobile}
-                  />
-                  <span>{t(locale, "includeRenewal")}</span>
-                </label>
-                <label className="checkbox-pill">
-                  <input
-                    type="checkbox"
-                    name="debit"
-                    value="yes"
-                    defaultChecked={everydayInput.debit}
-                  />
-                  <span>{t(locale, "includeDebit")}</span>
-                </label>
-                <label className="checkbox-pill">
-                  <input
-                    type="checkbox"
-                    name="ecom"
-                    value="yes"
-                    defaultChecked={everydayInput.ecom}
-                  />
-                  <span>{t(locale, "includeEcom")}</span>
-                </label>
               </div>
-              <button type="submit" className="btn btn-primary">
-                {t(locale, "calculateCost")}
-              </button>
-            </form>
+            )}
+            <div className={hasAnswer ? "results-top-right" : undefined}>
+              <section className="panel-card">
+                <div className="section-title-with-info">
+                  <h2>{t(locale, "usageCost")}</h2>
+                  <InfoTip label={t(locale, "usageCost")}>
+                    <p>{t(locale, "usageScope")}</p>
+                  </InfoTip>
+                </div>
+                <form
+                  className={`estimator-form${hasAnswer ? " estimator-form-compact" : ""}`}
+                  action={`${home}/mobile-banking`}
+                >
+                  <input type="hidden" name="view" value="everyday" />
+                  <label>
+                    <span>{t(locale, "mobileFeeBank")}</span>
+                    <select name="bank" defaultValue={selectedBankId ?? ""}>
+                      <option value="">{t(locale, "costBanks")}</option>
+                      {allBanks.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    <span>{t(locale, "domesticWithdrawals")}</span>
+                    <input
+                      name="atm"
+                      inputMode="numeric"
+                      required
+                      maxLength={3}
+                      defaultValue={everydayInput.atmRaw}
+                    />
+                  </label>
+                  <label>
+                    <span>{t(locale, "indiaWithdrawals")}</span>
+                    <input
+                      name="india"
+                      inputMode="numeric"
+                      maxLength={2}
+                      defaultValue={everydayInput.indiaRaw}
+                    />
+                  </label>
+                  <label>
+                    <span>{t(locale, "branchPinResets")}</span>
+                    <input
+                      name="pin"
+                      inputMode="numeric"
+                      maxLength={2}
+                      defaultValue={everydayInput.pinRaw}
+                    />
+                  </label>
+                  <div className="estimator-checks">
+                    <label className="checkbox-pill">
+                      <input
+                        type="checkbox"
+                        name="mobile"
+                        value="yes"
+                        defaultChecked={everydayInput.mobile}
+                      />
+                      <span>{t(locale, "includeRenewal")}</span>
+                    </label>
+                    <label className="checkbox-pill">
+                      <input
+                        type="checkbox"
+                        name="debit"
+                        value="yes"
+                        defaultChecked={everydayInput.debit}
+                      />
+                      <span>{t(locale, "includeDebit")}</span>
+                    </label>
+                    <label className="checkbox-pill">
+                      <input
+                        type="checkbox"
+                        name="ecom"
+                        value="yes"
+                        defaultChecked={everydayInput.ecom}
+                      />
+                      <span>{t(locale, "includeEcom")}</span>
+                    </label>
+                  </div>
+                  <button type="submit" className="btn btn-primary">
+                    {t(locale, "calculateCost")}
+                  </button>
+                </form>
 
-            {!everydayInput.atmValid && (
-              <p role="alert" className="field-error">
-                {t(locale, "withdrawalError")}
-              </p>
-            )}
-            {!everydayInput.indiaValid && (
-              <p role="alert" className="field-error">
-                {t(locale, "indiaAtmError")}
-              </p>
-            )}
-            {!everydayInput.pinValid && (
-              <p role="alert" className="field-error">
-                {t(locale, "pinResetError")}
-              </p>
-            )}
-          </section>
+                {!everydayInput.atmValid && (
+                  <p role="alert" className="field-error">
+                    {t(locale, "withdrawalError")}
+                  </p>
+                )}
+                {!everydayInput.indiaValid && (
+                  <p role="alert" className="field-error">
+                    {t(locale, "indiaAtmError")}
+                  </p>
+                )}
+                {!everydayInput.pinValid && (
+                  <p role="alert" className="field-error">
+                    {t(locale, "pinResetError")}
+                  </p>
+                )}
+              </section>
+            </div>
+          </div>
 
           {allValid && (
             <>
@@ -600,7 +649,8 @@ export function MobileBankingView({
                   </span>
                 </div>
                 <div className="ranked-list">
-                  {visibleEveryday.map(({ bank, estimate, publisher }, idx) => {
+                  {visibleEveryday.map((item) => {
+                    const { bank, estimate, publisher } = item;
                     const totalStr =
                       estimate.total === null
                         ? t(locale, "costIncomplete")
@@ -610,12 +660,8 @@ export function MobileBankingView({
                         key={bank.id}
                         id={`cost-${bank.id}`}
                         locale={locale}
-                        rank={estimate.total !== null ? idx + 1 : null}
-                        isBest={
-                          estimate.total !== null &&
-                          estimate.total === topEveryday?.estimate.total &&
-                          !q
-                        }
+                        rank={rankMarker(everydayRanks, item)}
+                        isBest={everydayRanks.lead.has(bank.id)}
                         bankId={bank.id}
                         bankName={bank.name}
                         subtitle={

@@ -1310,7 +1310,8 @@ html[lang="ne"] .home-hero h1 {
 
 .filter-balance-input {
   min-height: 36px;
-  width: min(170px, 100%);
+  /* Wide enough for its placeholder where the filter bar has room. */
+  width: clamp(170px, 24vw, 268px);
   min-width: 0;
   padding: 6px 12px;
   border: 0;
@@ -2003,6 +2004,24 @@ html[lang="ne"] .home-hero h1 {
   font-size: var(--text-sm);
   font-weight: 700;
   color: var(--ink-secondary);
+}
+
+/* Beside its answer, the form names the bank first, takes the counts on one
+   row and lays the optional fees out together, so the bank list keeps its
+   whole name. */
+@media (min-width: 961px) {
+  .estimator-form-compact {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .estimator-form-compact > label:first-of-type {
+    grid-column: 1 / -1;
+  }
+
+  .estimator-form-compact .estimator-checks {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .estimator-checks {

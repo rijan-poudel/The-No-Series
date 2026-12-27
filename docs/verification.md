@@ -246,3 +246,30 @@ Mobile banking, savings and compare each gained the five-word fictional-data not
 The developer page overflowed to 1,585 px at 390 px once its instructions were opened. With the layout fix removed, the new narrow-page journey fails on that page, so the test covers the defect.
 
 Not verified: a native Nepali review of the shortened sentences, and word counts on a public release, whose real edition names are longer than those of the demo build. The README screenshots were recaptured from the demo journey.
+
+## Ranking, fee source and estimator pass, 27 December 2026
+
+Local run on Windows with Node 22.24.0. `verify:agent` and `verify:release` were again not run as single commands, for the reasons above.
+
+With the default usage (virtual card, app reloads, four reloads, twelve payments of USD 15) the dollar-card estimator showed NMB as rank 1 and best because it came first in the tariff file, although Laxmi Sunrise was complete and lower in both currencies. It numbered all twelve incomplete estimates, dropped ten banks with known NPR fees from its chart and marked two cards priced in USD as best at NPR 0. The per-payment fee list marked a 1% charge best beside three published free fees. Reproduced with a read-only script against the engine and data before the change. Each case is now pinned by unit tests and by a demo browser journey in English and Nepali.
+
+Under the default usage no estimate is best. Muktinath shows NPR 800.00 beside an Incomplete badge, Everest shows USD 18.00, and the chart holds the seven lowest NPR issuance and reload fees. With no payments, Muktinath is the only leader at rank 1. In the per-payment list the three free cards share rank 1 and Everest follows at rank 6.
+
+The two everyday-fee sources gave the same Nepal ATM fee and mobile annual charge for 13 of 37 banks before the change and for all 37 after it.
+
+The everyday-cost list numbered its rows in catalog order. With twelve withdrawals, the annual renewal and the debit card fee it now reads 1, 2, 3, 3, 3, 6 from NPR 630.00, with three banks at NPR 780.00 sharing the third rank. The annual mobile-banking list reads 1, 1, 1, 1, 5, 5 for four banks at NPR 200.00. Its PIN-reset and all-events lists show no rank. In the two-bank comparison Everest's annual mobile-banking charge reads NPR 300.00 beside the curated tariff's edition and section, where it read "Unconfirmed".
+
+Twenty captures of the main pages were taken from the demo build with headless Chromium: 1280 px and 390 px, both scripts, light and dark mode, and reduced motion on phones. None overflowed horizontally, and each script rendered in a single typeface. The review found four defects. The everyday answer card stretched across the page above its form, the bank list truncated to "Banks with relevan", the savings answer read "Minimum unconfirmed" twice, and the planned-balance placeholder was cut short. Each is fixed and recaptured. The answer card now sits beside its form on desktop and the everyday page is about 200 px shorter.
+
+| Check                                                    | Observed result                                                                                                                       |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `npx tsc --noEmit`                                      | Passed                                                                                                                                |
+| `npm test`                                              | 106 passed: 88 unchanged and 18 new                                                                                                   |
+| `npm run review:demo`                                   | Passed                                                                                                                                |
+| Prettier on the changed files with `--end-of-line auto` | Passed. `npm run format:check` still fails on this CRLF checkout                                                                      |
+| `npm run build`                                         | Passed                                                                                                                                |
+| `npm run test:production`                               | 5 passed, including the 180 KiB route budget                                                                                          |
+| `npx playwright test`                                   | 13 passed against the demo build, with three new journeys: the card fee list and estimator, the everyday-cost order and layout, and tied leaders |
+| `MONEY_E2E_PUBLIC=1 npx playwright test`                | 7 passed against the production build                                                                                                 |
+
+Not verified: a native Nepali review of the new chart heading "नेपाली रुपैयाँमा जारी र रकम थप्ने शुल्क"; the database rehearsal and the intake reviews, which CI runs; and Node 24, which is not installed here. Two new browser journeys first failed on their own setup. One used a `fee` value the address does not accept, and one looked for the best class on a child of a row. They now use the page's own control and match the row itself.

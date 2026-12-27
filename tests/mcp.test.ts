@@ -20,6 +20,7 @@ import {
   productKeys,
 } from "../src/data/market.ts";
 import { banks } from "../src/data/banks.ts";
+import { compareBanks, compareCards } from "../src/mcp/service.ts";
 
 test("catalog includes every registered bank and an explicit state for every product", () => {
   assert.equal(bankRecords.length, banks.length);
@@ -256,4 +257,55 @@ test("a short alias fragment is ambiguous instead of resolving to the first bank
     bank: "shine",
   });
   assert.equal(whole.bank.id, "shine-resunga");
+});
+
+test("a two-bank fee row keeps its billing basis apart from its channel", () => {
+  const result = compareBanks(["everest", "adbl"], "mobile-banking");
+  assert(result.ok);
+  const rows = result.data!.sections[0].columns.flatMap(
+    (column) => column.rows,
+  );
+  // A channel says where a fee applies; it is not a billing basis.
+  const own = rows.find((row) => row.label?.en === "Reset your own PIN")!;
+  assert.deepEqual(
+    { value: own.value, channel: own.channel, basis: own.basis },
+    { value: "0", channel: "self-service", basis: undefined },
+  );
+  const branch = rows.find(
+    (row) => row.label?.en === "Reset your PIN at a branch",
+  )!;
+  assert.equal(branch.channel, "branch");
+  assert.equal(branch.basis, undefined);
+  const annual = rows.find(
+    (row) => row.label?.en === "Mobile banking each year",
+  )!;
+  assert.equal(annual.basis, "standard");
+  assert.equal(annual.channel, undefined);
+});
+
+test("the card estimator names an unlisted fee instead of returning a zero", () => {
+  const result = compareCards({
+    banks: ["muktinath", "everest"],
+    reloads: 4,
+    payments: 12,
+    avgUsd: 15,
+  });
+  const byBank = new Map(
+    result.scenarioResults!.map((row) => [row.tariff.bankId, row]),
+  );
+  const muktinath = byBank.get("muktinath")!;
+  const everest = byBank.get("everest")!;
+  // NPR 500 + 3 x NPR 100; the payment fee is not listed
+  assert.equal(muktinath.totalNpr, 800);
+  assert.equal(muktinath.totalUsd, null);
+  assert.equal(muktinath.incomplete, true);
+  assert.deepEqual(muktinath.missing, ["payment"]);
+  assert.equal(muktinath.unit, null);
+  // USD 5 + USD 1 setup and 12 x USD 1.50
+  assert.equal(everest.totalNpr, 0);
+  assert.equal(everest.totalUsd, 18);
+  assert.equal(everest.pricedIn, "USD");
+  assert.equal(everest.unit, "USD");
+  assert.deepEqual(everest.missing, []);
+  assert.match(result.warning, /not converted or ranked/);
 });

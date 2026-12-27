@@ -4,6 +4,7 @@ import { callMcpTool } from "../../../../src/mcp/client";
 import type { CostBreakdown } from "../../../../src/data/market";
 import type { TariffReading } from "../../../../src/data/tariffs";
 import { depositTerms } from "../../../../src/domain/picks";
+import { curatedMobileAnnual } from "../../../../src/domain/usage-cost";
 import { noticeBanks as noticeBankLinks } from "../../../../src/editorial/live-notices";
 import {
   savingsBalance,
@@ -235,14 +236,45 @@ export default async function CompareBanks({
   const feeRows = criteria
     .filter((row) => focus === "all" || row.product === focus)
     .map((row) => {
-      const cells = pairDetails.map(({ breakdown }) => {
+      const cells = pairDetails.map(({ bank, breakdown }) => {
         const readings = [
           ...breakdown.dollarCards.readings,
           ...breakdown.mobileBanking.readings,
         ];
-        return readings.flatMap((reading) =>
+        const tagged = readings.flatMap((reading) =>
           reading.charges.filter(row.match).map((fee) => ({ reading, fee })),
         );
+        // Where the schedule tags no annual charge, the curated everyday
+        // tariff answers with its own edition, section and source.
+        const curated =
+          tagged.length === 0 && row.label === "mobileAnnualFee"
+            ? curatedMobileAnnual(bank.id)
+            : null;
+        if (!curated) return tagged;
+        const { edition, section, source, mobileAnnualNpr } = curated.tariff;
+        const reading: TariffReading = {
+          edition,
+          section,
+          source,
+          product: t(locale, "mobileBankingFees"),
+          subject: "mobile-banking",
+          charges: [],
+          catch: { en: "", ne: "" },
+        };
+        return [
+          {
+            reading,
+            fee: {
+              event: {
+                en: t("en", "annualFeeLabel"),
+                ne: t("ne", "annualFeeLabel"),
+              },
+              unit: "NPR" as const,
+              value: String(mobileAnnualNpr),
+              annualBasis: "standard" as const,
+            },
+          },
+        ];
       });
       return {
         ...row,

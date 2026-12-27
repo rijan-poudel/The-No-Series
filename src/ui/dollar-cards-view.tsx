@@ -3,9 +3,15 @@
 import Link from "next/link";
 import { BadgeInfo, ChevronDown } from "lucide-react";
 import { useMemo, useState } from "react";
-import type { CardScenarioResult } from "../domain/card-scenario";
+import {
+  orderCardScenarios,
+  type CardScenarioResult,
+} from "../domain/card-scenario";
+import { orderFlatCardFees } from "../domain/card-fee-order";
+import { rankMarker } from "../domain/ranking";
 import type { Release } from "../domain/model";
 import { editorialPicks } from "../domain/picks";
+import { cardKnownFees, cardMoneyPair } from "./card-money";
 import type { CardCompareRow } from "./guide";
 import {
   amountText,
@@ -98,68 +104,68 @@ export function DollarCardsView({
 
   // Build sorted published-tariff rows from decoded card schedules
   const tariffRows = useMemo(() => {
-    return cardRows
-      .flatMap((bank) => {
-        const reading = bank.readings[0];
-        if (!reading) return [];
-        const matchingCharges = reading.charges.filter((c) => {
-          if (feeFilter !== "all" && c.cardFee?.event !== feeFilter) {
-            return false;
-          }
-          if (
-            formFilter === "virtual" &&
-            (c.cardFee?.scope === "physical" ||
-              c.cardFee?.scope === "physicalReplacement")
-          ) {
-            return false;
-          }
-          if (
-            formFilter === "physical" &&
-            (c.cardFee?.scope === "virtual" ||
-              c.cardFee?.scope === "virtualReplacement")
-          ) {
-            return false;
-          }
-          return true;
-        });
-        const primary =
-          matchingCharges[0] ??
-          reading.charges.find(
-            (c) => feeFilter === "all" || c.cardFee?.event === feeFilter,
-          );
+    return cardRows.flatMap((bank) => {
+      const reading = bank.readings[0];
+      if (!reading) return [];
+      const matchingCharges = reading.charges.filter((c) => {
+        if (feeFilter !== "all" && c.cardFee?.event !== feeFilter) {
+          return false;
+        }
+        if (
+          formFilter === "virtual" &&
+          (c.cardFee?.scope === "physical" ||
+            c.cardFee?.scope === "physicalReplacement")
+        ) {
+          return false;
+        }
+        if (
+          formFilter === "physical" &&
+          (c.cardFee?.scope === "virtual" ||
+            c.cardFee?.scope === "virtualReplacement")
+        ) {
+          return false;
+        }
+        return true;
+      });
+      const primary =
+        matchingCharges[0] ??
+        reading.charges.find(
+          (c) => feeFilter === "all" || c.cardFee?.event === feeFilter,
+        );
 
-        if (feeFilter !== "all" && !primary) return [];
+      if (feeFilter !== "all" && !primary) return [];
 
-        const displayCharge = primary ?? reading.charges[0];
-        if (!displayCharge) return [];
+      const displayCharge = primary ?? reading.charges[0];
+      if (!displayCharge) return [];
 
-        // Sort priority: explicit 0 first, then NPR/USD approximate normalized for ordering only
-        const rawNum = Number(displayCharge.value);
-        const sortScore =
-          displayCharge.unit === "percent"
-            ? rawNum * 100
-            : displayCharge.unit === "USD"
-              ? rawNum * 135
-              : rawNum;
-
-        return [
-          {
-            id: bank.id,
-            name: bank.name,
-            reading,
-            matchingCharges:
-              matchingCharges.length > 0 ? matchingCharges : reading.charges,
-            displayCharge,
-            sortScore,
-          },
-        ];
-      })
-      .sort((a, b) => a.sortScore - b.sortScore);
+      return [
+        {
+          id: bank.id,
+          name: bank.name,
+          reading,
+          matchingCharges:
+            matchingCharges.length > 0 ? matchingCharges : reading.charges,
+          displayCharge,
+        },
+      ];
+    });
   }, [cardRows, feeFilter, formFilter]);
 
+  // Published fees compare within their unit, and a published zero leads.
+  const feeOrder = useMemo(
+    () =>
+      orderFlatCardFees(
+        tariffRows,
+        (row) => row.displayCharge,
+        (row) => row.id,
+        feeFilter === "payment" ? "percent" : undefined,
+      ),
+    [tariffRows, feeFilter],
+  );
+
   const filteredTariffRows = useMemo(() => {
-    if (!q) return tariffRows;
-    return tariffRows.filter(
+    if (!q) return feeOrder.rows;
+    return feeOrder.rows.filter(
       (r) =>
         r.name.toLowerCase().includes(q) ||
         r.reading.product.toLowerCase().includes(q) ||
@@ -167,9 +173,9 @@ export function DollarCardsView({
           local(locale, c.event).toLowerCase().includes(q),
         ),
     );
-  }, [tariffRows, q, locale]);
+  }, [feeOrder, q, locale]);
 
-  const topTariff = tariffRows[0];
+  const topTariff = feeOrder.rows[0];
 
   function formatCharge(c: (typeof tariffRows)[number]["displayCharge"]) {
     if (c.unit === "percent") return `${numberText(locale, c.value)}%`;
@@ -199,53 +205,38 @@ export function DollarCardsView({
         isBest: row.value === bestVal,
       }));
     }
-    const pool = filteredTariffRows;
-    if (pool.length === 0) return [];
-    // Pick dominant comparable unit (percent for payment, NPR otherwise)
-    const targetUnit =
-      feeFilter === "payment"
-        ? "percent"
-        : pool.some((r) => r.displayCharge.unit === "NPR")
-          ? "NPR"
-          : pool[0].displayCharge.unit;
-    const comparable = pool.filter((r) => r.displayCharge.unit === targetUnit);
-    if (comparable.length < 2) return [];
-    const minVal = Math.min(
-      ...comparable.map((r) => Number(r.displayCharge.value)),
+    const comparedIds = new Set(feeOrder.compared.map((row) => row.id));
+    const comparable = filteredTariffRows.filter((row) =>
+      comparedIds.has(row.id),
     );
-    return comparable.slice(0, 10).map((r) => {
-      const num = Number(r.displayCharge.value);
-      return {
-        id: r.id,
-        label: r.name,
-        value: num,
-        displayValue: formatCharge(r.displayCharge),
-        isBest: num === minVal,
-      };
-    });
-  }, [hasVerified, verifiedRows, filteredTariffRows, feeFilter, locale]);
+    if (comparable.length < 2) return [];
+    return comparable.slice(0, 10).map((r) => ({
+      id: r.id,
+      label: r.name,
+      value: Number(r.displayCharge.value),
+      displayValue: formatCharge(r.displayCharge),
+      isBest: feeOrder.lead.has(r.id),
+    }));
+  }, [hasVerified, verifiedRows, filteredTariffRows, feeOrder, locale]);
 
-  const moneyPair = (npr: number | null, usd: number | null) => {
-    if (npr === null && usd === null) return t(locale, "mobileFeeUnknown");
-    const parts: string[] = [];
-    if (npr !== null && (npr > 0 || usd === null || usd === 0))
-      parts.push(amountText(locale, String(npr), "NPR"));
-    if (usd !== null && usd > 0)
-      parts.push(amountText(locale, String(usd), "USD"));
-    return parts.join(" + ") || amountText(locale, "0", "NPR");
-  };
+  const scenarioOrder = useMemo(
+    () => orderCardScenarios(scenarioResults),
+    [scenarioResults],
+  );
 
   const scenarioChartData: StackedChartDatum[] = useMemo(() => {
-    const valid = scenarioResults.filter(
-      (r) => !r.incomplete && r.totalNpr !== null,
-    );
-    const minNpr = Math.min(...valid.map((r) => r.totalNpr ?? 0), Infinity);
-    return valid.slice(0, 7).map((res) => ({
+    // Only flat NPR fees, issuance and reloads. A card priced in USD has no NPR
+    // fee to compare, which is not the same as a zero cost.
+    const npr = scenarioOrder.rows
+      .filter((res) => res.pricedIn === "NPR" && res.flatNpr !== null)
+      .sort((a, b) => (a.flatNpr ?? 0) - (b.flatNpr ?? 0));
+    const lowest = npr.length > 1 ? npr[0].flatNpr : null;
+    return npr.slice(0, 7).map((res) => ({
       id: res.tariff.bankId,
       label: bankNames[res.tariff.bankId] ?? res.tariff.bankId,
-      total: res.totalNpr ?? 0,
-      displayTotal: amountText(locale, String(res.totalNpr ?? 0), "NPR"),
-      isBest: (res.totalNpr ?? 0) === minNpr,
+      total: res.flatNpr ?? 0,
+      displayTotal: amountText(locale, String(res.flatNpr), "NPR"),
+      isBest: res.flatNpr === lowest,
       segments: [
         {
           key: "issuance",
@@ -261,7 +252,7 @@ export function DollarCardsView({
         },
       ],
     }));
-  }, [scenarioResults, bankNames, locale]);
+  }, [scenarioOrder, bankNames, locale]);
 
   const visibleRows = filteredTariffRows.slice(0, limit);
 
@@ -513,12 +504,12 @@ export function DollarCardsView({
             ) : (
               <>
                 <div className="ranked-list">
-                  {visibleRows.map((row, idx) => (
+                  {visibleRows.map((row) => (
                     <RankedResultRow
                       key={row.id}
                       locale={locale}
-                      rank={idx + 1}
-                      isBest={idx === 0 && !q}
+                      rank={rankMarker(feeOrder, row)}
+                      isBest={feeOrder.lead.has(row.id)}
                       bankId={row.id}
                       bankName={row.name}
                       subtitle={row.reading.product}
@@ -612,8 +603,8 @@ export function DollarCardsView({
               {scenarioChartData.length > 0 && (
                 <div style={{ marginTop: 18 }}>
                   <StackedBreakdownChart
-                    title={t(locale, "cardScenarioTitle")}
-                    summary={`${t(locale, "cardScenarioTitle")}: ${scenarioChartData
+                    title={t(locale, "cardScenarioNprFees")}
+                    summary={`${t(locale, "cardScenarioNprFees")}: ${scenarioChartData
                       .slice(0, 3)
                       .map((d) => `${d.label} ${d.displayTotal}`)
                       .join(", ")}`}
@@ -634,18 +625,25 @@ export function DollarCardsView({
                 </div>
               )}
               <div className="ranked-list" style={{ marginTop: 20 }}>
-                {scenarioResults.map((res, idx) => {
+                {scenarioOrder.rows.map((res) => {
                   const { tariff } = res;
                   const name = bankNames[tariff.bankId] ?? tariff.bankId;
+                  // An incomplete estimate still shows the fees that are known.
+                  const known = cardKnownFees(locale, res);
                   const totalLabel = res.incomplete
-                    ? t(locale, "costIncomplete")
-                    : moneyPair(res.totalNpr, res.totalUsd);
+                    ? (known ?? t(locale, "costIncomplete"))
+                    : cardMoneyPair(locale, res.totalNpr, res.totalUsd);
                   return (
                     <RankedResultRow
                       key={tariff.bankId}
                       locale={locale}
-                      rank={idx + 1}
-                      isBest={idx === 0 && !res.incomplete}
+                      rank={rankMarker(scenarioOrder, res)}
+                      isBest={scenarioOrder.lead.has(tariff.bankId)}
+                      badge={
+                        res.incomplete && known !== null
+                          ? t(locale, "costIncomplete")
+                          : undefined
+                      }
                       bankId={tariff.bankId}
                       bankName={name}
                       subtitle={`${local(locale, tariff.edition)} · ${tariff.section}`}
@@ -657,22 +655,33 @@ export function DollarCardsView({
                       <dl className="detail-dl">
                         <div>
                           <dt>{t(locale, "cardScenarioIssuance")}</dt>
-                          <dd>{moneyPair(res.issuanceNpr, res.issuanceUsd)}</dd>
+                          <dd>
+                            {cardMoneyPair(
+                              locale,
+                              res.issuanceNpr,
+                              res.issuanceUsd,
+                            )}
+                          </dd>
                         </div>
                         <div>
                           <dt>{t(locale, "cardScenarioReloadsTotal")}</dt>
-                          <dd>{moneyPair(res.reloadsNpr, res.reloadsUsd)}</dd>
+                          <dd>
+                            {cardMoneyPair(
+                              locale,
+                              res.reloadsNpr,
+                              res.reloadsUsd,
+                            )}
+                          </dd>
                         </div>
                         <div>
                           <dt>{t(locale, "cardScenarioPaymentsTotal")}</dt>
                           <dd>
-                            {res.paymentsUsd === null
-                              ? t(locale, "mobileFeeUnknown")
-                              : amountText(
-                                  locale,
-                                  String(res.paymentsUsd),
-                                  "USD",
-                                )}
+                            {cardMoneyPair(
+                              locale,
+                              res.paymentsNpr,
+                              res.paymentsUsd,
+                              "USD",
+                            )}
                           </dd>
                         </div>
                       </dl>

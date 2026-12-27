@@ -231,7 +231,9 @@ export function RankedResultRow({
   children,
 }: {
   locale: Locale;
-  rank: number | null;
+  // A number ranks the row. Null marks it unranked inside a list that ranks
+  // other rows. Undefined leaves the marker out because the list ranks nothing.
+  rank?: number | null;
   isBest?: boolean;
   bankId: string;
   bankName: string;
@@ -254,16 +256,20 @@ export function RankedResultRow({
     >
       <div className="rank-row-summary">
         <div className="rank-row-left">
-          <span
-            className={`rank-num tabular${isBest ? " rank-num-best" : ""}`}
-            aria-label={
-              rank !== null
-                ? `${locale === "ne" ? "स्थान" : "Rank"} ${rank}`
-                : undefined
-            }
-          >
-            {rank !== null ? `#${numberText(locale, rank)}` : "—"}
-          </span>
+          {rank !== undefined && (
+            <span
+              className={`rank-num tabular${isBest && rank !== null ? " rank-num-best" : ""}`}
+              aria-label={
+                rank !== null && rank !== undefined
+                  ? `${locale === "ne" ? "स्थान" : "Rank"} ${rank}`
+                  : undefined
+              }
+            >
+              {rank !== null && rank !== undefined
+                ? `#${numberText(locale, rank)}`
+                : "—"}
+            </span>
+          )}
           <BankAvatar
             id={bankId}
             name={bankName}

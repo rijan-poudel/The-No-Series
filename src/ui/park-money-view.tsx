@@ -112,6 +112,10 @@ export function ParkMoneyView({
   const topVerified = verifiedRows[0];
   const topObserved = observed[0];
   const topNotice = notices[0];
+  const noticeRate = (row: LiveNoticeItem) => Number(row.rate.replace("%", ""));
+  const topNoticeRate = notices.length
+    ? Math.max(...notices.map(noticeRate))
+    : null;
 
   const chartData: ChartDatum[] = useMemo(() => {
     if (hasVerified) {
@@ -141,14 +145,14 @@ export function ParkMoneyView({
         isBest: row.annualRate === bestRate,
       }));
     }
-    return filteredNotices.slice(0, 10).map((row, idx) => {
+    return filteredNotices.slice(0, 10).map((row) => {
       const val = row.rate.replace("%", "");
       return {
         id: row.bank,
         label: row.bankName,
         value: Number(val),
         displayValue: `${numberText(locale, val, 2)}%`,
-        isBest: idx === 0,
+        isBest: noticeRate(row) === topNoticeRate,
       };
     });
   }, [
@@ -518,8 +522,7 @@ export function ParkMoneyView({
                   <RankedResultRow
                     key={`${row.bankId}-${row.channel ?? "std"}-${idx}`}
                     locale={locale}
-                    rank={null}
-                    isBest={idx === 0 && !q}
+                    isBest={row.annualRate === topObserved?.annualRate}
                     bankId={row.bankId}
                     bankName={row.bankName}
                     subtitle={`${row.channel ?? (locale === "ne" ? "मानक" : "Standard")} · ${verificationDate(locale, row.checkedOn)}`}
@@ -572,8 +575,7 @@ export function ParkMoneyView({
                 <RankedResultRow
                   key={row.bank}
                   locale={locale}
-                  rank={null}
-                  isBest={idx === 0 && !q}
+                  isBest={noticeRate(row) === topNoticeRate}
                   bankId={row.bank}
                   bankName={row.bankName}
                   subtitle={`${t(locale, "effective")}: ${row.effective}`}
