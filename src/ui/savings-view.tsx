@@ -73,21 +73,6 @@ export function SavingsView({
   const commercialCount = rows.filter((r) => r.kind === "commercial").length;
   const devCount = rows.filter((r) => r.kind === "development").length;
 
-  const top3 = useMemo(() => {
-    if (selectedBank) return [];
-    return rows
-      .filter(
-        (r) =>
-          (activeClass === "all" || r.kind === activeClass) &&
-          r.state === "decoded" &&
-          r.annualPercent,
-      )
-      .sort(
-        (a, b) => Number(b.annualPercent ?? 0) - Number(a.annualPercent ?? 0),
-      )
-      .slice(0, 3);
-  }, [rows, selectedBank, activeClass]);
-
   const filtered = useMemo(() => {
     const list = rows.filter((row) => {
       if (activeClass !== "all" && row.kind !== activeClass) return false;
@@ -143,7 +128,9 @@ export function SavingsView({
       demoBanner={releaseKind === "demo" ? <StitchDemoBanner /> : undefined}
     >
       <EditorialHeader
-        title={selectedBank ? `${selectedBank.name} savings` : "Savings accounts"}
+        title={
+          selectedBank ? `${selectedBank.name} savings` : "Savings accounts"
+        }
         meta={
           selectedBank
             ? `Checked ${verificationDate(checkedDate)}`
@@ -151,36 +138,6 @@ export function SavingsView({
         }
         right={<p className="st-rule-note">Quarterly payout unless noted</p>}
       />
-
-      {top3.length > 0 && (
-        <section aria-label="Top 3 savings rates" className="st-top3-strip">
-          {top3.map((item) => (
-            <Link
-              key={item.id}
-              href={`${home}/banks/${item.id}`}
-              className="st-top3-cell"
-            >
-              <div className="st-top3-left">
-                <BankMonogram id={item.id} name={item.name} tone="mint" />
-                <div className="st-top3-copy">
-                  <p className="st-top3-name">{item.name}</p>
-                  <p className="st-top3-sub">
-                    {item.minimumNpr === null
-                      ? "Min unconfirmed"
-                      : Number(item.minimumNpr) === 0
-                        ? "Min NPR 0"
-                        : `Min ${amountText(item.minimumNpr)}`}{" "}
-                    · {item.account ?? "Savings"}
-                  </p>
-                </div>
-              </div>
-              <span className="st-top3-val">
-                {numberText(item.annualPercent!, 2)}%
-              </span>
-            </Link>
-          ))}
-        </section>
-      )}
 
       {invalidBalance && (
         <div role="alert" className="st-notice-banner">
@@ -202,8 +159,8 @@ export function SavingsView({
                 setSearch(e.target.value);
                 setShowAll(false);
               }}
-              placeholder="Search banks or accounts..."
-              aria-label="Search savings accounts"
+              placeholder="Find a bank or account..."
+              aria-label="Find a bank or savings account"
             />
           </div>
 
@@ -245,9 +202,7 @@ export function SavingsView({
             </div>
           )}
 
-          <label
-            className={`st-check-pill${zeroMinOnly ? " is-checked" : ""}`}
-          >
+          <label className={`st-check-pill${zeroMinOnly ? " is-checked" : ""}`}>
             <input
               type="checkbox"
               checked={zeroMinOnly}
@@ -353,7 +308,9 @@ export function SavingsView({
                         </div>
                       </div>
                       <span className="st-row-mobile-val">
-                        {decoded ? `${numberText(row.annualPercent!, 2)}%` : "—"}
+                        {decoded
+                          ? `${numberText(row.annualPercent!, 2)}%`
+                          : "—"}
                       </span>
                     </div>
 
@@ -436,7 +393,10 @@ export function SavingsView({
                               : []),
                           ]}
                         />
-                        <div className="st-inline-links" style={{ marginTop: 10 }}>
+                        <div
+                          className="st-inline-links"
+                          style={{ marginTop: 10 }}
+                        >
                           {row.source && (
                             <a
                               href={row.source}
@@ -488,6 +448,9 @@ export function SavingsView({
           <span>
             Showing {visible.length} of {filtered.length} banks
           </span>
+          <Link href={`${home}/branches`} className="st-link-blue">
+            Check bank coverage areas
+          </Link>
           {q.length === 0 && filtered.length > DEFAULT_VISIBLE && (
             <StitchButton
               type="button"
@@ -495,7 +458,7 @@ export function SavingsView({
               size="sm"
               onClick={() => setShowAll(!showAll)}
             >
-              {showAll ? "Show top 12" : `Show all ${filtered.length}`}
+              {showAll ? "Show fewer" : `Show all ${filtered.length}`}
             </StitchButton>
           )}
         </div>

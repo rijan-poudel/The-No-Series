@@ -54,3 +54,7 @@ User research across `r/Nepal`, `r/technepal`, `r/NepalSocial` (1,658 collected 
 ## December index and annual fees
 
 The bilingual index puts bank lookup next to four product links. The receipt selector counts matching card and mobile fee events. The calendar opens the edition and section, and the source control opens the original bank publication. A direct link opens annual usage. Keep the entire site blue and neutral. The annual view orders complete estimates for the selected events and links to conditions in the full table. Unknown totals stay in the table. The daily document watch produces private working files locally and GitHub review artifacts, separate from the public read path.
+
+## Directory cleanup, 28 December 2026
+
+Product directories lead with one searchable, filterable list and remove separate Top 3 strips that repeated the same banks and figures. The dollar-card guide switches between issuance, reload and renewal views, grouping banks under shared fee amounts. Payment-fee estimates remain available below. Preserve each event's billing basis and native currency. Bank coverage links describe licensed coverage areas only; they do not claim that a bank has a nearby branch.

@@ -608,10 +608,12 @@ body {
 }
 
 .st-popover-below {
+  position: static;
+  margin-top: 10px;
+  left: auto;
+  transform: none;
   bottom: auto;
-  top: calc(100% + 10px);
-  left: 50%;
-  transform: translateX(-50%);
+  top: auto;
 }
 
 .st-hub-grid {
@@ -1296,6 +1298,7 @@ body {
 .st-cols-fd,
 .st-cols-sav,
 .st-cols-card,
+.st-cols-card-bank,
 .st-cols-mob,
 .st-cols-branch,
 .st-cols-cov {
@@ -1321,6 +1324,42 @@ body {
   .st-cols-cov {
     grid-template-columns: minmax(0, 1.6fr) repeat(4, minmax(0, 0.72fr));
   }
+}
+
+.st-fee-group + .st-fee-group {
+  border-top: 1px solid var(--hairline);
+}
+
+.st-fee-event-title {
+  margin: 0;
+  padding: 14px 24px 10px;
+  font-family: var(--font-headline);
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.st-fee-group-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 24px;
+  background: rgba(240, 240, 240, 0.45);
+  font-family: var(--font-headline);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.st-fee-group-title span {
+  color: var(--ink-muted);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .st-row-bank-cell {

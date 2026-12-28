@@ -4,10 +4,7 @@ import Link from "next/link";
 import { ChevronDown, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { TariffReading } from "../data/tariffs";
-import {
-  everydayTariffs,
-  type EverydayTariff,
-} from "../data/everyday-tariffs";
+import { everydayTariffs, type EverydayTariff } from "../data/everyday-tariffs";
 import { BankMonogram } from "./bank-avatar";
 import { amountText, moneyPath, numberText, t } from "./copy";
 import { RecheckNote } from "./freshness";
@@ -57,7 +54,11 @@ export function MobileBankingView({
 }: {
   initialView: "mobile" | "everyday";
   decodedDetails: MobileDecodedBank[];
-  missingBanks: { id: string; name: string; kind: "commercial" | "development" }[];
+  missingBanks: {
+    id: string;
+    name: string;
+    kind: "commercial" | "development";
+  }[];
   everydayInput: {
     atmRaw: string;
     indiaRaw: string;
@@ -123,9 +124,7 @@ export function MobileBankingView({
         ? pinCharges
             .map((pc) => {
               const amt =
-                Number(pc.value) === 0
-                  ? "Free"
-                  : amountText(pc.value, "NPR");
+                Number(pc.value) === 0 ? "Free" : amountText(pc.value, "NPR");
               if (pinCharges.length > 1) {
                 const ch =
                   pc.pinResetChannel === "self-service"
@@ -177,7 +176,10 @@ export function MobileBankingView({
     const list = allRows.filter((r) => {
       if (activeClass !== "all" && r.kind !== activeClass) return false;
       if (feeTier === "free" && r.annual !== 0) return false;
-      if (feeTier === "low" && !(r.annual !== null && r.annual > 0 && r.annual <= 250)) {
+      if (
+        feeTier === "low" &&
+        !(r.annual !== null && r.annual > 0 && r.annual <= 250)
+      ) {
         return false;
       }
       if (feeTier === "higher" && !(r.annual !== null && r.annual > 250)) {
@@ -206,17 +208,6 @@ export function MobileBankingView({
       return a.name.localeCompare(b.name);
     });
   }, [allRows, activeClass, feeTier, query, sortBy]);
-
-  const top3 = useMemo(() => {
-    return allRows
-      .filter(
-        (r) =>
-          (activeClass === "all" || r.kind === activeClass) &&
-          r.annual !== null,
-      )
-      .sort((a, b) => (a.annual as number) - (b.annual as number))
-      .slice(0, 3);
-  }, [allRows, activeClass]);
 
   const visible =
     showAll || query.trim().length > 0
@@ -256,37 +247,6 @@ export function MobileBankingView({
         </div>
       )}
 
-      {top3.length > 0 && (
-        <section aria-label="Lowest annual mobile fees" className="st-top3-strip">
-          {top3.map((item) => (
-            <Link
-              key={item.id}
-              href={`${home}/banks/${item.id}`}
-              className="st-top3-cell"
-            >
-              <div className="st-top3-left">
-                <BankMonogram id={item.id} name={item.name} tone="mint" />
-                <div className="st-top3-copy">
-                  <p className="st-top3-name">{item.name}</p>
-                  <p className="st-top3-sub">
-                    {item.signup === 0
-                      ? "Free sign-up"
-                      : item.signup !== null
-                        ? `Sign-up ${numberText(item.signup)}`
-                        : item.product}
-                  </p>
-                </div>
-              </div>
-              <span
-                className={`st-top3-val${item.annual === 0 ? " st-top3-val-mint" : ""}`}
-              >
-                {item.annual === 0 ? "Free" : `${numberText(item.annual!)}/yr`}
-              </span>
-            </Link>
-          ))}
-        </section>
-      )}
-
       <section aria-label="Mobile banking directory" className="st-dir-surface">
         <div className="st-toolbar">
           <div className="st-search-wrap">
@@ -301,8 +261,8 @@ export function MobileBankingView({
                 setQuery(e.target.value);
                 setShowAll(false);
               }}
-              placeholder="Search banks..."
-              aria-label="Search mobile banking tariffs"
+              placeholder="Find a bank..."
+              aria-label="Find a bank"
             />
           </div>
 
@@ -469,6 +429,9 @@ export function MobileBankingView({
           <span>
             Showing {visible.length} of {filtered.length} banks
           </span>
+          <Link href={`${home}/branches`} className="st-link-blue">
+            Check bank coverage areas
+          </Link>
           {query.trim().length === 0 && filtered.length > DEFAULT_VISIBLE && (
             <StitchButton
               type="button"
@@ -476,7 +439,7 @@ export function MobileBankingView({
               size="sm"
               onClick={() => setShowAll(!showAll)}
             >
-              {showAll ? "Show top 12" : `Show all ${filtered.length}`}
+              {showAll ? "Show fewer" : `Show all ${filtered.length}`}
             </StitchButton>
           )}
         </div>

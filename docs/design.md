@@ -18,10 +18,10 @@ The site is an **English-only**, borderless editorial comparison utility for all
 ## Screens (11 + developer route)
 
 1. **No Money Hub (`/money`)**: Task cards with real repo-derived stats + Bank Duel dock.
-2. **Park Money (`/money/fixed-deposits`)**: `12m FD` / `6m FD` / `3m FD` / `Savings` tabs, borderless Top 3 strip, unified filterable 37-bank table (search, class switcher, payout filter, sort, `Show all` toggle).
-3. **Savings Accounts (`/money/savings`)**: `Quarterly payout unless noted`, Top 3 strip, unified filterable table (search, class, `0 min only`, sort, expandable source/terms, balance checker).
-4. **Pay in Dollars (`/money/dollar-cards`)**: `NRB cap: USD 500/yr · 4-yr validity`, Top 3 strip, unified table (search, issuance tier, `Free reload`, `Free annual`, sort without mixing USD/NPR), folded Year-1 estimate.
-5. **Bank From My Phone (`/money/mobile-banking`)**: `IPS transfer: NPR 10 flat across banks`, Top 3 strip, unified 37-bank table (search, class, annual fee tier, sort), folded everyday cost estimate.
+2. **Park Money (`/money/fixed-deposits`)**: `12m FD` / `6m FD` / `3m FD` / `Savings` tabs, one filterable 37-bank table (search, class switcher, payout filter, sort, `Show all` toggle).
+3. **Savings Accounts (`/money/savings`)**: `Quarterly payout unless noted`, one filterable table (search, class, `0 min only`, sort, expandable source/terms, balance checker).
+4. **Pay in Dollars (`/money/dollar-cards`)**: `NRB cap: USD 500/yr · 4-yr validity`, one fee-event directory with Issuance / Reload / Renewal switcher, shared-amount groups, search and issuance tier, `Free reload` and `Free renewal` filters, plus a folded Year-1 estimate.
+5. **Bank From My Phone (`/money/mobile-banking`)**: `IPS transfer: NPR 10 flat across banks`, one 37-bank table (search, class, annual fee tier, sort), folded everyday cost estimate.
 6. **Compare 2 Banks (`/money/compare`)**: Centered heading, borderless duel selector with `#3F31D9` `vs` swap orb, `Bank A | Metric | Bank B` matrix highlighting strictly better same-unit values in `mint-ink`, folded detailed table.
 7. **Bank Detail (`/money/banks/[id]`)**: Inline metadata header (`ADBL · Class A · Est. ... · branches`) + `Compare` & `Report issue`, 4-column Key Numbers strip, Savings table with `Verified`/`Due recheck` dots, balanced 2-column FD + Dollar Card cards, 4-column Mobile & everyday ATM strip, compact metadata footer.
 8. **Branches & Help (`/money/branches`)**: `Nationwide coverage unless noted` + `Escalate via NRB Gunaso`, unified 37-bank table (search, class, coverage filter, sort; Regional shown inline; hover-revealed `Report` link), folded connectIPS branch-code search.

@@ -91,7 +91,9 @@ export function ParkMoneyView({
 }) {
   const initialTerm: 3 | 6 | 12 | 24 =
     term === 3 || term === 6 || term === 12 || term === 24 ? term : 12;
-  const [selectedTerm, setSelectedTerm] = useState<3 | 6 | 12 | 24>(initialTerm);
+  const [selectedTerm, setSelectedTerm] = useState<3 | 6 | 12 | 24>(
+    initialTerm,
+  );
   const [mode, setMode] = useState<"fd" | "sav">("fd");
   const [activeClass, setActiveClass] = useState<
     "all" | "commercial" | "development"
@@ -108,8 +110,7 @@ export function ParkMoneyView({
   const isDemo = releaseKind === "demo";
   const isSavings = mode === "sav";
 
-  const activeDirectory =
-    directoryByTerm?.[selectedTerm] ?? directoryBanks;
+  const activeDirectory = directoryByTerm?.[selectedTerm] ?? directoryBanks;
 
   function selectTerm(nextTerm: 3 | 6 | 12 | 24) {
     setMode("fd");
@@ -207,7 +208,11 @@ export function ParkMoneyView({
     const q = query.trim().toLowerCase();
     const list = rows.filter((r) => {
       if (activeClass !== "all" && r.kind !== activeClass) return false;
-      if (!isSavings && payoutFilter !== "all" && r.payoutKey !== payoutFilter) {
+      if (
+        !isSavings &&
+        payoutFilter !== "all" &&
+        r.payoutKey !== payoutFilter
+      ) {
         return false;
       }
       if (
@@ -243,27 +248,12 @@ export function ParkMoneyView({
     });
   }, [rows, activeClass, isSavings, payoutFilter, query, sortBy]);
 
-  const top3 = useMemo(() => {
-    return rows
-      .filter((r) => {
-        if (activeClass !== "all" && r.kind !== activeClass) return false;
-        if (!isSavings && payoutFilter !== "all" && r.payoutKey !== payoutFilter) {
-          return false;
-        }
-        return r.rate !== null;
-      })
-      .sort((a, b) => (b.rate ?? 0) - (a.rate ?? 0))
-      .slice(0, 3);
-  }, [rows, activeClass, isSavings, payoutFilter]);
-
   const visible =
     showAll || query.trim().length > 0
       ? filtered
       : filtered.slice(0, DEFAULT_VISIBLE);
 
   const termLabel = isSavings ? "Savings" : `${selectedTerm}m FD`;
-  const savCount = savingsItems.length;
-
   return (
     <StitchPage
       backHref={home}
@@ -271,13 +261,12 @@ export function ParkMoneyView({
     >
       <EditorialHeader
         title="Park money"
-        meta={
-          isSavings
-            ? `${savCount} banks with published savings rates`
-            : `${activeDirectory.length} banks · ${selectedTerm}m observed notices`
-        }
         right={
-          <div className="st-tabs" role="group" aria-label="Deposit product and term">
+          <div
+            className="st-tabs"
+            role="group"
+            aria-label="Deposit product and term"
+          >
             {([12, 6, 3] as const).map((m) => (
               <button
                 key={m}
@@ -311,38 +300,6 @@ export function ParkMoneyView({
         <p className="st-rule-note">{t("noVerifiedPicks")}</p>
       )}
 
-      {top3.length > 0 && (
-        <section
-          aria-label={`Top 3 ${termLabel} rates`}
-          className="st-top3-strip"
-        >
-          {top3.map((item) => (
-            <Link
-              key={item.id}
-              href={`${home}/banks/${item.id}`}
-              className="st-top3-cell"
-            >
-              <div className="st-top3-left">
-                <BankMonogram id={item.id} name={item.name} tone="mint" />
-                <div className="st-top3-copy">
-                  <p className="st-top3-name">{item.name}</p>
-                  <p className="st-top3-sub">
-                    {item.minText !== "—" &&
-                    item.minText !== "See bank" &&
-                    item.minText !== "Unconfirmed"
-                      ? `Min ${item.minText} · ${item.detailText}`
-                      : item.sub}
-                  </p>
-                </div>
-              </div>
-              <span className="st-top3-val">
-                {numberText(item.rateStr!, 2)}%
-              </span>
-            </Link>
-          ))}
-        </section>
-      )}
-
       <section aria-label="Deposit rates directory" className="st-dir-surface">
         <div className="st-toolbar">
           <div className="st-search-wrap">
@@ -357,8 +314,8 @@ export function ParkMoneyView({
                 setQuery(e.target.value);
                 setShowAll(false);
               }}
-              placeholder="Search banks..."
-              aria-label="Search banks"
+              placeholder="Find a bank..."
+              aria-label="Find a bank"
             />
           </div>
 
@@ -518,6 +475,9 @@ export function ParkMoneyView({
             Showing {visible.length} of {filtered.length} banks
           </span>
           <div className="st-inline-links">
+            <Link href={`${home}/branches`} className="st-link-blue">
+              Check bank coverage areas
+            </Link>
             {isSavings && (
               <Link href={`${home}/savings`} className="st-link-blue">
                 Open savings balance checker
@@ -530,7 +490,7 @@ export function ParkMoneyView({
                 size="sm"
                 onClick={() => setShowAll(!showAll)}
               >
-                {showAll ? "Show top 12" : `Show all ${filtered.length}`}
+                {showAll ? "Show fewer" : `Show all ${filtered.length}`}
               </StitchButton>
             )}
           </div>
@@ -540,7 +500,11 @@ export function ParkMoneyView({
       <details className="st-disclosure">
         <summary className="st-disclosure-sum">
           <span>Sources &amp; early withdrawal notes</span>
-          <ChevronDown size={18} className="st-disclosure-chev" aria-hidden="true" />
+          <ChevronDown
+            size={18}
+            className="st-disclosure-chev"
+            aria-hidden="true"
+          />
         </summary>
         <div className="st-disclosure-body">
           <p className="st-card-meta" style={{ marginTop: 12 }}>
@@ -548,7 +512,10 @@ export function ParkMoneyView({
             independent editorial review. Missing and unavailable notices remain
             unranked. Early withdrawal penalties and tax withholding rules are
             documented on the{" "}
-            <Link href={`${home}/resolve#fd-premature`} className="st-link-blue">
+            <Link
+              href={`${home}/resolve#fd-premature`}
+              className="st-link-blue"
+            >
               NRB guide
             </Link>{" "}
             and{" "}

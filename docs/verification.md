@@ -246,3 +246,19 @@ Mobile banking, savings and compare each gained the five-word fictional-data not
 The developer page overflowed to 1,585 px at 390 px once its instructions were opened. With the layout fix removed, the new narrow-page journey fails on that page, so the test covers the defect.
 
 Not verified: a native Nepali review of the shortened sentences, and word counts on a public release, whose real edition names are longer than those of the demo build. The README screenshots were recaptured from the demo journey.
+
+## Directory cleanup, 28 December 2026
+
+Removed repeated Top 3 strips from dollar cards, mobile banking, fixed deposits and savings. Each page now leads with its searchable list. Dollar cards switch between issuance, reload and renewal groups, with each shared fee amount shown once per group. Payment-fee estimates are called out below. Park Money no longer shows bank-count and observed-notice metadata beneath its title. Coverage links point to licensed areas and do not imply branch-level location matching.
+
+| Check | Result |
+| --- | --- |
+| Node runtime | Node 24.24.0 via fnm |
+| TypeScript | npm run typecheck passed |
+| Unit tests | npm test passed, 93 tests |
+| Editorial demo | npm run review:demo passed |
+| Browser journey | npm run test:e2e passed, one 11-screen Chromium suite covering filters, accessibility and mobile |
+| Fee grouping | Demo Chromium regression covers shared-value groups in issuance, reload and renewal views |
+| Prettier | Changed TypeScript and documentation files passed; stylesheet kept its existing formatting |
+
+The coverage page is regional licensing information rather than a nearby-branch locator.

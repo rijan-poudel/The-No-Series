@@ -18,8 +18,8 @@ import {
 } from "./stitch-primitives";
 
 type CardPickRow = ReturnType<typeof editorialPicks>["rows"][number];
-type SortMode = "total" | "issuance" | "reload";
 type IssuanceTier = "all" | "500" | "750" | "1000+" | "other";
+type FeeEvent = "issuance" | "reload" | "renewal";
 
 const DEFAULT_VISIBLE = 12;
 
@@ -51,7 +51,7 @@ export function DollarCardsView({
   const [tier, setTier] = useState<IssuanceTier>("all");
   const [freeReloadOnly, setFreeReloadOnly] = useState(false);
   const [freeRenewalOnly, setFreeRenewalOnly] = useState(false);
-  const [sortBy, setSortBy] = useState<SortMode>(
+  const [feeEvent, setFeeEvent] = useState<FeeEvent>(
     initialFee === "app" || initialFee === "branch" ? "reload" : "issuance",
   );
   const [query, setQuery] = useState("");
@@ -59,16 +59,6 @@ export function DollarCardsView({
 
   const home = moneyPath();
   const isDemo = releaseKind === "demo";
-
-  const scenarioTotalByBank = useMemo(() => {
-    const map = new Map<string, number | null>();
-    for (const res of scenarioResults) {
-      if (!res.incomplete && res.totalNpr !== null && (res.totalUsd === null || res.totalUsd === 0)) {
-        map.set(res.tariff.bankId, res.totalNpr);
-      }
-    }
-    return map;
-  }, [scenarioResults]);
 
   type CardDisplay = {
     id: string;
@@ -80,7 +70,6 @@ export function DollarCardsView({
     reloadUnit: "NPR" | "USD" | "percent" | null;
     renewal: number | null;
     renewalUnit: "NPR" | "USD" | null;
-    estYear1Npr: number | null;
   };
 
   const normalized: CardDisplay[] = useMemo(() => {
@@ -121,10 +110,9 @@ export function DollarCardsView({
           renewalCharge?.unit === "NPR" || renewalCharge?.unit === "USD"
             ? renewalCharge.unit
             : null,
-        estYear1Npr: scenarioTotalByBank.get(row.id) ?? null,
       };
     });
-  }, [cardRows, bankNames, scenarioTotalByBank]);
+  }, [cardRows, bankNames]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -143,11 +131,7 @@ export function DollarCardsView({
       ) {
         return false;
       }
-      if (
-        tier === "other" &&
-        c.issuanceUnit === "NPR" &&
-        c.issuance !== null
-      ) {
+      if (tier === "other" && c.issuanceUnit === "NPR" && c.issuance !== null) {
         return false;
       }
       if (
@@ -160,70 +144,85 @@ export function DollarCardsView({
       return true;
     });
 
+    const feeFor = (card: CardDisplay) =>
+      feeEvent === "issuance"
+        ? { value: card.issuance, unit: card.issuanceUnit }
+        : feeEvent === "reload"
+          ? { value: card.reload, unit: card.reloadUnit }
+          : { value: card.renewal, unit: card.renewalUnit };
+    const unitOrder: Record<string, number> = { NPR: 0, USD: 1, percent: 2 };
     return list.slice().sort((a, b) => {
-      if (sortBy === "total") {
-        if (a.estYear1Npr !== null && b.estYear1Npr !== null) {
-          if (a.estYear1Npr !== b.estYear1Npr) {
-            return a.estYear1Npr - b.estYear1Npr;
-          }
-        } else if (a.estYear1Npr !== null) {
-          return -1;
-        } else if (b.estYear1Npr !== null) {
-          return 1;
-        }
+      const aFee = feeFor(a);
+      const bFee = feeFor(b);
+      if (aFee.value === null || aFee.unit === null) {
+        return bFee.value === null || bFee.unit === null
+          ? a.bank.localeCompare(b.bank)
+          : 1;
       }
-      const aVal = sortBy === "reload" ? a.reload : a.issuance;
-      const bVal = sortBy === "reload" ? b.reload : b.issuance;
-      const aUnit = sortBy === "reload" ? a.reloadUnit : a.issuanceUnit;
-      const bUnit = sortBy === "reload" ? b.reloadUnit : b.issuanceUnit;
-      // Never mix USD and NPR when ranking
-      const aRankable = aVal !== null && aUnit === "NPR";
-      const bRankable = bVal !== null && bUnit === "NPR";
-      if (aRankable && bRankable) {
-        if (aVal !== bVal) return aVal - bVal;
-      } else if (aRankable) {
-        return -1;
-      } else if (bRankable) {
-        return 1;
+      if (bFee.value === null || bFee.unit === null) return -1;
+      if (aFee.unit !== bFee.unit) {
+        return (unitOrder[aFee.unit] ?? 3) - (unitOrder[bFee.unit] ?? 3);
       }
+      if (aFee.value !== bFee.value) return aFee.value - bFee.value;
       return a.bank.localeCompare(b.bank);
     });
-  }, [normalized, tier, freeReloadOnly, freeRenewalOnly, query, sortBy]);
-
-  const top3 = useMemo(() => {
-    return normalized
-      .filter((c) => c.issuance !== null && c.issuanceUnit === "NPR")
-      .sort((a, b) => (a.issuance as number) - (b.issuance as number))
-      .slice(0, 3);
-  }, [normalized]);
+  }, [normalized, tier, freeReloadOnly, freeRenewalOnly, query, feeEvent]);
 
   const visible =
     showAll || query.trim().length > 0
       ? filtered
       : filtered.slice(0, DEFAULT_VISIBLE);
 
-  const fmtCell = (
-    val: number | null,
-    unit: "NPR" | "USD" | "percent" | null,
-    tone: "default" | "issuance" = "default",
-  ) => {
-    if (val === null || unit === null) {
-      return <span className="st-val-muted">—</span>;
+  const feeGroups = useMemo(() => {
+    const groups = new Map<
+      string,
+      {
+        label: string;
+        unit: "NPR" | "USD" | "percent" | null;
+        value: number | null;
+        rows: CardDisplay[];
+      }
+    >();
+    for (const card of visible) {
+      const value =
+        feeEvent === "issuance"
+          ? card.issuance
+          : feeEvent === "reload"
+            ? card.reload
+            : card.renewal;
+      const unit =
+        feeEvent === "issuance"
+          ? card.issuanceUnit
+          : feeEvent === "reload"
+            ? card.reloadUnit
+            : card.renewalUnit;
+      const key =
+        value === null || unit === null ? "unconfirmed" : unit + ":" + value;
+      const label =
+        value === null || unit === null
+          ? "Unconfirmed"
+          : value === 0 && unit !== "percent"
+            ? "Free"
+            : unit === "percent"
+              ? numberText(value) + "%"
+              : unit + " " + numberText(value, unit === "USD" ? 2 : 0);
+      const group = groups.get(key) ?? { label, unit, value, rows: [] };
+      group.rows.push(card);
+      groups.set(key, group);
     }
-    if (val === 0 && unit !== "percent") {
-      return <span className="st-val-mint">Free</span>;
-    }
-    if (unit === "percent") return <span>{numberText(val)}%</span>;
-    if (unit === "USD") return <span>USD {numberText(val, 2)}</span>;
-    if (tone === "issuance") {
-      return (
-        <span className={val >= 1000 ? "st-val-tangerine" : "st-val-blue"}>
-          {numberText(val)}
-        </span>
-      );
-    }
-    return <span>{numberText(val)}</span>;
-  };
+    const unitOrder: Record<string, number> = { NPR: 0, USD: 1, percent: 2 };
+    return [...groups.values()].sort((a, b) => {
+      if (a.unit === null && b.unit === null) {
+        return a.label.localeCompare(b.label);
+      }
+      if (a.unit === null) return 1;
+      if (b.unit === null) return -1;
+      if (a.unit !== b.unit) {
+        return (unitOrder[a.unit] ?? 3) - (unitOrder[b.unit] ?? 3);
+      }
+      return (a.value ?? 0) - (b.value ?? 0);
+    });
+  }, [visible, feeEvent]);
 
   // Group Year-1 estimates strictly by currency regime — never rank USD-only
   // schedules at "0 NPR" ahead of NPR-denominated cards.
@@ -291,50 +290,24 @@ export function DollarCardsView({
 
   const reloadsLabel = scenarioQuery.creloads ?? "4";
   const paymentsLabel = scenarioQuery.cpayments ?? "12";
+  const feeEventLabel =
+    feeEvent === "issuance"
+      ? "Issuance"
+      : feeEvent === "reload"
+        ? "Reload"
+        : "Renewal";
 
   return (
     <StitchPage
       backHref={home}
       demoBanner={isDemo ? <StitchDemoBanner /> : undefined}
     >
-      <EditorialHeader
-        title="Pay in dollars"
-        meta={`${normalized.length} decoded commercial bank schedules`}
-        right={
-          <p className="st-rule-note">NRB cap: USD 500/yr · 4-yr validity</p>
-        }
-      />
+      <EditorialHeader title="Pay in dollars" />
 
-      {top3.length > 0 && (
-        <section
-          aria-label="Lowest NPR issuance fees"
-          className="st-top3-strip"
-        >
-          {top3.map((c) => (
-            <Link
-              key={c.id}
-              href={`${home}/banks/${c.id}`}
-              className="st-top3-cell"
-            >
-              <div className="st-top3-left">
-                <BankMonogram id={c.id} name={c.bank} tone="mint" />
-                <div className="st-top3-copy">
-                  <p className="st-top3-name">{c.bank}</p>
-                  <p className="st-top3-sub">
-                    {c.cardName}
-                    {c.reload === 0 ? " · Free reload" : ""}
-                  </p>
-                </div>
-              </div>
-              <span
-                className={`st-top3-val${c.issuance === 0 ? " st-top3-val-mint" : ""}`}
-              >
-                {c.issuance === 0 ? "Free" : numberText(c.issuance!)}
-              </span>
-            </Link>
-          ))}
-        </section>
-      )}
+      <p className="st-rule-note">
+        Banks are grouped by the selected fee. Payment fees can change the
+        Year-1 total; open the estimate below.
+      </p>
 
       <section aria-label="Dollar card directory" className="st-dir-surface">
         <div className="st-toolbar">
@@ -350,8 +323,8 @@ export function DollarCardsView({
                 setQuery(e.target.value);
                 setShowAll(false);
               }}
-              placeholder="Search banks or card names..."
-              aria-label="Search dollar cards"
+              placeholder="Find a bank or card..."
+              aria-label="Find a bank or dollar card"
             />
           </div>
 
@@ -396,26 +369,28 @@ export function DollarCardsView({
                 setShowAll(false);
               }}
             />
-            <span>Free annual</span>
+            <span>Free renewal</span>
           </label>
 
-          <select
-            className="st-select"
-            aria-label="Sort cards"
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortMode)}
-          >
-            <option value="total">Lowest total cost</option>
-            <option value="issuance">Lowest issuance</option>
-            <option value="reload">Lowest reload</option>
-          </select>
-        </div>
-
-        <div className="st-col-head st-cols-card" aria-hidden="true">
-          <span>Bank &amp; card</span>
-          <span>Issuance (NPR)</span>
-          <span>Reload</span>
-          <span className="st-text-right">Annual / renewal</span>
+          <div className="st-seg" role="group" aria-label="Fee type">
+            {(
+              [
+                ["issuance", "Issuance"],
+                ["reload", "Reload"],
+                ["renewal", "Renewal"],
+              ] as const
+            ).map(([event, label]) => (
+              <button
+                key={event}
+                type="button"
+                className={`st-seg-btn${feeEvent === event ? " is-active" : ""}`}
+                aria-pressed={feeEvent === event}
+                onClick={() => setFeeEvent(event)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {visible.length === 0 ? (
@@ -425,66 +400,39 @@ export function DollarCardsView({
           />
         ) : (
           <div>
-            {visible.map((c) => (
-              <div className="st-row st-cols-card" key={c.id}>
-                <div className="st-row-bank-cell">
-                  <div className="st-row-bank-main">
-                    <BankMonogram
-                      id={c.id}
-                      name={c.bank}
-                      tone={
-                        c.issuanceUnit === "NPR" &&
-                        c.issuance !== null &&
-                        c.issuance <= 500
-                          ? "mint"
-                          : c.issuanceUnit === "NPR" &&
-                              c.issuance !== null &&
-                              c.issuance >= 1000
-                            ? "tangerine"
-                            : "blue"
-                      }
-                    />
-                    <div className="st-row-bank-copy">
-                      <Link
-                        href={`${home}/banks/${c.id}`}
-                        className="st-row-bank-link"
-                      >
-                        {c.bank}
-                      </Link>
-                      <span className="st-row-sub">
-                        {c.cardName}
-                        {sortBy === "total" && c.estYear1Npr !== null
-                          ? ` · Est. Yr 1: ${amountText(String(c.estYear1Npr), "NPR")}`
-                          : ""}
-                      </span>
+            <h2 className="st-fee-event-title">{feeEventLabel} fees</h2>
+            {feeGroups.map((group) => (
+              <section
+                className="st-fee-group"
+                aria-label={group.label + ", " + group.rows.length + " cards"}
+                key={group.label}
+              >
+                <h3 className="st-fee-group-title">
+                  {group.label}
+                  <span>
+                    {group.rows.length}{" "}
+                    {group.rows.length === 1 ? "card" : "cards"}
+                  </span>
+                </h3>
+                {group.rows.map((c) => (
+                  <div className="st-row st-cols-card-bank" key={c.id}>
+                    <div className="st-row-bank-cell">
+                      <div className="st-row-bank-main">
+                        <BankMonogram id={c.id} name={c.bank} tone="blue" />
+                        <div className="st-row-bank-copy">
+                          <Link
+                            href={`${home}/banks/${c.id}`}
+                            className="st-row-bank-link"
+                          >
+                            {c.bank}
+                          </Link>
+                          <span className="st-row-sub">{c.cardName}</span>
+                        </div>
+                      </div>
                     </div>
                   </div>
-                  <span className="st-row-mobile-val">
-                    {c.issuance !== null && c.issuanceUnit === "NPR"
-                      ? c.issuance === 0
-                        ? "Free"
-                        : `NPR ${numberText(c.issuance)}`
-                      : c.issuance !== null && c.issuanceUnit === "USD"
-                        ? `USD ${numberText(c.issuance, 2)}`
-                        : "—"}
-                  </span>
-                </div>
-
-                <div className="st-row-kv">
-                  <span className="st-row-mobile-label">Issuance</span>
-                  {fmtCell(c.issuance, c.issuanceUnit, "issuance")}
-                </div>
-
-                <div className="st-row-kv">
-                  <span className="st-row-mobile-label">Reload</span>
-                  {fmtCell(c.reload, c.reloadUnit)}
-                </div>
-
-                <div className="st-row-kv st-text-right">
-                  <span className="st-row-mobile-label">Annual / renewal</span>
-                  {fmtCell(c.renewal, c.renewalUnit)}
-                </div>
-              </div>
+                ))}
+              </section>
             ))}
           </div>
         )}
@@ -493,6 +441,9 @@ export function DollarCardsView({
           <span>
             Showing {visible.length} of {filtered.length} decoded schedules
           </span>
+          <Link href={`${home}/branches`} className="st-link-blue">
+            Check bank coverage areas
+          </Link>
           {query.trim().length === 0 && filtered.length > DEFAULT_VISIBLE && (
             <StitchButton
               type="button"
@@ -500,7 +451,7 @@ export function DollarCardsView({
               size="sm"
               onClick={() => setShowAll(!showAll)}
             >
-              {showAll ? "Show top 12" : `Show all ${filtered.length}`}
+              {showAll ? "Show fewer" : `Show all ${filtered.length}`}
             </StitchButton>
           )}
         </div>

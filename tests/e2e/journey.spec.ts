@@ -128,6 +128,35 @@ test("dollar card results filter cleanly by fee type and format", async ({
   await expect(page.locator(".rank-row").first()).toBeVisible();
 });
 
+test("fee groups share amounts and park money omits summary metadata", async ({
+  page,
+}) => {
+  await page.goto("/money/fixed-deposits?term=3&payout=maturity");
+  await expect(page.locator(".st-ed-meta")).toHaveCount(0);
+
+  await page.goto("/money/dollar-cards?fee=issuance&form=virtual");
+  await page.getByLabel("Issuance fee tier").selectOption("500");
+
+  const group = page.locator(".st-fee-group");
+  await expect(group).toHaveCount(1);
+  await expect(
+    page.getByRole("heading", { name: "Issuance fees", exact: true }),
+  ).toBeVisible();
+  await expect(group.locator(".st-fee-group-title")).toContainText("NPR 500");
+  await expect(group.getByText("Issuance", { exact: true })).toHaveCount(0);
+
+  for (const event of ["Reload", "Renewal"]) {
+    await page.getByRole("button", { name: event, exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: event + " fees", exact: true }),
+    ).toBeVisible();
+    await expect(page.locator(".st-fee-group").first()).toBeVisible();
+    await expect(
+      page.locator(".st-fee-group .st-row-mobile-label"),
+    ).toHaveCount(0);
+  }
+});
+
 test("two-slot searchable bank picker operates by keyboard and compares two banks", async ({
   page,
 }) => {
