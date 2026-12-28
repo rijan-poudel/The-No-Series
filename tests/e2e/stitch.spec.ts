@@ -4,6 +4,10 @@ import { expect, test, type Page } from "@playwright/test";
 const axe = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 
 async function checkA11y(page: Page) {
+  await page.evaluate(async () => {
+    const anims = document.getAnimations?.() ?? [];
+    await Promise.all(anims.map((a) => a.finished.catch(() => undefined)));
+  });
   await page.addScriptTag({ path: axe });
   const violations = await page.evaluate(async () => {
     const tool = (
@@ -63,8 +67,11 @@ test("Borderless editorial 11-screen suite: 100vh hub, zero fluff, filters, a11y
   await page.goto("/money");
   await page.evaluate(() => document.fonts.ready);
   await expect(
-    page.getByRole("heading", { name: "What do you need to do with your money?" }),
+    page.getByRole("heading", { name: /No\s*Money/ }),
   ).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(
+    "What do you need to do with your money?",
+  );
   await expect(page.locator(".st-task-card")).toHaveCount(3);
   await expect(page.locator(".st-duel-dock")).toBeVisible();
   await checkCleanCopy(page, "/money");

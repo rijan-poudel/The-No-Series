@@ -12,7 +12,7 @@ The site is an **English-only**, borderless editorial comparison utility for all
 ## Shell & navigation
 
 - **Zero navbar, zero bottom site footer**: No persistent top navigation bar or bottom site footer renders on any route.
-- **Hub (`/money`)**: Centered `[No] Money` mark above `What do you need to do with your money?`, three equal-height graphic task cards (`Park money`, `Pay in dollars`, `Bank from my phone`), and a floating Bank Duel dock (`vs` orb swaps A/B, instant preview popover, methodology link popover) fitting within `100svh` on desktop (`>=768px`).
+- **Hub (`/money`)**: Prominent `[No] Money` logo centerpiece with live check date, elevated Bank Duel comparison bar right below the logo (`vs` orb swaps A/B, instant preview popover), three interactive category cards (`Park money`, `Pay in dollars`, `Bank from my phone`) with `Explore` cues and subtle hover/entrance motion (respecting `prefers-reduced-motion`), and a quiet single-row quick-links strip fitting within `100svh` on desktop (`>=768px`).
 - **Inner screens**: Top row with `Back` button (white `rounded-md`, hovers to `#0A0A0A`) on the left and `[No] Money` on the right, followed by a bare editorial `<h1>` header directly on `#F2F2F4`.
 
 ## Screens (11 + developer route)

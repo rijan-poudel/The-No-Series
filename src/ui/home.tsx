@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Info, X } from "lucide-react";
-import { moneyPath, numberText, t } from "./copy";
+import { ArrowRight, X } from "lucide-react";
+import { moneyPath, numberText } from "./copy";
 import { verificationDate } from "./verification-date";
 
 export type HubDuelBank = {
@@ -40,9 +40,7 @@ export function MoneyHome({
 
   const [bankAId, setBankAId] = useState(defaultA);
   const [bankBId, setBankBId] = useState(defaultB);
-  const [openPopover, setOpenPopover] = useState<"none" | "duel" | "info">(
-    "none",
-  );
+  const [previewOpen, setPreviewOpen] = useState(false);
   const dockRef = useRef<HTMLDivElement>(null);
 
   const bankA = duelBanks.find((b) => b.id === bankAId) ?? duelBanks[0];
@@ -50,7 +48,7 @@ export function MoneyHome({
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpenPopover("none");
+      if (e.key === "Escape") setPreviewOpen(false);
     }
     function onClick(e: MouseEvent) {
       if (
@@ -58,7 +56,7 @@ export function MoneyHome({
         e.target instanceof Node &&
         !dockRef.current.contains(e.target)
       ) {
-        setOpenPopover("none");
+        setPreviewOpen(false);
       }
     }
     document.addEventListener("keydown", onKey);
@@ -93,80 +91,25 @@ export function MoneyHome({
   return (
     <div className="st-hub">
       <div className="st-hub-inner">
-        <section aria-labelledby="hero-heading" className="st-hub-hero">
-          <div className="st-brand">
-            <span className="st-brand-mark" aria-hidden="true">
+        {/* Centered brand logo centerpiece */}
+        <section aria-labelledby="hero-heading" className="st-hub-hero st-rise">
+          <h1 id="hero-heading" className="st-hub-logo" aria-label="No Money">
+            <span className="st-hub-logo-mark" aria-hidden="true">
               No
             </span>
-            <span className="st-brand-name">Money</span>
-          </div>
-          <h1 id="hero-heading">What do you need to do with your money?</h1>
+            <span className="st-hub-logo-word" aria-hidden="true">
+              Money
+            </span>
+          </h1>
+          <p className="st-hub-sub">
+            {numberText(bankCount)} banks in Nepal. Official rates &amp; fees,
+            checked {verificationDate(checkedDate)}.
+          </p>
         </section>
 
-        <section aria-label="Money tasks" className="st-hub-grid">
-          <Link
-            href={home + "/fixed-deposits?term=12&payout=maturity"}
-            className="st-task-card"
-          >
-            <div className="st-task-media">
-              <img
-                src="/images/hero-park-money.jpg"
-                alt="Fixed deposits and savings"
-              />
-            </div>
-            <div className="st-task-body">
-              <div className="st-task-copy">
-                <h2>{t("intentParkTitle")}</h2>
-                <p className="st-task-stat">{parkStat}</p>
-              </div>
-              <span className="st-task-arrow" aria-hidden="true">
-                <ArrowRight size={16} />
-              </span>
-            </div>
-          </Link>
-
-          <Link
-            href={home + "/dollar-cards?fee=issuance&form=virtual"}
-            className="st-task-card"
-          >
-            <div className="st-task-media">
-              <img
-                src="/images/hero-dollar-card.jpg"
-                alt="Prepaid dollar cards"
-              />
-            </div>
-            <div className="st-task-body">
-              <div className="st-task-copy">
-                <h2>{t("intentDollarTitle")}</h2>
-                <p className="st-task-stat">{dollarStat}</p>
-              </div>
-              <span className="st-task-arrow" aria-hidden="true">
-                <ArrowRight size={16} />
-              </span>
-            </div>
-          </Link>
-
-          <Link href={home + "/mobile-banking"} className="st-task-card">
-            <div className="st-task-media">
-              <img
-                src="/images/hero-mobile-bank.jpg"
-                alt="Mobile banking fees"
-              />
-            </div>
-            <div className="st-task-body">
-              <div className="st-task-copy">
-                <h2>{t("intentMobileTitle")}</h2>
-                <p className="st-task-stat">{mobileStat}</p>
-              </div>
-              <span className="st-task-arrow" aria-hidden="true">
-                <ArrowRight size={16} />
-              </span>
-            </div>
-          </Link>
-        </section>
-
-        <div className="st-duel-dock-wrap">
-          <div className="st-duel-dock" ref={dockRef}>
+        {/* Primary action: Compare any 2 banks right in the hero zone */}
+        <div className="st-duel-dock-wrap st-rise st-rise-1">
+          <div className="st-duel-dock st-duel-dock-hero" ref={dockRef}>
             <select
               aria-label="Select first bank to compare"
               className="st-duel-select"
@@ -204,35 +147,21 @@ export function MoneyHome({
 
             <button
               type="button"
-              aria-expanded={openPopover === "duel"}
+              aria-expanded={previewOpen}
               aria-controls="duel-result-popover"
-              onClick={() =>
-                setOpenPopover(openPopover === "duel" ? "none" : "duel")
-              }
+              onClick={() => setPreviewOpen((v) => !v)}
               className="st-duel-go"
             >
               <span>Compare</span>
+              <ArrowRight size={15} aria-hidden="true" />
             </button>
 
-            <button
-              type="button"
-              aria-expanded={openPopover === "info"}
-              aria-controls="dock-info-popover"
-              aria-label="Methodology and data info"
-              onClick={() =>
-                setOpenPopover(openPopover === "info" ? "none" : "info")
-              }
-              className="st-duel-info"
-            >
-              <Info size={17} aria-hidden="true" />
-            </button>
-
-            {openPopover === "duel" && bankA && bankB && (
+            {previewOpen && bankA && bankB && (
               <div
                 id="duel-result-popover"
                 role="dialog"
                 aria-label="Instant bank comparison"
-                className="st-popover st-popover-center"
+                className="st-popover st-popover-below"
               >
                 <div className="st-popover-head">
                   <span className="st-popover-title">
@@ -242,7 +171,7 @@ export function MoneyHome({
                     type="button"
                     aria-label="Close comparison"
                     className="st-popover-close"
-                    onClick={() => setOpenPopover("none")}
+                    onClick={() => setPreviewOpen(false)}
                   >
                     <X size={16} aria-hidden="true" />
                   </button>
@@ -283,58 +212,96 @@ export function MoneyHome({
                     href={`${home}/compare?a=${encodeURIComponent(bankA.id)}&b=${encodeURIComponent(bankB.id)}`}
                     className="st-popover-link"
                   >
-                    <span>Full comparison</span>
+                    <span>Full side-by-side matrix</span>
                     <ArrowRight size={14} aria-hidden="true" />
-                  </Link>
-                </div>
-              </div>
-            )}
-
-            {openPopover === "info" && (
-              <div
-                id="dock-info-popover"
-                role="dialog"
-                aria-label="About No Money"
-                className="st-popover st-popover-end"
-              >
-                <div className="st-popover-head">
-                  <span className="st-popover-title">Independent data</span>
-                  <span className="st-disclosure-count">
-                    <time dateTime={checkedDate}>
-                      {verificationDate(checkedDate)}
-                    </time>
-                  </span>
-                </div>
-
-                <p className="st-popover-copy">
-                  {numberText(bankCount)} banks in Nepal. No sponsored rankings,
-                  no affiliate links.
-                </p>
-
-                <div className="st-info-links">
-                  <Link href={home + "/savings"} className="st-info-chip">
-                    Savings
-                  </Link>
-                  <Link href={home + "/branches"} className="st-info-chip">
-                    Branches
-                  </Link>
-                  <Link href={home + "/resolve"} className="st-info-chip">
-                    NRB Gunaso
-                  </Link>
-                  <Link href={home + "/coverage"} className="st-info-chip">
-                    Coverage
-                  </Link>
-                  <Link href={home + "/methodology"} className="st-info-chip">
-                    Methodology
-                  </Link>
-                  <Link href={home + "/agents"} className="st-info-chip">
-                    Developers
                   </Link>
                 </div>
               </div>
             )}
           </div>
         </div>
+
+        {/* 3 interactive category cards */}
+        <section
+          aria-label="Explore bank rates and fees"
+          className="st-hub-grid st-rise st-rise-2"
+        >
+          <Link
+            href={home + "/fixed-deposits?term=12&payout=maturity"}
+            className="st-task-card"
+          >
+            <div className="st-task-media">
+              <img
+                src="/images/hero-park-money.jpg"
+                alt="Fixed deposits and savings"
+              />
+            </div>
+            <div className="st-task-body">
+              <div className="st-task-copy">
+                <h2>Park money</h2>
+                <p className="st-task-stat">{parkStat}</p>
+              </div>
+              <span className="st-task-cta-pill">
+                <span>Explore</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </span>
+            </div>
+          </Link>
+
+          <Link
+            href={home + "/dollar-cards?fee=issuance&form=virtual"}
+            className="st-task-card"
+          >
+            <div className="st-task-media">
+              <img
+                src="/images/hero-dollar-card.jpg"
+                alt="Prepaid dollar cards"
+              />
+            </div>
+            <div className="st-task-body">
+              <div className="st-task-copy">
+                <h2>Pay in dollars</h2>
+                <p className="st-task-stat">{dollarStat}</p>
+              </div>
+              <span className="st-task-cta-pill">
+                <span>Explore</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </span>
+            </div>
+          </Link>
+
+          <Link href={home + "/mobile-banking"} className="st-task-card">
+            <div className="st-task-media">
+              <img
+                src="/images/hero-mobile-bank.jpg"
+                alt="Mobile banking fees"
+              />
+            </div>
+            <div className="st-task-body">
+              <div className="st-task-copy">
+                <h2>Bank from my phone</h2>
+                <p className="st-task-stat">{mobileStat}</p>
+              </div>
+              <span className="st-task-cta-pill">
+                <span>Explore</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </span>
+            </div>
+          </Link>
+        </section>
+
+        {/* Quiet single-row quick links */}
+        <nav
+          aria-label="More tools"
+          className="st-hub-links st-rise st-rise-3"
+        >
+          <Link href={home + "/savings"}>Savings</Link>
+          <Link href={home + "/branches"}>Branches</Link>
+          <Link href={home + "/resolve"}>NRB Gunaso</Link>
+          <Link href={home + "/coverage"}>Coverage</Link>
+          <Link href={home + "/methodology"}>Methodology</Link>
+          <Link href={home + "/agents"}>Developers</Link>
+        </nav>
       </div>
     </div>
   );

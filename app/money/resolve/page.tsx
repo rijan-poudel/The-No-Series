@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import { callMcpTool } from "../../../src/mcp/client";
 import type {
   BankCatchRule,
@@ -18,7 +19,6 @@ import { pageMetadata } from "../../../src/ui/page-metadata";
 import {
   EditorialHeader,
   StitchButton,
-  StitchCard,
   StitchDisclosure,
   StitchKvList,
   StitchLinkAction,
@@ -37,79 +37,77 @@ export async function generateMetadata() {
 const checklists = [
   {
     id: "atm-no-cash",
-    title: "ATM debited your account but did not dispense cash",
+    title: "ATM debited but no cash dispensed",
     steps: [
-      "Keep the ATM slip (or SMS debit alert screenshot), note the exact time, ATM terminal ID/location, and whether it was your bank's ATM or another bank's ATM.",
-      "File a dispute with your card-issuing bank immediately and record the ticket or reference number.",
-      "Reconciliation across interbank ATM switches usually takes a few working days; if unresolved, escalate to NRB Gunaso with the bank's reference number.",
+      "Save the slip or SMS debit alert with time and ATM ID.",
+      "File a dispute with your card-issuing bank and keep the ticket ID.",
+      "Escalate to NRB Gunaso if not reconciled within working days.",
     ],
   },
   {
     id: "wallet-transfer-stuck",
-    title: "Money deducted during eSewa, Khalti, connectIPS or QR transfer",
+    title: "Failed eSewa, Khalti, connectIPS or QR transfer",
     steps: [
-      "Do not immediately retry the exact same payment multiple times before checking your bank statement—duplicate attempts can debit twice.",
-      "Save the bank transaction reference ID, timestamp, and receiver details. Report the failed debit to your bank first.",
-      "If the amount is not auto-reversed within the settlement window, request a written status update before escalating to NRB.",
+      "Do not retry immediately before checking your statement.",
+      "Send the transaction reference ID to your bank first.",
+      "Ask for a written status update before escalating to NRB.",
     ],
   },
   {
     id: "unexpected-fee",
-    title: "Unexpected annual, SMS, card or PIN reset fee deducted",
+    title: "Unexpected annual, SMS, card or PIN reset fee",
     steps: [
-      "Check the bank's official Standard Tariff of Charges (linked on each bank profile) to confirm whether the charge matches your account plan.",
-      "Confirm whether the deduction is an annual installment for a 4- or 5-year debit card, an e-commerce activation fee, or an optional SMS bundle.",
-      "If a fee was charged for an unrequested service or exceeds the published schedule, ask the Grievance Officer for a reversal citing the tariff section.",
+      "Match the charge against your bank's official tariff schedule.",
+      "Check if it is an installment debit card fee or optional bundle.",
+      "Request reversal from the Grievance Officer citing the tariff section.",
     ],
   },
   {
     id: "account-freeze-kyc",
-    title: "Account frozen or debit-restricted (Cyber inquiry or KYC hold)",
+    title: "Account frozen or KYC restricted",
     steps: [
-      "Ask the bank in writing whether the restriction is a routine KYC/dormancy hold or a law-enforcement freeze, and request the reference letter or case number.",
-      "For KYC or dormancy holds, verify via official channels only—never click SMS/Viber links asking for passwords or OTPs.",
-      "For P2P/third-party transfer freezes, gather statements, invoices, or chat proof showing the source of funds before visiting the bank.",
+      "Ask in writing whether it is a KYC hold or law-enforcement freeze.",
+      "Verify only through official branches or numbers—never SMS links.",
+      "Prepare statements or invoices showing source of funds if needed.",
     ],
   },
   {
     id: "otp-abroad",
-    title: "Using mobile banking & receiving bank OTPs while abroad",
+    title: "Mobile banking & OTPs while abroad",
     steps: [
-      "Before leaving Nepal, activate international roaming on your registered NTC or Ncell SIM and log in to your apps while still in Nepal.",
-      "Incoming SMS (including OTPs) is normally free on active international roaming, but keep the SIM topped up periodically so it is never recycled.",
-      "Some banks publish international-number mobile banking options—check your bank's tariff schedule before departure.",
+      "Turn on international roaming on your registered SIM before leaving.",
+      "Keep the SIM topped up so it stays active for incoming OTP SMS.",
+      "Check your bank's international-number fee if switching numbers.",
     ],
   },
   {
     id: "cheque-bounce-minor",
-    title: "Cheque dishonoured (bounced) or depositing a cheque for a minor",
+    title: "Bounced cheque or minor account cheque",
     steps: [
-      "Keep the official Cheque Return Memo / slip from the bank each time a bounced cheque is presented before initiating formal steps.",
-      "Paying accounts also face published insufficient-balance return penalties listed in each bank's tariff schedule.",
-      "Account-payee cheques issued in a minor's name generally require a minor savings account with guardian KYC or reissuance.",
+      "Collect the official Cheque Return Memo each time a cheque bounces.",
+      "Paying accounts may face published insufficient-balance return fees.",
+      "Account-payee cheques for minors usually need guardian KYC or reissue.",
     ],
   },
   {
     id: "remittance-wise-tds",
-    title: "Foreign freelance income, Wise/Payoneer, Nostro deductions & 5% TDS",
+    title: "Foreign freelance income, SWIFT deductions & 5% TDS",
     steps: [
-      "Even when inward credit is listed as Free/Nil, SWIFT transfers marked SHA or BEN allow intermediary deductions.",
-      "Local NPR payouts via remittance partners may not be flagged as foreign-currency export earnings for automatic 5% TDS deduction the way direct SWIFT credits are.",
-      "Keep client contracts, invoices, and SWIFT credit advices together so bank and tax records match.",
+      "SWIFT SHA/BEN transfers allow intermediary fees even when credit is free.",
+      "Local NPR partner payouts may not auto-deduct 5% export TDS.",
+      "Keep contracts, invoices, and SWIFT credit advices together.",
     ],
   },
 ] as const;
 
-function RuleDisclosure({
+function RuleRow({
   id,
   title,
-  intro,
   rules,
   bankNames,
 }: {
   id: string;
   title: string;
-  intro: string;
   rules: readonly BankCatchRule[];
   bankNames: Map<string, string>;
 }) {
@@ -117,38 +115,42 @@ function RuleDisclosure({
   const today = nepalDate(new Date());
   const banks = new Set(rules.map((rule) => rule.bankId)).size;
   return (
-    <StitchDisclosure
-      id={id}
-      title={title}
-      count={`${numberText(banks)} ${t("banksUnit")}`}
-    >
-      <p className="st-card-meta" style={{ marginTop: 12, marginBottom: 8 }}>
-        {intro}
-      </p>
-      <StitchKvList
-        items={rules.map((rule) => ({
-          key: rule.bankId + ":" + rule.section,
-          label: (
-            <Link href={`${base}/banks/${rule.bankId}`}>
-              {bankNames.get(rule.bankId) ?? rule.bankId}
-            </Link>
-          ),
-          sub: (
-            <>
-              <a href={rule.source} rel="noreferrer" className="st-link-blue">
-                {local(rule.edition)} · {rule.section}
-              </a>
-              <RecheckNote
-                checkedOn={readingCheckedOn(rule)}
-                kind="tariff"
-                today={today}
-              />
-            </>
-          ),
-          value: local(rule.summary),
-        }))}
-      />
-    </StitchDisclosure>
+    <details id={id} className="st-acc-item">
+      <summary className="st-acc-sum">
+        <span className="st-acc-title">
+          <span>{title}</span>
+          <span className="st-acc-count">
+            {numberText(banks)} {t("banksUnit")}
+          </span>
+        </span>
+        <ChevronDown size={16} className="st-acc-chev" aria-hidden="true" />
+      </summary>
+      <div className="st-acc-body">
+        <StitchKvList
+          items={rules.map((rule) => ({
+            key: rule.bankId + ":" + rule.section,
+            label: (
+              <Link href={`${base}/banks/${rule.bankId}`}>
+                {bankNames.get(rule.bankId) ?? rule.bankId}
+              </Link>
+            ),
+            sub: (
+              <>
+                <a href={rule.source} rel="noreferrer" className="st-link-blue">
+                  {local(rule.edition)} · {rule.section}
+                </a>
+                <RecheckNote
+                  checkedOn={readingCheckedOn(rule)}
+                  kind="tariff"
+                  today={today}
+                />
+              </>
+            ),
+            value: local(rule.summary),
+          }))}
+        />
+      </div>
+    </details>
   );
 }
 
@@ -195,6 +197,23 @@ export default async function Resolve({
   const base = "/money";
   const submitted = (...names: string[]) =>
     names.some((name) => fields[name] !== undefined);
+  const anyCalcSubmitted = submitted(
+    "cc_bal",
+    "cc_rate",
+    "cc_months",
+    "loan_amt",
+    "loan_old",
+    "loan_new",
+    "loan_yrs",
+    "loan_mode",
+    "loan_orig_admin",
+    "loan_admin",
+    "loan_fixed",
+    "up_loan",
+    "up_collat",
+    "up_admin",
+  );
+
   const catalog = await callMcpTool<CatalogCatchesOutput>("money_get_catalog");
   const bankNames = new Map<string, string>(
     catalog.banks.map((b) => [b.id, b.name]),
@@ -256,10 +275,10 @@ export default async function Resolve({
   });
 
   return (
-    <StitchPage backHref="/money">
+    <StitchPage backHref="/money" narrow>
       <EditorialHeader
         title="Problems & NRB Gunaso"
-        meta="Escalation steps, checklists, and fee catches"
+        meta={`${nrbGunaso.email} · ${nrbGunaso.phones[0]}`}
         right={
           <StitchLinkAction
             href={nrbGunaso.portalUrl}
@@ -267,430 +286,441 @@ export default async function Resolve({
             size="sm"
             external
           >
-            Open NRB Gunaso portal
+            Open NRB Gunaso
           </StitchLinkAction>
         }
       />
 
-      {/* Single borderless white divided 3-step escalation path */}
+      {/* Crisp 3-step escalation path inside one borderless surface */}
       <StitchStepsSurface
         steps={[
           {
             title: "Written complaint",
-            body: "File a complaint with your branch or bank email and keep the ticket number, slip, and timestamp.",
+            body: "File with your branch or bank email and save the ticket number.",
           },
           {
-            title: "Grievance Handling Officer",
-            body: "If unresolved after 7 days, escalate in writing to your bank's named Grievance Handling Officer.",
+            title: "Grievance Officer",
+            body: "Escalate after 7 days to your bank's Grievance Handling Officer.",
           },
           {
             title: "NRB Gunaso portal",
-            body: `Attach transaction proof (${nrbGunaso.maxAttachment} max) and file with Nepal Rastra Bank.`,
+            body: `Upload proof (${nrbGunaso.maxAttachment} max) directly at gunaso.nrb.org.np.`,
           },
         ]}
       />
 
-      <StitchCard title="NRB Gunaso contact">
-        <StitchKvList
-          columns={2}
-          items={[
-            {
-              key: "portal",
-              label: "Portal",
-              value: (
-                <a
-                  href={nrbGunaso.portalUrl}
-                  rel="noreferrer"
-                  className="st-link-blue"
-                >
-                  {nrbGunaso.portalUrl}
-                </a>
-              ),
-            },
-            {
-              key: "unit",
-              label: local(nrbGunaso.unit.en),
-              value: `${nrbGunaso.email} · ${nrbGunaso.phones.join(" · ")}`,
-            },
-          ]}
-        />
-      </StitchCard>
+      {/* Unified checklists card — zero floating card soup */}
+      <section aria-label="Common issues" className="st-acc-group">
+        <div className="st-acc-head">
+          <h2>Common issues</h2>
+          <span className="st-acc-count">{checklists.length} guides</span>
+        </div>
+        {checklists.map((item) => (
+          <details key={item.id} id={item.id} className="st-acc-item">
+            <summary className="st-acc-sum">
+              <span className="st-acc-title">{item.title}</span>
+              <ChevronDown
+                size={16}
+                className="st-acc-chev"
+                aria-hidden="true"
+              />
+            </summary>
+            <div className="st-acc-body">
+              <ol className="st-checklist">
+                {item.steps.map((step, idx) => (
+                  <li key={idx}>{step}</li>
+                ))}
+              </ol>
+            </div>
+          </details>
+        ))}
+      </section>
 
-      <div className="st-disclosure-stack">
-        <StitchDisclosure
-          id="grievance-directory"
-          title="Bank Grievance Handling Officers"
-          count={`${numberText(bankGrievanceSources.length)} banks`}
-        >
-          <StitchKvList
-            items={bankGrievanceSources.map((entry) => ({
-              key: entry.bankId,
-              label: (
-                <Link href={`${base}/banks/${entry.bankId}`}>
-                  {bankNames.get(entry.bankId) ?? entry.bankId}
-                </Link>
-              ),
-              sub: local(entry.checkedAt),
-              value: (
-                <span className="st-inline-links" style={{ justifyContent: "flex-end" }}>
-                  <a
-                    href={entry.portalUrl}
-                    rel="noreferrer"
-                    className="st-link-blue"
+      {/* Unified officers & fee catch rules */}
+      <section aria-label="Officers and fee rules" className="st-acc-group">
+        <div className="st-acc-head">
+          <h2>Officers &amp; fee catches</h2>
+          <span className="st-acc-count">6 references</span>
+        </div>
+        <details id="grievance-directory" className="st-acc-item">
+          <summary className="st-acc-sum">
+            <span className="st-acc-title">
+              <span>Bank Grievance Handling Officers</span>
+              <span className="st-acc-count">
+                {numberText(bankGrievanceSources.length)} banks
+              </span>
+            </span>
+            <ChevronDown size={16} className="st-acc-chev" aria-hidden="true" />
+          </summary>
+          <div className="st-acc-body">
+            <StitchKvList
+              items={bankGrievanceSources.map((entry) => ({
+                key: entry.bankId,
+                label: (
+                  <Link href={`${base}/banks/${entry.bankId}`}>
+                    {bankNames.get(entry.bankId) ?? entry.bankId}
+                  </Link>
+                ),
+                sub: local(entry.checkedAt),
+                value: (
+                  <span
+                    className="st-inline-links"
+                    style={{ justifyContent: "flex-end" }}
                   >
-                    Officer page
-                  </a>
-                  {entry.secondaryUrl && (
                     <a
-                      href={entry.secondaryUrl}
+                      href={entry.portalUrl}
                       rel="noreferrer"
                       className="st-link-blue"
                     >
-                      Dispute portal
+                      Officer page
                     </a>
-                  )}
-                </span>
-              ),
-            }))}
-          />
-        </StitchDisclosure>
-
-        {checklists.map((item) => (
-          <StitchDisclosure key={item.id} id={item.id} title={item.title}>
-            <ul className="st-checklist" style={{ marginTop: 12 }}>
-              {item.steps.map((step, idx) => (
-                <li key={idx}>{step}</li>
-              ))}
-            </ul>
-          </StitchDisclosure>
-        ))}
-      </div>
-
-      <StitchCard
-        id="debt-checks"
-        headingId="debt-checks-heading"
-        title={t("debtChecksTitle")}
-      >
-        <div
-          className="st-calc-block"
-          role="group"
-          aria-labelledby="cc-sim-heading"
-        >
-          <h3 id="cc-sim-heading">{t("ccSimTitle")}</h3>
-          <form
-            className="st-form-grid st-form-grid-4"
-            action={base + "/resolve#cc-sim-heading"}
-          >
-            <label className="st-field">
-              <span>{t("ccSimBalance")}</span>
-              <input
-                name="cc_bal"
-                inputMode="numeric"
-                defaultValue={String(ccBal)}
-              />
-            </label>
-            <label className="st-field">
-              <span>{t("ccSimRate")}</span>
-              <select name="cc_rate" defaultValue={String(ccRate)}>
-                <option value="2">2.0% (24% p.a.)</option>
-                <option value="2.5">2.5% (30% p.a.)</option>
-                <option value="3">3.0% (36% p.a.)</option>
-              </select>
-            </label>
-            <label className="st-field">
-              <span>{t("ccSimMonths")}</span>
-              <input
-                name="cc_months"
-                inputMode="numeric"
-                defaultValue={String(ccMonths)}
-              />
-            </label>
-            <StitchButton variant="primary">{t("ccSimSubmit")}</StitchButton>
-          </form>
-
-          {submitted("cc_bal", "cc_rate", "cc_months") && (
-            <div className="st-calc-result">
-              <StitchKvList
-                items={[
-                  {
-                    key: "cc-int",
-                    label: `${t("ccInterestLabel")} · ${t("ccMinDueShort")} (12 ${t("monthsUnit")})`,
-                    value: amountText(ccSim.minDueSnapshot.interestPaidNpr),
-                  },
-                  {
-                    key: "cc-end",
-                    label: t("ccEndingBalance"),
-                    value: amountText(ccSim.minDueSnapshot.endingBalanceNpr),
-                  },
-                  {
-                    key: "cc-fix-m",
-                    label: `${t("ccMonthlyInstallment")} · ${t("ccFixedShort")} (${numberText(ccMonths)} ${t("monthsUnit")})`,
-                    value: amountText(ccSim.fixedPayoff.monthlyPaymentNpr),
-                  },
-                  ...(ccSim.interestSavedOverLifetimeNpr !== null
-                    ? [
-                        {
-                          key: "cc-save",
-                          label: t("ccInterestSaved"),
-                          value: amountText(ccSim.interestSavedOverLifetimeNpr),
-                        },
-                      ]
-                    : []),
-                ]}
-              />
-            </div>
-          )}
-        </div>
-
-        <div
-          className="st-calc-block"
-          role="group"
-          aria-labelledby="loan-swap-heading"
-        >
-          <h3 id="loan-swap-heading">{t("loanSwapTitle")}</h3>
-          <form
-            className="st-form-grid st-form-grid-4"
-            action={base + "/resolve#loan-swap-heading"}
-          >
-            <label className="st-field">
-              <span>{t("loanSwapPrincipal")}</span>
-              <input
-                name="loan_amt"
-                inputMode="numeric"
-                defaultValue={String(loanAmt)}
-              />
-            </label>
-            <label className="st-field">
-              <span>{t("loanSwapOldRate")}</span>
-              <input
-                name="loan_old"
-                inputMode="decimal"
-                defaultValue={String(loanOld)}
-              />
-            </label>
-            <label className="st-field">
-              <span>{t("loanSwapNewRate")}</span>
-              <input
-                name="loan_new"
-                inputMode="decimal"
-                defaultValue={String(loanNew)}
-              />
-            </label>
-            <label className="st-field">
-              <span>{t("loanSwapYears")}</span>
-              <input
-                name="loan_yrs"
-                inputMode="decimal"
-                defaultValue={String(loanYrs)}
-              />
-            </label>
-            <label className="st-field">
-              <span>{t("loanSwapMode")}</span>
-              <select name="loan_mode" defaultValue={loanMode}>
-                <option value="swap">{t("loanSwapModeSwap")}</option>
-                <option value="prepay">{t("loanSwapModePrepay")}</option>
-                <option value="rate_change">
-                  {t("loanSwapModeRateChange")}
-                </option>
-              </select>
-            </label>
-            <label className="st-field">
-              <span>{t("loanSwapOldAdmin")}</span>
-              <select
-                name="loan_orig_admin"
-                defaultValue={String(loanOrigAdmin)}
-              >
-                <option value="0.5">{t("adminRateEv")}</option>
-                <option value="0.75">{t("adminRateCommercial")}</option>
-                <option value="1">{t("adminRateDev")}</option>
-              </select>
-            </label>
-            <label className="st-field">
-              <span>{t("loanSwapNewAdmin")}</span>
-              <input
-                name="loan_admin"
-                inputMode="decimal"
-                defaultValue={String(loanAdmin)}
-              />
-            </label>
-            <div
-              style={{
-                gridColumn: "1 / -1",
-                display: "flex",
-                flexWrap: "wrap",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 12,
-                paddingTop: 4,
-              }}
-            >
-              <label className="st-check-row">
-                <input
-                  type="checkbox"
-                  name="loan_fixed"
-                  value="yes"
-                  defaultChecked={loanFixed}
-                />
-                <span>{t("loanSwapFixed")}</span>
-              </label>
-              <StitchButton variant="primary">
-                {t("loanSwapSubmit")}
-              </StitchButton>
-            </div>
-          </form>
-
-          {submitted(
-            "loan_amt",
-            "loan_old",
-            "loan_new",
-            "loan_yrs",
-            "loan_mode",
-            "loan_orig_admin",
-            "loan_admin",
-            "loan_fixed",
-          ) && (
-            <div className="st-calc-result">
-              <StitchKvList
-                items={[
-                  {
-                    key: "exit",
-                    label: t("loanSwapExitFee"),
-                    value: swapCheck.nrbPrepaymentExempt
-                      ? t("loanSwapExemptBadge")
-                      : `${amountText(swapCheck.exitPenaltyNpr)} (${numberText(swapCheck.exitPenaltyPercent, 3)}%)`,
-                  },
-                  {
-                    key: "admin",
-                    label: t("loanSwapAdminCost"),
-                    value: amountText(swapCheck.newBankAdminFeeNpr),
-                  },
-                  {
-                    key: "total",
-                    label: t("loanSwapTotalCost"),
-                    value: amountText(swapCheck.totalSwitchCostNpr),
-                  },
-                  {
-                    key: "be",
-                    label: t("loanSwapBreakEven"),
-                    value:
-                      swapCheck.breakEvenMonths === null
-                        ? t(
-                            loanMode === "prepay"
-                              ? "loanSwapPrepayNote"
-                              : "loanSwapNoSaving",
-                          )
-                        : `${numberText(swapCheck.breakEvenMonths)} ${t("monthsUnit")}`,
-                  },
-                ]}
-              />
-            </div>
-          )}
-        </div>
-
-        <div
-          className="st-calc-block"
-          role="group"
-          aria-labelledby="loan-upfront-heading"
-        >
-          <h3 id="loan-upfront-heading">{t("loanUpfrontTitle")}</h3>
-          <form
-            className="st-form-grid st-form-grid-4"
-            action={base + "/resolve#loan-upfront-heading"}
-          >
-            <label className="st-field">
-              <span>{t("loanSwapPrincipal")}</span>
-              <input
-                name="up_loan"
-                inputMode="numeric"
-                defaultValue={String(upLoan)}
-              />
-            </label>
-            <label className="st-field">
-              <span>{t("loanUpfrontCollateral")}</span>
-              <input
-                name="up_collat"
-                inputMode="numeric"
-                defaultValue={String(upCollat)}
-              />
-            </label>
-            <label className="st-field">
-              <span>{t("loanUpfrontAdminPct")}</span>
-              <select name="up_admin" defaultValue={String(upAdmin)}>
-                <option value="0.5">{t("adminRateEv")}</option>
-                <option value="0.75">{t("adminRateCommercial")}</option>
-                <option value="1">{t("adminRateDev")}</option>
-              </select>
-            </label>
-            <StitchButton variant="primary">
-              {t("loanUpfrontSubmit")}
-            </StitchButton>
-          </form>
-
-          {submitted("up_loan", "up_collat", "up_admin") && (
-            <div className="st-calc-result">
-              <StitchKvList
-                items={[
-                  {
-                    key: "up-admin",
-                    label: t("loanUpfrontAdminFee"),
-                    value: `${amountText(upfrontEstimate.adminFeeNpr)} (${numberText(upfrontEstimate.adminFeePercent, 2)}%)`,
-                  },
-                  {
-                    key: "up-val",
-                    label: t("loanUpfrontValFee"),
-                    value: amountText(upfrontEstimate.adblValuationFeeNpr),
-                  },
-                  {
-                    key: "up-total",
-                    label: t("loanUpfrontTotal"),
-                    value: amountText(
-                      upfrontEstimate.totalAdminPlusValuationNpr,
-                    ),
-                  },
-                ]}
-              />
-            </div>
-          )}
-        </div>
-      </StitchCard>
-
-      <div className="st-disclosure-stack">
-        <RuleDisclosure
+                    {entry.secondaryUrl && (
+                      <a
+                        href={entry.secondaryUrl}
+                        rel="noreferrer"
+                        className="st-link-blue"
+                      >
+                        Dispute portal
+                      </a>
+                    )}
+                  </span>
+                ),
+              }))}
+            />
+          </div>
+        </details>
+        <RuleRow
           id="fd-premature"
-          title={t("fdPrematureTitle")}
-          intro={t("fdPrematureIntro")}
+          title="FD premature withdrawal rules"
           rules={fdPrematureRules}
           bankNames={bankNames}
         />
-        <RuleDisclosure
+        <RuleRow
           id="inward-remit"
-          title={t("inwardRemitTitle")}
-          intro={t("inwardRemitIntro")}
+          title="SWIFT & inward remittance deductions"
           rules={inwardRemittanceRules}
           bankNames={bankNames}
         />
-        <RuleDisclosure
+        <RuleRow
           id="cheque-account"
-          title={t("chequeAccountTitle")}
-          intro={t("chequeAccountIntro")}
+          title="Cheque return & account closure fees"
           rules={chequeAndAccountRules}
           bankNames={bankNames}
         />
-        <RuleDisclosure
+        <RuleRow
           id="credit-card-catches"
-          title={t("creditCardCatchTitle")}
-          intro={t("creditCardCatchIntro")}
+          title="Credit card interest & cash advances"
           rules={creditCardCatchRules}
           bankNames={bankNames}
         />
-        <RuleDisclosure
+        <RuleRow
           id="loan-catches"
-          title={t("loanAndValTitle")}
-          intro={t("loanAndValIntro")}
+          title="Loan admin, valuation & prepayment fees"
           rules={loanAndValuationRules}
           bankNames={bankNames}
         />
-      </div>
+      </section>
+
+      {/* Calculators tucked neatly away unless opened or submitted */}
+      <StitchDisclosure
+        id="debt-checks"
+        title="Card & loan cost calculators"
+        count="3 tools"
+        defaultOpen={anyCalcSubmitted}
+      >
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 16,
+            marginTop: 12,
+          }}
+        >
+          <div
+            className="st-calc-block"
+            role="group"
+            aria-labelledby="cc-sim-heading"
+          >
+            <h3 id="cc-sim-heading">{t("ccSimTitle")}</h3>
+            <form
+              className="st-form-grid st-form-grid-4"
+              action={base + "/resolve#cc-sim-heading"}
+            >
+              <label className="st-field">
+                <span>{t("ccSimBalance")}</span>
+                <input
+                  name="cc_bal"
+                  inputMode="numeric"
+                  defaultValue={String(ccBal)}
+                />
+              </label>
+              <label className="st-field">
+                <span>{t("ccSimRate")}</span>
+                <select name="cc_rate" defaultValue={String(ccRate)}>
+                  <option value="2">2.0% (24% p.a.)</option>
+                  <option value="2.5">2.5% (30% p.a.)</option>
+                  <option value="3">3.0% (36% p.a.)</option>
+                </select>
+              </label>
+              <label className="st-field">
+                <span>{t("ccSimMonths")}</span>
+                <input
+                  name="cc_months"
+                  inputMode="numeric"
+                  defaultValue={String(ccMonths)}
+                />
+              </label>
+              <StitchButton variant="primary">{t("ccSimSubmit")}</StitchButton>
+            </form>
+
+            {submitted("cc_bal", "cc_rate", "cc_months") && (
+              <div className="st-calc-result">
+                <StitchKvList
+                  items={[
+                    {
+                      key: "cc-int",
+                      label: `${t("ccInterestLabel")} · ${t("ccMinDueShort")} (12 ${t("monthsUnit")})`,
+                      value: amountText(ccSim.minDueSnapshot.interestPaidNpr),
+                    },
+                    {
+                      key: "cc-end",
+                      label: t("ccEndingBalance"),
+                      value: amountText(ccSim.minDueSnapshot.endingBalanceNpr),
+                    },
+                    {
+                      key: "cc-fix-m",
+                      label: `${t("ccMonthlyInstallment")} · ${t("ccFixedShort")} (${numberText(ccMonths)} ${t("monthsUnit")})`,
+                      value: amountText(ccSim.fixedPayoff.monthlyPaymentNpr),
+                    },
+                    ...(ccSim.interestSavedOverLifetimeNpr !== null
+                      ? [
+                          {
+                            key: "cc-save",
+                            label: t("ccInterestSaved"),
+                            value: amountText(
+                              ccSim.interestSavedOverLifetimeNpr,
+                            ),
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
+              </div>
+            )}
+          </div>
+
+          <div
+            className="st-calc-block"
+            role="group"
+            aria-labelledby="loan-swap-heading"
+          >
+            <h3 id="loan-swap-heading">{t("loanSwapTitle")}</h3>
+            <form
+              className="st-form-grid st-form-grid-4"
+              action={base + "/resolve#loan-swap-heading"}
+            >
+              <label className="st-field">
+                <span>{t("loanSwapPrincipal")}</span>
+                <input
+                  name="loan_amt"
+                  inputMode="numeric"
+                  defaultValue={String(loanAmt)}
+                />
+              </label>
+              <label className="st-field">
+                <span>{t("loanSwapOldRate")}</span>
+                <input
+                  name="loan_old"
+                  inputMode="decimal"
+                  defaultValue={String(loanOld)}
+                />
+              </label>
+              <label className="st-field">
+                <span>{t("loanSwapNewRate")}</span>
+                <input
+                  name="loan_new"
+                  inputMode="decimal"
+                  defaultValue={String(loanNew)}
+                />
+              </label>
+              <label className="st-field">
+                <span>{t("loanSwapYears")}</span>
+                <input
+                  name="loan_yrs"
+                  inputMode="decimal"
+                  defaultValue={String(loanYrs)}
+                />
+              </label>
+              <label className="st-field">
+                <span>{t("loanSwapMode")}</span>
+                <select name="loan_mode" defaultValue={loanMode}>
+                  <option value="swap">{t("loanSwapModeSwap")}</option>
+                  <option value="prepay">{t("loanSwapModePrepay")}</option>
+                  <option value="rate_change">
+                    {t("loanSwapModeRateChange")}
+                  </option>
+                </select>
+              </label>
+              <label className="st-field">
+                <span>{t("loanSwapOldAdmin")}</span>
+                <select
+                  name="loan_orig_admin"
+                  defaultValue={String(loanOrigAdmin)}
+                >
+                  <option value="0.5">{t("adminRateEv")}</option>
+                  <option value="0.75">{t("adminRateCommercial")}</option>
+                  <option value="1">{t("adminRateDev")}</option>
+                </select>
+              </label>
+              <label className="st-field">
+                <span>{t("loanSwapNewAdmin")}</span>
+                <input
+                  name="loan_admin"
+                  inputMode="decimal"
+                  defaultValue={String(loanAdmin)}
+                />
+              </label>
+              <div
+                style={{
+                  gridColumn: "1 / -1",
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 12,
+                  paddingTop: 4,
+                }}
+              >
+                <label className="st-check-row">
+                  <input
+                    type="checkbox"
+                    name="loan_fixed"
+                    value="yes"
+                    defaultChecked={loanFixed}
+                  />
+                  <span>{t("loanSwapFixed")}</span>
+                </label>
+                <StitchButton variant="primary">
+                  {t("loanSwapSubmit")}
+                </StitchButton>
+              </div>
+            </form>
+
+            {submitted(
+              "loan_amt",
+              "loan_old",
+              "loan_new",
+              "loan_yrs",
+              "loan_mode",
+              "loan_orig_admin",
+              "loan_admin",
+              "loan_fixed",
+            ) && (
+              <div className="st-calc-result">
+                <StitchKvList
+                  items={[
+                    {
+                      key: "exit",
+                      label: t("loanSwapExitFee"),
+                      value: swapCheck.nrbPrepaymentExempt
+                        ? t("loanSwapExemptBadge")
+                        : `${amountText(swapCheck.exitPenaltyNpr)} (${numberText(swapCheck.exitPenaltyPercent, 3)}%)`,
+                    },
+                    {
+                      key: "admin",
+                      label: t("loanSwapAdminCost"),
+                      value: amountText(swapCheck.newBankAdminFeeNpr),
+                    },
+                    {
+                      key: "total",
+                      label: t("loanSwapTotalCost"),
+                      value: amountText(swapCheck.totalSwitchCostNpr),
+                    },
+                    {
+                      key: "be",
+                      label: t("loanSwapBreakEven"),
+                      value:
+                        swapCheck.breakEvenMonths === null
+                          ? t(
+                              loanMode === "prepay"
+                                ? "loanSwapPrepayNote"
+                                : "loanSwapNoSaving",
+                            )
+                          : `${numberText(swapCheck.breakEvenMonths)} ${t("monthsUnit")}`,
+                    },
+                  ]}
+                />
+              </div>
+            )}
+          </div>
+
+          <div
+            className="st-calc-block"
+            role="group"
+            aria-labelledby="loan-upfront-heading"
+          >
+            <h3 id="loan-upfront-heading">{t("loanUpfrontTitle")}</h3>
+            <form
+              className="st-form-grid st-form-grid-4"
+              action={base + "/resolve#loan-upfront-heading"}
+            >
+              <label className="st-field">
+                <span>{t("loanSwapPrincipal")}</span>
+                <input
+                  name="up_loan"
+                  inputMode="numeric"
+                  defaultValue={String(upLoan)}
+                />
+              </label>
+              <label className="st-field">
+                <span>{t("loanUpfrontCollateral")}</span>
+                <input
+                  name="up_collat"
+                  inputMode="numeric"
+                  defaultValue={String(upCollat)}
+                />
+              </label>
+              <label className="st-field">
+                <span>{t("loanUpfrontAdminPct")}</span>
+                <select name="up_admin" defaultValue={String(upAdmin)}>
+                  <option value="0.5">{t("adminRateEv")}</option>
+                  <option value="0.75">{t("adminRateCommercial")}</option>
+                  <option value="1">{t("adminRateDev")}</option>
+                </select>
+              </label>
+              <StitchButton variant="primary">
+                {t("loanUpfrontSubmit")}
+              </StitchButton>
+            </form>
+
+            {submitted("up_loan", "up_collat", "up_admin") && (
+              <div className="st-calc-result">
+                <StitchKvList
+                  items={[
+                    {
+                      key: "up-admin",
+                      label: t("loanUpfrontAdminFee"),
+                      value: `${amountText(upfrontEstimate.adminFeeNpr)} (${numberText(upfrontEstimate.adminFeePercent, 2)}%)`,
+                    },
+                    {
+                      key: "up-val",
+                      label: t("loanUpfrontValFee"),
+                      value: amountText(upfrontEstimate.adblValuationFeeNpr),
+                    },
+                    {
+                      key: "up-total",
+                      label: t("loanUpfrontTotal"),
+                      value: amountText(
+                        upfrontEstimate.totalAdminPlusValuationNpr,
+                      ),
+                    },
+                  ]}
+                />
+              </div>
+            )}
+          </div>
+        </div>
+      </StitchDisclosure>
     </StitchPage>
   );
 }

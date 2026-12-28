@@ -161,7 +161,8 @@ test("built English-only pages render through Next's server without a listening 
   const hub = await render("/money");
   assert.equal(hub.status, 200);
   assert.match(hub.html, /<html lang="en"/);
-  assert.match(hub.html, /What do you need to do with your money\?/);
+  assert.match(hub.html, /No<\/span>[\s\S]*?Money/);
+  assert.doesNotMatch(hub.html, /What do you need to do with your money\?/);
   assert.doesNotMatch(hub.html, /7\.10%|Alder Example|Fictional data/);
 
   // Park Money (zero traditional navbar and zero bottom site footer)
