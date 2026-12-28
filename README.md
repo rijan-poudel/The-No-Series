@@ -1,28 +1,30 @@
 # No. 01 — Money
 
-The No Series is an independent guide to Nepali fixed deposits, dollar cards and mobile banking fees. Bank profiles collect available fee breakdowns. The mobile banking guide compares registration, annual service and PIN reset charges from identified bank schedules. Readers choose a category, learn what to watch for and request a verified pick for a specific criterion. The public app contains zero approved financial offers. The separate local demonstration has fictional offers, visible sample labels and example evidence.
+The No Series is an independent, English-only guide to Nepal fixed deposits, savings accounts, prepaid dollar cards, and mobile banking fees. The public app displays only dated official evidence and decoded fee schedules — never invented rates or sponsored rankings. Unapproved financial offers stay marked pending/unconfirmed, while the local demonstration mode (`MONEY_DEMO=1`) clearly labels fictional sample data.
 
-The bank directory covers all 37 Class A and B institutions in the mid-October 2026 NRB register. Open a profile for its head office, licensed area, official publisher and available fee readings. Compare banks opens a two-bank worksheet. Best by use groups reviewed offers by deposit payout and card fee event. Both journeys are available in English and Nepali.
+The bank directory covers all 37 Class A and B institutions in the mid-October 2026 NRB register. Five core pages implement the Google Stitch design system using real repository data and self-hosted fonts (`Space Grotesk`, `Inter`, and `IBM Plex Mono`).
 
-Read the [next-version coverage plan](docs/next-version.md) for implemented features, source coverage and outstanding review work.
+Read the [next-version coverage plan](docs/next-version.md) for source coverage and outstanding review work.
 
 [Engineering case study — design decisions, walkthrough and verification](docs/CASE_STUDY.md)
 
-## See the application
+## Screenshots
 
-These screenshots were captured locally in Chromium on 19 December 2026.
+Captured locally in Chromium against the live production build of `main`.
 
-![Desktop bank comparison homepage](docs/screenshots/home.png)
+### No Money Hub (`/money`)
 
-### Fixed deposit comparison (fictional demo)
+![No Money Hub desktop with three task cards and floating bank duel capsule](docs/screenshots/home.png)
 
-![Example fixed deposit result with visible fictional-data warning](docs/screenshots/demo-fd-results.png)
+### Park Money (`/money/fixed-deposits`)
 
-### Nepali mobile experience
+![Park Money fixed deposits and savings directory across 37 banks](docs/screenshots/park-money.png)
 
-<img src="docs/screenshots/mobile-ne.png" width="320" alt="Nepali fixed deposit result with its answer card and rate chart">
+### Compare 2 Banks (`/money/compare`)
 
-The example rates in the demonstration screenshot are fictional, not current bank offers.
+![Compare 2 Banks side-by-side winner matrix on desktop](docs/screenshots/compare.png)
+
+<img src="docs/screenshots/compare-mobile.png" width="320" alt="Compare 2 Banks side-by-side winner matrix on 390px mobile">
 
 ## Run it
 
@@ -30,37 +32,32 @@ Use Node 24 and npm with the checked-in lockfile.
 
 ```sh
 npm ci
-MONEY_DEMO=1 npm run dev
+npm run dev
 ```
 
-Open `http://localhost:3000` for the bilingual demonstration. Try a 12-month fixed deposit with interest paid at maturity, then open its source. For dollar cards, compare app and branch reload fees separately. The local demonstration is dated 23 November 2026. Open Coverage → Source review walkthrough to step through a fictional notice, approval, publication and suppression. Run `npm run dev` with the demo flag unset to see unseeded public behavior.
+Open `http://localhost:3000/money`. Run `MONEY_DEMO=1 npm run dev` to inspect the clearly labeled local demonstration dataset. Legacy `/en/*` and `/ne/*` paths permanently redirect (`308`) to `/money/*`.
 
 ```sh
 npm run typecheck
 npm test
 npm run review:demo
-npm run review:intake -- evidence/fd-pilot-2026-11-23.json
 npm run build
 npm run test:production
 npx playwright install chromium
 npm run test:e2e
-MONEY_E2E_PUBLIC=1 npm run test:e2e
 ```
 
-| Area                                                | Path                                          |
-| --------------------------------------------------- | --------------------------------------------- |
-| Pages and localized navigation                      | `app/[locale]/money`                          |
-| Comparison API                                      | `app/api/v1/compare/[product]/route.ts`       |
-| Typed calculation engine and scenarios              | `src/domain`                                  |
-| Fixture releases and public repository              | `src/data`                                    |
-| Editorial simulation                                | `npm run review:demo`                         |
-| PostgreSQL rollout and checks                       | `db/001_evidence.sql`, `db/test_evidence.sql` |
-| Requirements, editorial operations and verification | `docs/`                                       |
+| Area                                       | Path                                          |
+| ------------------------------------------ | --------------------------------------------- |
+| App routes (English-only)                  | `app/money`                                   |
+| Legacy locale redirects (`/en/*`, `/ne/*`) | `app/en`, `app/ne`                            |
+| Design tokens & Stitch styles              | `app/tokens.css`, `app/stitch.css`            |
+| Comparison API                             | `app/api/v1/compare/[product]/route.ts`       |
+| Typed calculation engine and scenarios     | `src/domain`                                  |
+| Evidence, catalogs, and fixtures           | `src/data`                                    |
+| Editorial simulation                       | `npm run review:demo`                         |
+| Stitch UI components                       | `src/ui`                                      |
+| PostgreSQL rollout and checks              | `db/001_evidence.sql`, `db/test_evidence.sql` |
+| Requirements and verification docs         | `docs/`                                       |
 
-The app uses a POST body for comparison scenarios and keeps draft inputs and pins in the current browser visit. It needs no Supabase project for local development or the unseeded public build. See [the rollout runbook](docs/operations.md) before connecting an approved dataset.
-
-## Work with a coding agent
-
-Open this folder in Codex. The [project instructions](AGENTS.md) and [agent setup guide](docs/agent-development.md) cover the local demo, JSON comparison tool, and verification commands. The [blueprint](docs/nepal_banking_comparison_blueprint.md) and [master build prompt](no01_money_coding_agent_prompt.md) are saved in the project.
-
-The [current design direction](docs/design.md) defines the editorial journey and ranking scope.
+The app uses a POST body for comparison scenarios and needs no Supabase project for local development or the unseeded public build. See [the rollout runbook](docs/operations.md) before connecting an approved dataset.

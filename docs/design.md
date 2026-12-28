@@ -1,38 +1,25 @@
 # Money design direction
 
-The site is a bilingual editorial guide to Nepal banking products. Start with search and four product shortcuts. Show one practical catch on the category page. Ask only which comparison matters. After the reader chooses, show the strongest verified option for that criterion, its conditions and its catch. Put alternatives, official evidence and methodology behind separate disclosures or links.
+The site is an **English-only** editorial comparison guide to Nepal banking products built around the five Google Stitch screens under `/money`.
 
 ## Visual language
 
-Use No blue `#3F31D9` and its light tints as the only chromatic accents. Keep surfaces neutral, headings in Plus Jakarta Sans or Noto Sans Devanagari, and tabular numbers aligned. Use spacing and alternating neutral surfaces. Skip decorative arrows and divider lines. Use short labels with product symbols and give every icon control an accessible name. Provide a white focus ring on blue and a blue ring on white.
+- **Brand & semantic accents**: No blue (`#3F31D9`, hover `#2500C2`), semantic mint (`#DCFCE7` surface / `#166534` ink / `#16A34A` dot) for best tiers, free verified fees, and comparison winners, and semantic tangerine (`#FFEDD5` surface / `#9A3412` ink / `#EA580C` dot) for higher-cost fee tiers.
+- **Neutral tonal surfaces**: `#F2F2F4` page background, `#FFFFFF` elevated cards, `#F0F0F0` subtle alternating rows and pills, `#0A0A0A` high-contrast primary actions, column header bars, #1 podium card, and bank duel selectors. Full dark-mode parity is defined in `app/tokens.css`.
+- **Typography**: Self-hosted `Space Grotesk` (display/headings), `Inter` (body/UI), and `IBM Plex Mono` (badges/metadata/tabular figures). Tabular lining numerals (`font-variant-numeric: tabular-nums lining-nums`) are used wherever rates or amounts appear.
+- **Elevation & radii**: Borderless tonal cards (`16px` radius), pill controls (`9999px`), compact inputs/selects (`8px`), brand mark (`4px`), soft ambient shadows, and crisp `2–3px` keyboard focus rings. Reduced motion disables hover/transition animations.
 
-Labels use the page typeface in both scripts. Plus Jakarta Sans has a 0.17em word space, so the English root opens it by 0.06em to match Noto Sans Devanagari and keep amounts such as "NPR 10,000.00" from reading as joined. The homepage shows one badge above its question. Each shortcut carries a category stamp, a drawing, a title and one action. Results pages show the category row, the title and the answer. The term and payout pills and the answer card carry the conditions, so no eyebrow repeats them. The answer card is one stack in both scripts: badge, bank, figure, conditions, catch, actions. Charts are HTML rows on a shared grid. Bank names wrap instead of truncating, and under 640 pixels each bar drops below its bank and value. The category row scrolls as one line on narrow screens. A return link appears on source, report, branch and bank profile pages only.
+## Core five screens
 
-A page says each thing once. Reference lists that most visits do not need sit in closed disclosures under their own heading, so a link to the section still lands on something visible: the bank-by-bank rule tables and grievance directory on the problems guide, the coverage matrix, a bank's other published terms and official links, and the tool catalogue and prompts on the developer page. A cost check shows a result only after it has been run, beside its form, with one fact per row. A chart header is one line, the average and the number of banks, because the answer card already carries the best value. A result row repeats neither its check date nor its payout note. In a two-bank table a fee cell is the amount, the event and one short link to its source section, and each dated source is listed once per bank in the sources row. A branch list names a bank once for each run of its rows. Longer lists open with five or six rows. Every page that shows figures from a demonstration build carries the fictional-data notice: the four product pages, the two-bank comparison and bank profiles.
+1. **No Money Hub (`/money`)**: Zero-chrome screen with the `[No] Money` mark, one headline question, three full-bleed 3D graphic task cards (`Park money`, `Pay in dollars`, `Bank from my phone`) showing live repo-derived summary figures, and the floating Bank Duel capsule (static below cards on mobile, sticky on desktop) with an instant preview popover and methodology/links popover. A discreet theme switcher sits in the top-right corner.
+2. **Park Money (`/money/fixed-deposits`)**: Contextual `← Back` row, graphic hero card with `12m FD` / `6m FD` / `3m FD` / `Savings` filters, Top 3 podium (`#1` high-contrast dark card), search and bank-class filter bar (`All`, `Commercial`, `Development`), grouped 37-bank Class B / Class A directory with `Show all 37`, and folded savings/penalty/sources disclosures.
+3. **Pay in Dollars (`/money/dollar-cards`)**: Contextual `← Back` row, graphic hero with NRB cap pill and `Lowest issuance` / `Lowest reload` toggles, Top 3 podium ranking strictly flat NPR fees (never mixing USD), grouped fee-tier cards (including USD/unconfirmed), and folded Year-1 cost estimator + NRB rules disclosures.
+4. **Bank From My Phone (`/money/mobile-banking`)**: Contextual `← Back` row, graphic hero with `All banks` / `Free annual fee` filters, Lowest annual cost podium, grouped 37-bank directory (decoded + pending) with `RecheckNote` freshness indicators and color legend, invalid-withdrawal error banner, and folded everyday annual cost summary + NRB guide disclosures.
+5. **Compare 2 Banks (`/money/compare`)**: Contextual `← Back` row, centered heading, high-contrast duel selector bar with swap button (disabling the selected bank in the counterpart selector), 8-row winner matrix (`12m FD`, `Savings`, `USD Issuance`, `USD Reload`, `USD Renewal`, `Mobile/yr`, `Mobile Sign-up`, `PIN Reset`) awarding mint wins only when both values exist in the same unit/channel, plus a folded detailed table preserving `product`, `fees=both/gaps`, `balance` checks, channel-specific PIN resets, and `Official bank sources`.
 
-## Editorial rules
+## Editorial honesty rules
 
-- Fixed deposits compare the advertised annual rate at the selected term and payout schedule for personal NPR deposits. Show the qualifying deposit band with each pick. Readers never submit a deposit amount. These rankings answer a rate question and do not estimate earnings.
-- Dollar cards compare one chosen flat NPR fee for the selected card type. Show any required bank account. Withhold ranking for missing or amount-dependent fees. Each result concerns that fee only. The source disclosure includes the official bank link when the pick has a reviewed institution URL. Coverage remains available in the footer.
-- Open the first source disclosure to see evidence for the chosen rate or fee and the catch. Keep eligibility and other supporting terms under a second disclosure. Ties share the lead. Show the first two runners-up and fold any remaining alternatives. Shared verification excludes revoked, stale, conflicting and unsupported records. Empty coverage has no pick.
-- Old browser comparison URLs lead to the category guide. The existing comparison API and local calculation commands remain available for internal verification and existing callers.
-
-## Task-first navigation
-
-The homepage opens with a bank and fee finder. A receipt shows one published fee, the event, the minimum when available and the catch. Select a matching event directly, inspect the edition or open the source. Two bank selectors sit below the finder. Selecting a bank disables its counterpart in the other selector. Single-bank lookup, branch search and four product guides remain directly accessible. On inner pages a shared product navigation row follows the language switch. The directory uses one search field for both suggestions and list filtering. A bank profile leads with product fees and puts its registry details after the evidence.
-
-## Tariff reading
-
-Fixed-deposit results show sourced advertised rates inline when a reviewed pick is unavailable. The notice rate applies to the selected term. Payout and withdrawal terms still need separate confirmation.
-
-The bilingual homepage introduces rates and fees together, then leads to a bank profile or a feature guide. The footer identifies editorial independence. The FD guide opens with early withdrawal, defaults to 12 months at maturity and states the verification window beside the action. Only ranked picks carry that assurance. Published notices and dated tariff readings retain their separate evidence labels. Page titles and descriptions follow the route and language. Review indexing at public launch.
-
-The lead figure, bank name, applicable conditions and verification date appear together. The verification date is the oldest verification among the citations for that figure. Every demo card carries its own fictional-data label, including alternatives. Coverage and Methodology are in the footer, and the header language switch preserves the current route and query.
-
-Result cards use lining figures and a smaller percent sign on the same baseline. Each demo card carries a short label with the full explanation in its title. The results section gives that explanation once in plain text.
-
-Verification dates on Nepali cards use Bikram Sambat. The machine-readable date, evidence and freshness calculations retain the original Gregorian day. The pinned calendar converter accepts an ISO civil date, has no runtime dependencies and reports unsupported dates explicitly. Those dates display with a Gregorian label. The tests cross-check the start of Mangsir 2083 and the demo verification day against the [published calendar](https://nepcalendar.com/2083/mangsir/).
-
-Compare banks in the masthead opens a two-bank worksheet in either language. Bank profiles preselect the first institution. Geographic coverage and published price observations are presented independently of reviewed product picks.
-
-Best by use groups the leading reviewed offers for two deposit payout choices and three virtual-card fee events. Each goal links to its full comparison and evidence. The production empty state links to the relevant published notices and tariff breakdowns.
+- Never display invented or placeholder rates/fees on public routes. Clearly label `Unconfirmed` / `Pending` / `Unavailable` values and keep verified `NPR 0` distinct as `Free`.
+- Never convert NPR to USD or rank fees from different units or channels against each other.
+- Flag schedules past the verification window without guessing newer amounts.
+- Secondary reference tools (`/savings`, `/resolve`, `/coverage`, `/branches`, `/methodology`, `/banks/[id]`, `/agents`) harmonize with the Stitch palette and typography while remaining cleanly accessible from the Hub info popover and inner-page footer.
