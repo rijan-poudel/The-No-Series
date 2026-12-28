@@ -492,88 +492,7 @@ a.lang-seg:hover {
   color: var(--ink-primary);
 }
 
-/* ==========================================================================
-   Homepage — Single-Viewport Electric No Blue (#3F31D9) Poster + Cartoon Art
-   ========================================================================== */
-
-.home-canvas {
-  position: relative;
-  overflow-x: clip;
-  background: var(--stage-blue);
-  color: #ffffff;
-  min-height: calc(100svh - 65px - 108px);
-  display: flex;
-  align-items: center;
-  padding-block: clamp(22px, 3.2vw, 40px);
-}
-
-.home-stage {
-  position: relative;
-  display: grid;
-  gap: clamp(20px, 2.8vw, 32px);
-}
-
-.home-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-6);
-}
-
-.home-hero-copy {
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-}
-
-.hero-meta-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  max-width: 100%;
-}
-
-.hero-stamp-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 12px;
-  border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  min-width: 0;
-}
-
-.home-hero h1 {
-  font-size: clamp(2.15rem, 4.9vw, 3.7rem);
-  font-weight: 900;
-  line-height: 0.94;
-  letter-spacing: -0.035em;
-  color: #ffffff;
-  text-wrap: balance;
-  max-width: 17ch;
-}
-
-html[lang="ne"] .home-hero h1 {
-  font-size: clamp(1.9rem, 4vw, 3.1rem);
-  line-height: 1.25;
-  letter-spacing: normal;
-  max-width: 22ch;
-}
-
-.home-hero-mascot {
-  display: grid;
-  place-items: center;
-}
-
-.hero-mascot-svg {
-  width: clamp(148px, 16vw, 206px);
-  height: auto;
-}
-
-/* Info Disclosure (works on canvas white AND blue poster stage) */
+/* Info Disclosure */
 .info-tip {
   position: relative;
   display: inline-block;
@@ -595,18 +514,15 @@ html[lang="ne"] .home-hero h1 {
     color var(--dur-hover) var(--ease-out);
 }
 
-.home-canvas .info-tip-trigger,
 .headline-answer-card .info-tip-trigger {
   background: rgba(255, 255, 255, 0.2);
   color: #ffffff;
 }
 
-.home-canvas .info-tip-trigger:hover,
-.home-canvas .info-tip[open] > .info-tip-trigger,
 .headline-answer-card .info-tip-trigger:hover,
 .headline-answer-card .info-tip[open] > .info-tip-trigger {
-  background: var(--riso-yellow);
-  color: #000000;
+  background: var(--mint-surface);
+  color: var(--mint-ink);
 }
 
 .info-tip-trigger::-webkit-details-marker {
@@ -632,189 +548,6 @@ html[lang="ne"] .home-hero h1 {
 
 .info-tip-panel p {
   margin: 0;
-}
-
-/* Three Crisp Riso Intent Blocks on the Blue Stage */
-.intent-stage {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-5);
-}
-
-.intent-tile {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: 20px 22px;
-  background: #ffffff;
-  color: #1a1a1a;
-  border: 0;
-  border-radius: var(--radius-card);
-  text-decoration: none;
-  transition:
-    transform var(--dur-hover) var(--ease-out),
-    background-color var(--dur-hover) var(--ease-out);
-}
-
-.intent-tile:hover {
-  background: #f9f5f2;
-  transform: translateY(-3px);
-}
-
-.intent-tile-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.intent-stamp {
-  display: inline-block;
-  padding: 4px 11px;
-  border-radius: var(--radius-pill);
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: #000000;
-  line-height: 1.3;
-}
-
-.intent-stamp-matcha {
-  background: var(--riso-matcha);
-}
-
-.intent-stamp-yellow {
-  background: var(--riso-yellow);
-}
-
-.intent-stamp-pink {
-  background: var(--riso-pink);
-}
-
-.intent-tile-art {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-
-.intent-art {
-  width: 82px;
-  height: auto;
-}
-
-.intent-tile-body {
-  display: grid;
-  gap: 6px;
-}
-
-.intent-tile h2 {
-  font-size: clamp(1.25rem, 1.9vw, 1.5rem);
-  font-weight: 800;
-  color: #000000;
-  line-height: 1.12;
-}
-
-.intent-pill-cta {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  align-self: flex-start;
-  margin-top: auto;
-  min-height: 38px;
-  padding: 7px 16px;
-  border-radius: var(--radius-pill);
-  background: var(--stage-blue);
-  color: #ffffff;
-  font-size: var(--text-sm);
-  font-weight: 700;
-}
-
-.intent-tile:hover .intent-pill-cta {
-  background: #000000;
-  color: var(--riso-yellow);
-}
-
-/* Bottom Homepage Quick Wayfinding Bar */
-.home-quick-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-5);
-}
-
-.hero-text-links {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-5);
-}
-
-.hero-outline-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 9px 22px;
-  border-radius: var(--radius-pill);
-  border: 2px solid var(--riso-yellow);
-  background: transparent;
-  color: var(--riso-yellow);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  text-decoration: none;
-  transition:
-    background-color var(--dur-hover) var(--ease-out),
-    color var(--dur-hover) var(--ease-out);
-}
-
-.hero-outline-pill:hover {
-  background: var(--riso-yellow);
-  color: #000000;
-}
-
-.hero-text-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  font-size: var(--text-sm);
-  font-weight: 700;
-  color: #ffffff;
-  text-decoration: underline;
-  text-decoration-color: rgba(255, 255, 255, 0.55);
-  text-underline-offset: 0.25em;
-}
-
-.hero-text-link:hover {
-  color: var(--riso-yellow);
-  text-decoration-color: currentColor;
-}
-
-@media (max-width: 900px) {
-  .intent-stage {
-    grid-template-columns: 1fr;
-    gap: var(--space-3);
-  }
-  .intent-tile {
-    padding: 18px;
-  }
-}
-
-@media (max-width: 640px) {
-  .home-canvas {
-    min-height: auto;
-    align-items: flex-start;
-  }
-  .home-hero {
-    grid-template-columns: 1fr;
-    gap: var(--space-3);
-  }
-  .home-hero-mascot {
-    display: none;
-  }
-  .intent-art {
-    width: 68px;
-  }
 }
 
 /* ==========================================================================
@@ -853,8 +586,8 @@ html[lang="ne"] .home-hero h1 {
 }
 
 .bank-avatar-best {
-  background: var(--riso-yellow);
-  color: #000000;
+  background: var(--mint-surface);
+  color: var(--mint-ink);
 }
 
 .headline-answer-card .bank-avatar {
@@ -863,8 +596,8 @@ html[lang="ne"] .home-hero h1 {
 }
 
 .headline-answer-card .bank-avatar-best {
-  background: var(--riso-yellow);
-  color: #000000;
+  background: var(--mint-surface);
+  color: var(--mint-ink);
 }
 
 .bank-avatar-empty {
@@ -1084,7 +817,7 @@ html[lang="ne"] .home-hero h1 {
 .headline-catch-label {
   flex: none;
   font-weight: 700;
-  color: var(--riso-yellow);
+  color: var(--mint-surface);
 }
 
 .section-title-with-info {
@@ -1112,15 +845,15 @@ html[lang="ne"] .home-hero h1 {
   gap: 6px;
   padding: 4px 12px;
   border-radius: var(--radius-pill);
-  background: var(--riso-yellow);
-  color: #000000;
+  background: var(--mint-surface);
+  color: var(--mint-ink);
   font-size: var(--text-label);
   font-weight: 700;
 }
 
 .answer-badge-verified {
-  background: var(--riso-matcha);
-  color: #000000;
+  background: var(--mint-surface);
+  color: var(--mint-ink);
 }
 
 .headline-checked {
@@ -1153,7 +886,7 @@ html[lang="ne"] .home-hero h1 {
   letter-spacing: -0.03em;
   word-spacing: 0.08em;
   line-height: 1;
-  color: var(--riso-yellow);
+  color: var(--mint-surface);
 }
 
 .headline-unit {
@@ -1176,13 +909,13 @@ html[lang="ne"] .home-hero h1 {
 }
 
 .headline-answer-card .btn-primary {
-  background: #f9f5f2;
+  background: var(--surface-low);
   color: #000000;
 }
 
 .headline-answer-card .btn-primary:hover:not(:disabled) {
-  background: var(--riso-yellow);
-  color: #000000;
+  background: var(--mint-surface);
+  color: var(--mint-ink);
 }
 
 .headline-answer-card .inline-link {
@@ -1190,7 +923,7 @@ html[lang="ne"] .home-hero h1 {
 }
 
 .headline-answer-card .inline-link:hover {
-  color: var(--riso-yellow);
+  color: var(--mint-surface);
 }
 
 /* Verification gate notice */
@@ -1812,8 +1545,8 @@ html[lang="ne"] .home-hero h1 {
   display: inline-flex;
   padding: 2px 9px;
   border-radius: var(--radius-pill);
-  background: var(--riso-matcha);
-  color: #000000;
+  background: var(--mint-surface);
+  color: var(--mint-ink);
   font-size: 0.74rem;
   font-weight: 700;
 }

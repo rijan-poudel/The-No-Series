@@ -1,12 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, Moon, Sun, Monitor } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { moneyPath, numberText, t } from "./copy";
 import { RecheckNote } from "./freshness";
-import { savedTheme, saveTheme, type ThemeMode } from "./theme";
 import { verificationDate } from "./verification-date";
 
 export function StitchBackRow({ backHref }: { backHref?: string }) {
@@ -30,45 +28,6 @@ export function StitchBackRow({ backHref }: { backHref?: string }) {
         </Link>
       </div>
     </div>
-  );
-}
-
-export function ThemeSwitcher() {
-  // The server always renders "auto" so hydration matches. A saved theme is
-  // applied before paint; the label catches up after hydration.
-  const [mode, setMode] = useState<ThemeMode>("auto");
-  useEffect(() => setMode(savedTheme()), []);
-
-  function cycleTheme() {
-    const next: ThemeMode =
-      mode === "auto" ? "dark" : mode === "dark" ? "light" : "auto";
-    setMode(next);
-    saveTheme(next);
-  }
-
-  const label =
-    mode === "auto"
-      ? t("themeAuto")
-      : mode === "light"
-        ? t("themeLight")
-        : t("themeDark");
-
-  return (
-    <button
-      type="button"
-      className="st-theme-btn"
-      onClick={cycleTheme}
-      aria-label={`${t("themeLabel")}: ${label}`}
-    >
-      {mode === "dark" ? (
-        <Moon size={13} aria-hidden="true" />
-      ) : mode === "light" ? (
-        <Sun size={13} aria-hidden="true" />
-      ) : (
-        <Monitor size={13} aria-hidden="true" />
-      )}
-      <span>{label}</span>
-    </button>
   );
 }
 
@@ -110,9 +69,6 @@ export function SiteShell({
         <a className="skip" href="#content">
           {t("skip")}
         </a>
-        <div className="st-hub-top-bar">
-          <ThemeSwitcher />
-        </div>
         <main id="content" tabIndex={-1}>
           {children}
         </main>
@@ -185,7 +141,6 @@ export function SiteShell({
             <Link href={home + "/coverage"}>{t("coverage")}</Link>
             <Link href={home + "/branches"}>{t("branchesAndHelp")}</Link>
             <Link href={home + "/agents"}>{t("forDevelopers")}</Link>
-            <ThemeSwitcher />
           </nav>
         </div>
       </footer>

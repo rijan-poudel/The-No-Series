@@ -504,10 +504,6 @@ const words = {
   dataCheckedPrefix: "Data checked",
   banksUnit: "banks",
   showList: "Show list",
-  themeLabel: "Theme",
-  themeAuto: "Auto",
-  themeLight: "Light",
-  themeDark: "Dark",
   homeBadgeEyebrow: "Nepal · Independent bank comparison",
   homeQuestion: "What do you need to do with your money?",
   homeSubtitle:
