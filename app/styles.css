@@ -14,17 +14,8 @@ html {
   font-synthesis: none;
   color: var(--ink-primary);
   background: var(--bg-canvas);
-  line-height: 1.55;
-  /* Plus Jakarta Sans has a 0.17em word space; open it to match Noto's 0.25em
-     so amounts like "NPR 10,000.00" never read as joined */
-  word-spacing: 0.06em;
+  line-height: 1.5;
   -webkit-text-size-adjust: 100%;
-}
-
-html[lang="ne"] {
-  font-family: var(--font-devanagari);
-  line-height: 1.68;
-  word-spacing: normal;
 }
 
 body {
@@ -97,18 +88,13 @@ h3 {
   letter-spacing: -0.03em;
 }
 
-html[lang="ne"] :is(h1, h2, h3) {
-  line-height: 1.38;
-  letter-spacing: normal;
-}
-
 .tabular {
   font-variant-numeric: tabular-nums lining-nums;
 }
 
 :focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: 3px;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 ::selection {

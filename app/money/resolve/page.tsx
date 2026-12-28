@@ -232,6 +232,7 @@ export default async function Resolve({
   const ccBal = parseNumParam(fields.cc_bal, 50000, 1000, 5_000_000);
   const ccRate = parseNumParam(fields.cc_rate, 2, 0.5, 5);
   const ccMonths = Math.round(parseNumParam(fields.cc_months, 6, 2, 36));
+  const ccSubmitted = submitted("cc_bal", "cc_rate", "cc_months");
   const ccSim = simulateMinimumDue({
     balanceNpr: ccBal,
     monthlyRatePercent: ccRate,
@@ -250,6 +251,16 @@ export default async function Resolve({
       ? fields.loan_mode
       : "swap";
   const loanFixed = fields.loan_fixed === "yes";
+  const loanSubmitted = submitted(
+    "loan_amt",
+    "loan_old",
+    "loan_new",
+    "loan_yrs",
+    "loan_mode",
+    "loan_orig_admin",
+    "loan_admin",
+    "loan_fixed",
+  );
   const swapCheck = evaluateLoanSwap({
     principalNpr: loanAmt,
     currentRatePercent: loanOld,
@@ -269,6 +280,7 @@ export default async function Resolve({
     1_000_000_000,
   );
   const upAdmin = parseNumParam(fields.up_admin, 0.75, 0, 3);
+  const upSubmitted = submitted("up_loan", "up_collat", "up_admin");
   const upfrontEstimate = estimateLoanUpfrontCost({
     loanAmountNpr: upLoan,
     collateralValueNpr: upCollat,
@@ -448,6 +460,25 @@ export default async function Resolve({
               className="st-form-grid st-form-grid-4"
               action={base + "/resolve#cc-sim-heading"}
             >
+              {loanSubmitted && (
+                <>
+                  <input type="hidden" name="loan_amt" value={String(loanAmt)} />
+                  <input type="hidden" name="loan_old" value={String(loanOld)} />
+                  <input type="hidden" name="loan_new" value={String(loanNew)} />
+                  <input type="hidden" name="loan_yrs" value={String(loanYrs)} />
+                  <input type="hidden" name="loan_mode" value={loanMode} />
+                  <input type="hidden" name="loan_orig_admin" value={String(loanOrigAdmin)} />
+                  <input type="hidden" name="loan_admin" value={String(loanAdmin)} />
+                  {loanFixed && <input type="hidden" name="loan_fixed" value="yes" />}
+                </>
+              )}
+              {upSubmitted && (
+                <>
+                  <input type="hidden" name="up_loan" value={String(upLoan)} />
+                  <input type="hidden" name="up_collat" value={String(upCollat)} />
+                  <input type="hidden" name="up_admin" value={String(upAdmin)} />
+                </>
+              )}
               <label className="st-field">
                 <span>{t("ccSimBalance")}</span>
                 <input
@@ -521,6 +552,20 @@ export default async function Resolve({
               className="st-form-grid st-form-grid-4"
               action={base + "/resolve#loan-swap-heading"}
             >
+              {ccSubmitted && (
+                <>
+                  <input type="hidden" name="cc_bal" value={String(ccBal)} />
+                  <input type="hidden" name="cc_rate" value={String(ccRate)} />
+                  <input type="hidden" name="cc_months" value={String(ccMonths)} />
+                </>
+              )}
+              {upSubmitted && (
+                <>
+                  <input type="hidden" name="up_loan" value={String(upLoan)} />
+                  <input type="hidden" name="up_collat" value={String(upCollat)} />
+                  <input type="hidden" name="up_admin" value={String(upAdmin)} />
+                </>
+              )}
               <label className="st-field">
                 <span>{t("loanSwapPrincipal")}</span>
                 <input
@@ -666,6 +711,25 @@ export default async function Resolve({
               className="st-form-grid st-form-grid-4"
               action={base + "/resolve#loan-upfront-heading"}
             >
+              {ccSubmitted && (
+                <>
+                  <input type="hidden" name="cc_bal" value={String(ccBal)} />
+                  <input type="hidden" name="cc_rate" value={String(ccRate)} />
+                  <input type="hidden" name="cc_months" value={String(ccMonths)} />
+                </>
+              )}
+              {loanSubmitted && (
+                <>
+                  <input type="hidden" name="loan_amt" value={String(loanAmt)} />
+                  <input type="hidden" name="loan_old" value={String(loanOld)} />
+                  <input type="hidden" name="loan_new" value={String(loanNew)} />
+                  <input type="hidden" name="loan_yrs" value={String(loanYrs)} />
+                  <input type="hidden" name="loan_mode" value={loanMode} />
+                  <input type="hidden" name="loan_orig_admin" value={String(loanOrigAdmin)} />
+                  <input type="hidden" name="loan_admin" value={String(loanAdmin)} />
+                  {loanFixed && <input type="hidden" name="loan_fixed" value="yes" />}
+                </>
+              )}
               <label className="st-field">
                 <span>{t("loanSwapPrincipal")}</span>
                 <input

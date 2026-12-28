@@ -1,5 +1,6 @@
 import { callMcpTool } from "../../../src/mcp/client";
 import type { CoverageState } from "../../../src/data/market";
+import { supplementalTariffs } from "../../../src/data/tariff-catalog";
 import { verificationFreshness } from "../../../src/domain/freshness";
 import { nepalDate } from "../../../src/domain/model";
 import { verificationDate } from "../../../src/ui/verification-date";
@@ -159,6 +160,18 @@ export default async function Coverage() {
               </a>
             ))}
         </div>
+        <p className="st-card-meta" style={{ marginTop: 14 }}>
+          Supplemental PDFs:{" "}
+          {Object.entries(supplementalTariffs).map(([bankId, url], idx) => (
+            <span key={bankId}>
+              {idx > 0 ? " · " : ""}
+              <a href={url} rel="noreferrer" className="st-link-blue">
+                {coverageData.matrix.find((b) => b.id === bankId)?.name ??
+                  bankId}
+              </a>
+            </span>
+          ))}
+        </p>
       </StitchDisclosure>
 
       <StitchCard muted title="Evidence policy">

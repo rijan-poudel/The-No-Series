@@ -2,7 +2,11 @@ import { pageMetadata } from "../../../../src/ui/page-metadata";
 import { notFound } from "next/navigation";
 import { productSchema } from "../../../../src/domain/model";
 import { productPath, t } from "../../../../src/ui/copy";
-import { Editorial } from "../../../../src/ui/editorial";
+import {
+  EditorialHeader,
+  StitchCard,
+  StitchPage,
+} from "../../../../src/ui/stitch-primitives";
 
 export async function generateMetadata({
   params,
@@ -16,9 +20,7 @@ export async function generateMetadata({
     path: "/money/" + parsed.data + "/report",
     title: "report",
     description: "reportBody",
-    subject: t(
-      parsed.data === "fixed-deposits" ? "fixed" : "dollarCardFees",
-    ),
+    subject: t(parsed.data === "fixed-deposits" ? "fixed" : "dollarCardFees"),
   });
 }
 
@@ -38,15 +40,14 @@ export default async function ReportPage({
       ? offer
       : undefined;
   return (
-    <Editorial
-      title={t("report")}
-      back={productPath(parsed.data)}
-    >
-      {reference && <div className="editorial-meta">{reference}</div>}
-      <section>
-        <h2>{t("reportStatus")}</h2>
-        <p>{t("reportBody")}</p>
-      </section>
-    </Editorial>
+    <StitchPage backHref={productPath(parsed.data)} narrow>
+      <EditorialHeader
+        title={t("report")}
+        meta={reference ? `Reference: ${reference}` : undefined}
+      />
+      <StitchCard title={t("reportStatus")}>
+        <p className="st-card-lead">{t("reportBody")}</p>
+      </StitchCard>
+    </StitchPage>
   );
 }

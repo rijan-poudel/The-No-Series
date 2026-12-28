@@ -3,10 +3,7 @@ import { pageMetadata } from "../../../../../src/ui/page-metadata";
 import { notFound } from "next/navigation";
 
 import { callMcpTool } from "../../../../../src/mcp/client";
-import {
-  priorityQuery,
-  readPriority,
-} from "../../../../../src/domain/picks";
+import { priorityQuery, readPriority } from "../../../../../src/domain/picks";
 import {
   productSchema,
   type Citation,
@@ -14,7 +11,14 @@ import {
   type Release,
 } from "../../../../../src/domain/model";
 import { t } from "../../../../../src/ui/copy";
-import { Editorial } from "../../../../../src/ui/editorial";
+import {
+  EditorialHeader,
+  StitchCard,
+  StitchDemoBanner,
+  StitchKvList,
+  StitchLinkAction,
+  StitchPage,
+} from "../../../../../src/ui/stitch-primitives";
 
 export const dynamic = "force-dynamic";
 
@@ -77,46 +81,66 @@ export default async function SourcePage({
   const priority = readPriority(category, await searchParams);
   const query = priority ? priorityQuery(priority) : "";
   return (
-    <Editorial
-      title={citation.title}
-      back={"/money/" + category + query}
+    <StitchPage
+      backHref={"/money/" + category + query}
+      narrow
+      demoBanner={release.kind === "demo" ? <StitchDemoBanner /> : undefined}
     >
-      {release.kind === "demo" && (
-        <div className="demo-banner">{t("demo")}</div>
-      )}
+      <EditorialHeader title={citation.title} meta={source.publisher} />
+
       {references.every(({ reason }) => reason !== undefined) && (
-        <div className="demo-banner">{t("referenceOnly")}</div>
+        <div className="st-notice-banner" role="status">
+          {t("referenceOnly")}
+        </div>
       )}
-      <section>
-        <dl className="line-list">
-          <div>
-            <dt>{t("publisher")}</dt>
-            <dd>{source.publisher}</dd>
-          </div>
-          <div>
-            <dt>{t("locator")}</dt>
-            <dd>{citation.locator}</dd>
-          </div>
-          <div>
-            <dt>{t("effective")}</dt>
-            <dd>
-              <time dateTime={citation.effective}>{citation.effective}</time>
-            </dd>
-          </div>
-          <div>
-            <dt>{t("verified")}</dt>
-            <dd>
-              <time dateTime={citation.verified}>{citation.verified}</time>
-            </dd>
-          </div>
-        </dl>
-        <blockquote>{citation.excerpt}</blockquote>
+
+      <StitchCard title="Evidence record">
+        <StitchKvList
+          items={[
+            { key: "publisher", label: t("publisher"), value: source.publisher },
+            { key: "locator", label: t("locator"), value: citation.locator },
+            {
+              key: "effective",
+              label: t("effective"),
+              value: (
+                <time dateTime={citation.effective}>{citation.effective}</time>
+              ),
+            },
+            {
+              key: "verified",
+              label: t("verified"),
+              value: (
+                <time dateTime={citation.verified}>{citation.verified}</time>
+              ),
+            },
+          ]}
+        />
+        <blockquote
+          style={{
+            margin: 0,
+            padding: "12px 16px",
+            borderRadius: 8,
+            background: "var(--surface-low)",
+            fontSize: 14,
+            lineHeight: "21px",
+            color: "var(--ink-primary)",
+          }}
+        >
+          {citation.excerpt}
+        </blockquote>
         {source.url?.startsWith("https://") && (
-          <a className="trust-link" href={source.url} rel="noreferrer">
-            {t("officialSource")}
-          </a>
+          <div>
+            <StitchLinkAction
+              href={source.url}
+              variant="primary"
+              size="sm"
+              external
+            >
+              {t("officialSource")}
+            </StitchLinkAction>
+          </div>
         )}
-      </section>
-    </Editorial>
+      </StitchCard>
+    </StitchPage>
   );
 }

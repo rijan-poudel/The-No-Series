@@ -116,7 +116,7 @@ const words = {
   mobileFeeBank: "Bank",
   feePerAccount: "per account",
   comparePinReset: "Compare PIN reset fees",
-  pinResetChannelUnknown: "Method unspecified",
+  pinResetChannelUnknown: "Per reset",
   mobileFeeUnknown: "Unconfirmed",
   mobileBankingFees: "Mobile banking fees",
   reload: "Reload",
@@ -291,7 +291,7 @@ const words = {
   pinned: "Pinned comparison",
   demoShort: "Fictional data",
   dateBasis:
-    "Nepali result cards show verification dates in Bikram Sambat when available. Source records and freshness checks use Gregorian dates (AD).",
+    "Verification dates and freshness checks use Gregorian (AD) dates.",
   demo: "Fictional data · demonstration only",
   fictional: "Fictional institution",
   referenceOnly:

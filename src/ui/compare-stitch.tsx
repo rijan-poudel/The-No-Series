@@ -210,8 +210,14 @@ export function CompareBanksStitch({
       a.pinReset !== null &&
       b.pinReset !== null &&
       a.pinResetChannel === b.pinResetChannel;
+    const pinLabel =
+      a.pinResetChannel &&
+      a.pinResetChannel === b.pinResetChannel &&
+      a.pinResetChannel !== "unspecified"
+        ? `PIN reset (${a.pinResetChannel === "self-service" ? "self-service" : a.pinResetChannel})`
+        : "PIN reset";
     rows.push({
-      label: "PIN reset",
+      label: pinLabel,
       va: fmtNpr(a.pinReset),
       vb: fmtNpr(b.pinReset),
       missA: a.pinReset === null,
@@ -555,9 +561,14 @@ export function CompareBanksStitch({
                 </table>
               </div>
 
-              {directCompareUrl && (
+              {directCompareUrl && a && b && (
                 <p style={{ margin: "12px 0 0", fontSize: 13 }}>
-                  <a href={directCompareUrl} className="st-link-blue">
+                  <a
+                    href={directCompareUrl
+                      .replace(/([?&]a=)[^&]*/, `$1${encodeURIComponent(a.id)}`)
+                      .replace(/([?&]b=)[^&]*/, `$1${encodeURIComponent(b.id)}`)}
+                    className="st-link-blue"
+                  >
                     Direct link to this comparison
                   </a>
                 </p>

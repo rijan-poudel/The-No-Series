@@ -245,13 +245,16 @@ export function ParkMoneyView({
 
   const top3 = useMemo(() => {
     return rows
-      .filter(
-        (r) =>
-          (activeClass === "all" || r.kind === activeClass) && r.rate !== null,
-      )
+      .filter((r) => {
+        if (activeClass !== "all" && r.kind !== activeClass) return false;
+        if (!isSavings && payoutFilter !== "all" && r.payoutKey !== payoutFilter) {
+          return false;
+        }
+        return r.rate !== null;
+      })
       .sort((a, b) => (b.rate ?? 0) - (a.rate ?? 0))
       .slice(0, 3);
-  }, [rows, activeClass]);
+  }, [rows, activeClass, isSavings, payoutFilter]);
 
   const visible =
     showAll || query.trim().length > 0
