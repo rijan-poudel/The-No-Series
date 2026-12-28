@@ -111,9 +111,20 @@ test("Borderless editorial 11-screen suite: 100vh hub, zero fluff, filters, a11y
     await page.screenshot({ path: info.outputPath(shot), fullPage: true });
   }
 
-  // Interactive filter checks
+  // Interactive filter & zero-lag term/compare switching checks
   await page.goto("/money/fixed-deposits?term=12&payout=maturity");
-  await page.getByRole("button", { name: /Savings/ }).click();
+  const startTerm = Date.now();
+  await page.getByRole("button", { name: "6m FD" }).click();
+  await expect(page.locator(".st-ed-meta")).toContainText("6m observed notices");
+  await expect(page).toHaveURL(/term=6/);
+  await page.getByRole("button", { name: "3m FD" }).click();
+  await expect(page.locator(".st-ed-meta")).toContainText("3m observed notices");
+  await expect(page).toHaveURL(/term=3/);
+  await page.getByRole("button", { name: "12m FD" }).click();
+  await expect(page.locator(".st-ed-meta")).toContainText("12m observed notices");
+  await expect(page).toHaveURL(/term=12/);
+  expect(Date.now() - startTerm, "term switches should be instant client-side").toBeLessThan(2000);
+  await page.getByRole("button", { name: "Savings" }).click();
   await expect(page.locator(".st-dir-bar-foot")).toContainText("Showing 12 of");
   await page.getByRole("button", { name: /Show all/ }).click();
   await expect(page.locator(".st-dir-bar-foot")).toContainText("Showing 29 of 29");

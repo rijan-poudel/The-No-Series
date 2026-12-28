@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import { amountText, moneyPath, numberText, t } from "./copy";
 import {
@@ -53,19 +53,32 @@ export function CompareBanksStitch({
   feesFilter?: string;
   directCompareUrl?: string;
 }) {
-  const router = useRouter();
   const home = moneyPath();
-  const a = banks.find((b) => b.id === leftId) ?? banks[0];
+  const [selectedA, setSelectedA] = useState(leftId);
+  const [selectedB, setSelectedB] = useState(rightId);
+
+  useEffect(() => {
+    setSelectedA(leftId);
+    setSelectedB(rightId);
+  }, [leftId, rightId]);
+
+  const a = banks.find((b) => b.id === selectedA) ?? banks[0];
   const b =
-    banks.find((x) => x.id === rightId && x.id !== a?.id) ??
+    banks.find((x) => x.id === selectedB && x.id !== a?.id) ??
     banks.find((x) => x.id !== a?.id) ??
     banks[1];
 
   function updatePair(nextA: string, nextB: string) {
     if (!nextA || !nextB || nextA === nextB) return;
-    router.push(
-      `${home}/compare?a=${encodeURIComponent(nextA)}&b=${encodeURIComponent(nextB)}`,
-    );
+    setSelectedA(nextA);
+    setSelectedB(nextB);
+    if (typeof window !== "undefined") {
+      window.history.replaceState(
+        null,
+        "",
+        `${home}/compare?a=${encodeURIComponent(nextA)}&b=${encodeURIComponent(nextB)}`,
+      );
+    }
   }
 
   function swap() {

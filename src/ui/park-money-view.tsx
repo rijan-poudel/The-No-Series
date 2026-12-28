@@ -73,6 +73,7 @@ export function ParkMoneyView({
   releaseKind,
   verifiedRows,
   directoryBanks,
+  directoryByTerm,
   savingsItems,
 }: {
   term: (typeof depositTerms)[number];
@@ -85,8 +86,12 @@ export function ParkMoneyView({
   observed: ObservedFdItem[];
   notices: LiveNoticeItem[];
   directoryBanks: ParkDirectoryBank[];
+  directoryByTerm?: Record<3 | 6 | 12, ParkDirectoryBank[]>;
   savingsItems: ParkSavingsItem[];
 }) {
+  const initialTerm: 3 | 6 | 12 =
+    term === 3 || term === 6 || term === 12 ? term : 12;
+  const [selectedTerm, setSelectedTerm] = useState<3 | 6 | 12>(initialTerm);
   const [mode, setMode] = useState<"fd" | "sav">("fd");
   const [activeClass, setActiveClass] = useState<
     "all" | "commercial" | "development"
@@ -103,10 +108,26 @@ export function ParkMoneyView({
   const isDemo = releaseKind === "demo";
   const isSavings = mode === "sav";
 
-  const commercialCount = directoryBanks.filter(
+  const activeDirectory =
+    directoryByTerm?.[selectedTerm] ?? directoryBanks;
+
+  function selectTerm(nextTerm: 3 | 6 | 12) {
+    setMode("fd");
+    setSelectedTerm(nextTerm);
+    setShowAll(false);
+    if (typeof window !== "undefined") {
+      window.history.replaceState(
+        null,
+        "",
+        `${path}?term=${nextTerm}&payout=${payout}`,
+      );
+    }
+  }
+
+  const commercialCount = activeDirectory.filter(
     (b) => b.kind === "commercial",
   ).length;
-  const devCount = directoryBanks.filter(
+  const devCount = activeDirectory.filter(
     (b) => b.kind === "development",
   ).length;
 
@@ -147,7 +168,7 @@ export function ParkMoneyView({
         source: s.source,
       }));
     }
-    return directoryBanks.map((b) => ({
+    return activeDirectory.map((b) => ({
       id: b.id,
       name: b.name,
       kind: b.kind,
@@ -180,7 +201,7 @@ export function ParkMoneyView({
       status: b.fdStatus,
       source: b.fdSource,
     }));
-  }, [isSavings, savingsItems, directoryBanks]);
+  }, [isSavings, savingsItems, activeDirectory]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -237,7 +258,7 @@ export function ParkMoneyView({
       ? filtered
       : filtered.slice(0, DEFAULT_VISIBLE);
 
-  const termLabel = isSavings ? "Savings" : `${term}m FD`;
+  const termLabel = isSavings ? "Savings" : `${selectedTerm}m FD`;
   const savCount = savingsItems.length;
 
   return (
@@ -250,23 +271,20 @@ export function ParkMoneyView({
         meta={
           isSavings
             ? `${savCount} banks with published savings rates`
-            : `${directoryBanks.length} banks · ${term}m observed notices`
+            : `${activeDirectory.length} banks · ${selectedTerm}m observed notices`
         }
         right={
           <nav className="st-tabs" aria-label="Deposit product and term">
             {([12, 6, 3] as const).map((m) => (
-              <Link
+              <button
                 key={m}
-                href={`${path}?term=${m}&payout=${payout}`}
-                onClick={() => {
-                  setMode("fd");
-                  setShowAll(false);
-                }}
-                className={`st-tab${!isSavings && term === m ? " is-active" : ""}`}
-                aria-current={!isSavings && term === m ? "page" : undefined}
+                type="button"
+                onClick={() => selectTerm(m)}
+                className={`st-tab${!isSavings && selectedTerm === m ? " is-active" : ""}`}
+                aria-pressed={!isSavings && selectedTerm === m}
               >
                 {m}m FD
-              </Link>
+              </button>
             ))}
             <button
               type="button"

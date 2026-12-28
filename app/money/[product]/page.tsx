@@ -18,14 +18,10 @@ import {
   readPriority,
 } from "../../../src/domain/picks";
 import type { CardScenarioResult } from "../../../src/domain/card-scenario";
-import type {
-  McpListBanksOutput,
-  McpLiveNoticesOutput,
-} from "../../../src/ui/mcp-types";
+import type { McpListBanksOutput } from "../../../src/ui/mcp-types";
 import type { CardCompareRow } from "../../../src/ui/compare-rows";
 import {
   ParkMoneyView,
-  type LiveNoticeItem,
   type ObservedFdItem,
   type ParkDirectoryBank,
   type ParkSavingsItem,
@@ -113,57 +109,45 @@ export default async function ProductPage({
     const verifiedRows = best.editorial.rows;
     const leaderIds = best.editorial.leaders.map((l) => l.offer.id);
 
-    const liveNoticeRes =
-      releaseKind === "public" && !releaseRevoked && !verifiedRows.length
-        ? await callMcpTool<McpLiveNoticesOutput>("money_get_live_notices", {
-            term,
-          })
-        : null;
+    // Precompute all term views from in-memory observations so switching
+    // between 3m / 6m / 12m FD tabs is instant with zero network round-trip.
+    const directoryByTerm = Object.fromEntries(
+      ([3, 6, 12] as const).map((tVal) => [
+        tVal,
+        banks.map((bank): ParkDirectoryBank => {
+          const obsList = fixedDepositObservations[bank.id] ?? [];
+          const matchingObs = obsList
+            .filter((o) => {
+              if (o.status !== "observed" || !o.annualRate) return false;
+              if (o.minimumMonths != null && tVal < o.minimumMonths) return false;
+              if (o.maximumMonths != null && tVal > o.maximumMonths) return false;
+              return true;
+            })
+            .sort((a, b) => Number(b.annualRate) - Number(a.annualRate))[0];
+          const fallbackStatus = obsList[0]?.status ?? "missing";
+          const sav = savingsReadings[bank.id];
+          return {
+            id: bank.id,
+            name: bank.name,
+            kind: bank.kind,
+            fdRate: matchingObs?.annualRate ?? null,
+            fdMinNpr: matchingObs?.minimumNpr ?? null,
+            fdPayout: matchingObs?.payout ?? null,
+            fdStatus: matchingObs ? "observed" : fallbackStatus,
+            fdSource: matchingObs?.source ?? obsList[0]?.source ?? null,
+            fdChecked: matchingObs?.checkedOn ?? obsList[0]?.checkedOn ?? null,
+            fdEffective: matchingObs?.effectiveLabel ?? null,
+            savRate: sav?.annualPercent ?? null,
+            savMinNpr: sav?.minimumNpr ?? null,
+            savAccount: sav?.account ?? null,
+            savSource: sav?.source ?? null,
+          };
+        }),
+      ]),
+    ) as Record<3 | 6 | 12, ParkDirectoryBank[]>;
 
-    const notices: LiveNoticeItem[] = liveNoticeRes
-      ? liveNoticeRes.notices
-          .filter(
-            (row): row is { bank: string; effective: string; rate: string } =>
-              Boolean(row.rate),
-          )
-          .map(({ bank, effective, rate }) => ({
-            bank,
-            bankName: liveNoticeRes.banks[bank]?.name ?? bank,
-            url: liveNoticeRes.banks[bank]?.url ?? "",
-            effective,
-            rate,
-          }))
-      : [];
-
-    const directoryBanks: ParkDirectoryBank[] = banks.map((bank) => {
-      const obsList = fixedDepositObservations[bank.id] ?? [];
-      const matchingObs = obsList
-        .filter((o) => {
-          if (o.status !== "observed" || !o.annualRate) return false;
-          if (o.minimumMonths != null && term < o.minimumMonths) return false;
-          if (o.maximumMonths != null && term > o.maximumMonths) return false;
-          return true;
-        })
-        .sort((a, b) => Number(b.annualRate) - Number(a.annualRate))[0];
-      const fallbackStatus = obsList[0]?.status ?? "missing";
-      const sav = savingsReadings[bank.id];
-      return {
-        id: bank.id,
-        name: bank.name,
-        kind: bank.kind,
-        fdRate: matchingObs?.annualRate ?? null,
-        fdMinNpr: matchingObs?.minimumNpr ?? null,
-        fdPayout: matchingObs?.payout ?? null,
-        fdStatus: matchingObs ? "observed" : fallbackStatus,
-        fdSource: matchingObs?.source ?? obsList[0]?.source ?? null,
-        fdChecked: matchingObs?.checkedOn ?? obsList[0]?.checkedOn ?? null,
-        fdEffective: matchingObs?.effectiveLabel ?? null,
-        savRate: sav?.annualPercent ?? null,
-        savMinNpr: sav?.minimumNpr ?? null,
-        savAccount: sav?.account ?? null,
-        savSource: sav?.source ?? null,
-      };
-    });
+    const directoryBanks =
+      directoryByTerm[term === 3 || term === 6 || term === 12 ? term : 12];
 
     const savingsItems: ParkSavingsItem[] = banks.flatMap((bank) => {
       const sav = savingsReadings[bank.id];
@@ -194,8 +178,9 @@ export default async function ProductPage({
         verifiedRows={verifiedRows}
         leaderIds={leaderIds}
         observed={best.observed ?? []}
-        notices={notices}
+        notices={[]}
         directoryBanks={directoryBanks}
+        directoryByTerm={directoryByTerm}
         savingsItems={savingsItems}
       />
     );
