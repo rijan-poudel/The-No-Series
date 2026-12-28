@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { banks } from "../../../src/data/banks";
 import { fixedDepositObservations } from "../../../src/data/fd-observations";
 import {
@@ -57,7 +58,7 @@ export async function generateMetadata({
 }) {
   const { product } = await params;
   const parsed = productSchema.safeParse(product);
-  if (!parsed.success) return null;
+  if (!parsed.success) notFound();
   return pageMetadata({
     path: "/money/" + parsed.data,
     title: parsed.data === "fixed-deposits" ? "fdTitle" : "cardFeeTitle",
@@ -77,7 +78,7 @@ export default async function ProductPage({
 }) {
   const { product } = await params;
   const parsed = productSchema.safeParse(product);
-  if (!parsed.success) return null;
+  if (!parsed.success) notFound();
   const query = await searchParams;
   const parsedChoice = readPriority(parsed.data, query);
 
@@ -109,17 +110,20 @@ export default async function ProductPage({
     const verifiedRows = best.editorial.rows;
     const leaderIds = best.editorial.leaders.map((l) => l.offer.id);
 
-    // Precompute all term views from in-memory observations so switching
-    // between 3m / 6m / 12m FD tabs is instant with zero network round-trip.
+    // Precompute all supported term views from in-memory observations so
+    // switching between 3m / 6m / 12m / 24m FD tabs is instant with zero network round-trip.
     const directoryByTerm = Object.fromEntries(
-      ([3, 6, 12] as const).map((tVal) => [
+      ([3, 6, 12, 24] as const).map((tVal) => [
         tVal,
         banks.map((bank): ParkDirectoryBank => {
           const obsList = fixedDepositObservations[bank.id] ?? [];
           const matchingObs = obsList
             .filter((o) => {
               if (o.status !== "observed" || !o.annualRate) return false;
-              if (o.minimumMonths != null && tVal < o.minimumMonths) return false;
+              if (o.minimumMonths == null) {
+                return o.maximumMonths === tVal;
+              }
+              if (tVal < o.minimumMonths) return false;
               if (o.maximumMonths != null && tVal > o.maximumMonths) return false;
               return true;
             })
@@ -144,10 +148,12 @@ export default async function ProductPage({
           };
         }),
       ]),
-    ) as Record<3 | 6 | 12, ParkDirectoryBank[]>;
+    ) as Record<3 | 6 | 12 | 24, ParkDirectoryBank[]>;
 
     const directoryBanks =
-      directoryByTerm[term === 3 || term === 6 || term === 12 ? term : 12];
+      directoryByTerm[
+        term === 3 || term === 6 || term === 12 || term === 24 ? term : 12
+      ];
 
     const savingsItems: ParkSavingsItem[] = banks.flatMap((bank) => {
       const sav = savingsReadings[bank.id];

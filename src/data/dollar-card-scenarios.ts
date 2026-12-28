@@ -25,6 +25,7 @@ export type DollarCardScenarioTariff = {
     flatNpr?: number | null;
     minimumUsd?: number | null;
   };
+  renewal?: { amount: number; unit: "NPR" | "USD" } | null;
   note: Copy;
 };
 
@@ -197,6 +198,7 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
     payment: {
       percent: null,
     },
+    renewal: { amount: 500, unit: "NPR" },
     note: "Issuance NPR 500, renewal NPR 500/yr, and NPR 500 per top-up. Per-payment fee is not listed in the tariff table.",
   },
   {
@@ -217,6 +219,7 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
     payment: {
       percent: null,
     },
+    renewal: { amount: 500, unit: "NPR" },
     note: "E-com Dollar Card joining NPR 500, renewal NPR 500, top-up NPR 500, E-com activation Free. (Travel Prepaid card under Sec 2.3 costs USD 10.)",
   },
   {
@@ -260,6 +263,7 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
     payment: {
       percent: null,
     },
+    renewal: { amount: 500, unit: "NPR" },
     note: "Subscription NPR 500 and annual fee NPR 500 from year 2; reload fee is NPR 300 from the second load onwards. Per-payment fee is not listed.",
   },
   {
@@ -301,6 +305,7 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
     payment: {
       percent: null,
     },
+    renewal: { amount: 500, unit: "NPR" },
     note: "Issuance NPR 500, annual/renewal NPR 500, and NPR 250 per load. Per-payment charge is not listed in section 5.",
   },
   {
@@ -322,6 +327,7 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
     payment: {
       percent: null,
     },
+    renewal: { amount: 500, unit: "NPR" },
     note: "Issuance NPR 500, annual NPR 500, and load charge NPR 100 (free for the first load). Per-payment charge is not listed.",
   },
   {

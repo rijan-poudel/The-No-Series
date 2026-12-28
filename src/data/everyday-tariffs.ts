@@ -9,12 +9,14 @@ export type EverydayTariff = {
   atmIndiaNpr: number | null;
   indiaNote?: Copy;
   mobileAnnualNpr: number | null;
+  mobileRegistrationNpr?: number | null;
   mobileNote?: Copy;
   debitAnnualNpr: number | null;
   debitNote?: Copy;
   ecomAnnualNpr: number | null;
   ecomNote?: Copy;
   pinResetBranchNpr: number | null;
+  pinResetChannel?: "branch" | "self-service" | "unspecified";
   pinNote?: Copy;
 };
 
@@ -127,6 +129,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
       debitNote: "NPR 400/yr for 5 years (or NPR 1,500 upfront)",
       ecomAnnualNpr: 0,
       pinResetBranchNpr: 0,
+      pinResetChannel: "self-service",
       pinNote: "Mobile Money PIN reset & Debit Green Pin Nil; branch debit PIN re-generation NPR 200",
     },
     nmb: {
@@ -137,6 +140,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
       atmIndiaNpr: 250,
       indiaNote: "NPR 250 plus Indian bank ATM access fee",
       mobileAnnualNpr: 350,
+      mobileRegistrationNpr: 350,
       mobileNote: "NMB Omni Mobile/Web annual fee from 2nd year (registration NPR 350)",
       debitAnnualNpr: 500,
       debitNote: "NMB Visa Debit 5-year annual installment (NPR 2,500 total)",
@@ -152,6 +156,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
       atmNepalNpr: 15,
       atmIndiaNpr: 250,
       mobileAnnualNpr: 350,
+      mobileRegistrationNpr: 350,
       mobileNote: "Sanima SMS / Mobile / Premium Banking annual fee (Joining NPR 350)",
       debitAnnualNpr: 500,
       debitNote: "NPR 500/yr for 5 years (or NPR 2,000 upfront)",
@@ -183,6 +188,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
       atmNepalNpr: 15,
       atmIndiaNpr: 250,
       mobileAnnualNpr: 200,
+      mobileRegistrationNpr: 250,
       mobileNote: "Mobile banking annual renewal NPR 200 (registration NPR 250)",
       debitAnnualNpr: 300,
       debitNote: "Partial-payment debit module NPR 300/yr (or NPR 1,000 upfront for 4 years)",
@@ -199,6 +205,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
       atmNepalNpr: 15,
       atmIndiaNpr: 250,
       mobileAnnualNpr: 399,
+      mobileRegistrationNpr: 300,
       mobileNote: "Annual renewal NPR 399 per account (Year 1 registration NPR 300)",
       debitAnnualNpr: 375,
       debitNote: "VISA Debit pro-rata NPR 375/yr for 4 years (or NPR 1,500 upfront; SCT-UPI NPR 300/yr)",
@@ -288,6 +295,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
       atmNepalNpr: null,
       atmIndiaNpr: null,
       mobileAnnualNpr: 350,
+      mobileRegistrationNpr: 350,
       mobileNote: "Subscription NPR 350 (Year 1); annual renewal NPR 350 from Year 2 onwards",
       debitAnnualNpr: 350,
       debitNote: "Annual ATM fee NPR 350 (or NPR 1,500 upfront for 5 years)",
@@ -305,6 +313,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
       atmIndiaNpr: null,
       indiaNote: "Listed as per VISA Network tariff",
       mobileAnnualNpr: 250,
+      mobileRegistrationNpr: 250,
       mobileNote: "Individual annual Mobile Banking registration & alert charge NPR 250",
       debitAnnualNpr: 200,
       debitNote: "NPR 200/yr installment (or NPR 1,000 upfront for 5 years)",
@@ -320,6 +329,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
       atmNepalNpr: 15,
       atmIndiaNpr: 250,
       mobileAnnualNpr: 350,
+      mobileRegistrationNpr: 350,
       mobileNote: "Individual registration NPR 350 & annual renewal NPR 350 (Institution NPR 500)",
       debitAnnualNpr: 350,
       debitNote: "VISA Debit card issuance NPR 350 and annual renewal NPR 350",
@@ -334,6 +344,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
       atmNepalNpr: null,
       atmIndiaNpr: null,
       mobileAnnualNpr: 200,
+      mobileRegistrationNpr: 0,
       mobileNote: "First-time subscription Free; annual renewal NPR 200",
       debitAnnualNpr: 200,
       debitNote: "SCT Debit annual charge NPR 200 (issuance NPR 250, or NPR 1,000 upfront for 5 years)",
@@ -348,6 +359,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
       atmNepalNpr: 15,
       atmIndiaNpr: 250,
       mobileAnnualNpr: 350,
+      mobileRegistrationNpr: 350,
       mobileNote: "Omni Channel (Mobile & Internet Banking): registration NPR 350 and annual charge NPR 350",
       debitAnnualNpr: 500,
       debitNote: "NPR 500/yr installment (or NPR 2,000 upfront for 5 years)",
@@ -369,7 +381,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
       debitAnnualNpr: 500,
       debitNote: "Visa/MasterCard NPR 500/yr installment for 3 yrs (NepalPay NPR 350; 10% lump-sum discount)",
       ecomAnnualNpr: null,
-      pinResetBranchNpr: 50,
+      pinResetBranchNpr: null,
       pinNote: "Debit stationery PIN re-generation NPR 50 (branch); mobile password reset is not separately listed in Section 1",
     },
     "standard-chartered": {
@@ -410,6 +422,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
       atmNepalNpr: 15,
       atmIndiaNpr: 250,
       mobileAnnualNpr: 350,
+      mobileRegistrationNpr: 350,
       mobileNote: "Excel Smart registration/renewal fee NPR 350/yr (Sec C.1)",
       debitAnnualNpr: 450,
       debitNote: "5 free Visa ATM withdrawals/mo in Nepal then NPR 15; card NPR 450/yr after first year (or NPR 1,850 upfront for 5 yrs)",

@@ -113,6 +113,19 @@ export function McpPlayground({
           },
         }),
       });
+      const contentType = response.headers.get("content-type") ?? "";
+      if (!response.ok) {
+        const body = await response.text();
+        setError(
+          `Request failed (${response.status}): ${body.slice(0, 200) || response.statusText}`,
+        );
+        return;
+      }
+      if (!contentType.includes("application/json")) {
+        const text = await response.text();
+        setOutput(text);
+        return;
+      }
       const json = await response.json();
       setOutput(JSON.stringify(json, null, 2));
     } catch (err) {

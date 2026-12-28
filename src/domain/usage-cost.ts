@@ -24,12 +24,16 @@ export function usageCost(
     (reading) => reading.subject === "mobile-banking",
   );
   const annual = mobile?.charges.find((c) => c.unit === "NPR" && c.annualBasis);
+  const fee =
+    atmFee[bank] ??
+    everydayTariffs[bank as keyof typeof everydayTariffs]?.atmNepalNpr ??
+    null;
   const atm =
     withdrawals === 0
       ? 0
-      : atmFee[bank] === undefined
+      : fee === null
         ? null
-        : withdrawals * atmFee[bank];
+        : withdrawals * fee;
   const renewal = includeMobile ? (annual ? Number(annual.value) : null) : 0;
   return {
     atm,

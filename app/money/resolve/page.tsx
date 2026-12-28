@@ -16,6 +16,7 @@ import type { McpBankSummary } from "../../../src/ui/mcp-types";
 import { amountText, local, numberText, t } from "../../../src/ui/copy";
 import { RecheckNote } from "../../../src/ui/freshness";
 import { pageMetadata } from "../../../src/ui/page-metadata";
+import { HashDisclosureOpener } from "../../../src/ui/hash-disclosure-opener";
 import {
   EditorialHeader,
   StitchButton,
@@ -167,7 +168,7 @@ type CatalogCatchesOutput = {
       portalUrl: string;
       email: string;
       phones: string[];
-      unit: { en: string; ne: string };
+      unit: string;
       maxAttachment: string;
     };
   };
@@ -276,9 +277,10 @@ export default async function Resolve({
 
   return (
     <StitchPage backHref="/money" narrow>
+      <HashDisclosureOpener />
       <EditorialHeader
         title="Problems & NRB Gunaso"
-        meta={`${nrbGunaso.email} · ${nrbGunaso.phones[0]}`}
+        meta={`${nrbGunaso.email} · ${nrbGunaso.phones.join(" · ")}`}
         right={
           <StitchLinkAction
             href={nrbGunaso.portalUrl}

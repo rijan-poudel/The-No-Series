@@ -187,14 +187,18 @@ export function BranchesDirectory({ rows }: { rows: BranchBankRow[] }) {
                     </div>
                   </div>
                   <span className="st-row-mobile-val">
-                    {numberText(row.branches)}
+                    {row.branches > 0 ? numberText(row.branches) : "Not listed"}
                   </span>
                 </div>
 
                 <div className="st-row-kv">
                   <span className="st-row-mobile-label">Branches</span>
                   <span className="st-tabular">
-                    {numberText(row.branches)}
+                    {row.branches > 0 ? (
+                      numberText(row.branches)
+                    ) : (
+                      <span className="st-val-muted">Not listed</span>
+                    )}
                   </span>
                 </div>
 

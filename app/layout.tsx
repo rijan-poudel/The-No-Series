@@ -7,13 +7,15 @@ import "./tokens.css";
 import "./styles.css";
 import "./stitch.css";
 import { catalogVersion, marketSummary } from "../src/data/market";
+import { robotsPolicy, siteOrigin } from "../src/ui/page-metadata";
 import { SiteShell } from "../src/ui/shell";
 
 export const metadata: Metadata = {
+  ...(siteOrigin ? { metadataBase: new URL(siteOrigin) } : {}),
   title: "No. 01 — Money | The No Series",
   description:
     "Independent fixed deposit, savings, dollar card, and mobile banking comparisons for Nepal.",
-  robots: { index: false, follow: true },
+  robots: robotsPolicy,
 };
 
 export default function Layout({

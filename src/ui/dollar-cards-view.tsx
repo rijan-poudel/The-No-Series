@@ -27,6 +27,7 @@ export function DollarCardsView({
   initialFee,
   releaseKind,
   cardRows,
+  scenarioQuery,
   scenarioResults,
   bankNames,
 }: {
@@ -224,19 +225,51 @@ export function DollarCardsView({
     return <span>{numberText(val)}</span>;
   };
 
-  const orderedScenarios = useMemo(
-    () =>
-      scenarioResults.slice().sort((a, b) => {
-        if (!a.incomplete && !b.incomplete) {
-          if (a.totalNpr !== null && b.totalNpr !== null) {
-            return a.totalNpr - b.totalNpr;
-          }
-        }
-        if (a.incomplete !== b.incomplete) return a.incomplete ? 1 : -1;
-        return a.tariff.bankId.localeCompare(b.tariff.bankId);
-      }),
-    [scenarioResults],
-  );
+  // Group Year-1 estimates strictly by currency regime — never rank USD-only
+  // schedules at "0 NPR" ahead of NPR-denominated cards.
+  const scenarioGroups = useMemo(() => {
+    const nprOnly: CardScenarioResult[] = [];
+    const usdOnly: CardScenarioResult[] = [];
+    const mixed: CardScenarioResult[] = [];
+    const partial: CardScenarioResult[] = [];
+
+    for (const res of scenarioResults) {
+      const hasNpr = res.totalNpr !== null && res.totalNpr > 0;
+      const hasUsd = res.totalUsd !== null && res.totalUsd > 0;
+      if (res.incomplete) {
+        partial.push(res);
+      } else if (hasNpr && hasUsd) {
+        mixed.push(res);
+      } else if (hasUsd) {
+        usdOnly.push(res);
+      } else {
+        nprOnly.push(res);
+      }
+    }
+
+    nprOnly.sort((a, b) => (a.totalNpr ?? 0) - (b.totalNpr ?? 0));
+    usdOnly.sort((a, b) => (a.totalUsd ?? 0) - (b.totalUsd ?? 0));
+    mixed.sort((a, b) => (a.totalNpr ?? 0) - (b.totalNpr ?? 0));
+    partial.sort((a, b) => {
+      if (a.totalNpr !== null && b.totalNpr !== null) {
+        return a.totalNpr - b.totalNpr;
+      }
+      if (a.totalNpr !== null) return -1;
+      if (b.totalNpr !== null) return 1;
+      return a.tariff.bankId.localeCompare(b.tariff.bankId);
+    });
+
+    return [
+      { key: "npr", label: "NPR only (ranked)", rows: nprOnly },
+      { key: "usd", label: "USD only (ranked separately)", rows: usdOnly },
+      { key: "mixed", label: "Mixed NPR + USD (unranked)", rows: mixed },
+      {
+        key: "partial",
+        label: "Partial schedules (known NPR subtotal)",
+        rows: partial,
+      },
+    ].filter((g) => g.rows.length > 0);
+  }, [scenarioResults]);
 
   function formatScenarioPair(res: CardScenarioResult) {
     const parts: string[] = [];
@@ -251,8 +284,13 @@ export function DollarCardsView({
       if (res.totalUsd === 0) return amountText("0", "USD");
       return "Unconfirmed";
     }
-    return parts.join(" + ");
+    return res.incomplete
+      ? `${parts.join(" + ")} (payment fee unconfirmed)`
+      : parts.join(" + ");
   }
+
+  const reloadsLabel = scenarioQuery.creloads ?? "4";
+  const paymentsLabel = scenarioQuery.cpayments ?? "12";
 
   return (
     <StitchPage
@@ -413,7 +451,12 @@ export function DollarCardsView({
                       >
                         {c.bank}
                       </Link>
-                      <span className="st-row-sub">{c.cardName}</span>
+                      <span className="st-row-sub">
+                        {c.cardName}
+                        {sortBy === "total" && c.estYear1Npr !== null
+                          ? ` · Est. Yr 1: ${amountText(String(c.estYear1Npr), "NPR")}`
+                          : ""}
+                      </span>
                     </div>
                   </div>
                   <span className="st-row-mobile-val">
@@ -463,10 +506,13 @@ export function DollarCardsView({
         </div>
       </section>
 
-      {orderedScenarios.length > 0 && (
+      {scenarioGroups.length > 0 && (
         <details className="st-disclosure">
           <summary className="st-disclosure-sum">
-            <span>Year-1 usage estimate (4 reloads · 12 payments)</span>
+            <span>
+              Year-1 usage estimate ({reloadsLabel} reloads · {paymentsLabel}{" "}
+              payments)
+            </span>
             <ChevronDown
               size={18}
               className="st-disclosure-chev"
@@ -474,20 +520,28 @@ export function DollarCardsView({
             />
           </summary>
           <div className="st-disclosure-body">
-            <dl className="st-kv-list" style={{ marginTop: 8 }}>
-              {orderedScenarios.map((res) => (
-                <div className="st-kv-row" key={res.tariff.bankId}>
-                  <dt>
-                    <Link href={`${home}/banks/${res.tariff.bankId}`}>
-                      {bankNames[res.tariff.bankId] ?? res.tariff.bankId}
-                    </Link>
-                  </dt>
-                  <dd>
-                    {res.incomplete ? "Incomplete schedule" : formatScenarioPair(res)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            {scenarioGroups.map((group) => (
+              <div key={group.key} style={{ marginTop: 14 }}>
+                <p
+                  className="st-card-meta"
+                  style={{ fontWeight: 600, marginBottom: 4 }}
+                >
+                  {group.label}
+                </p>
+                <dl className="st-kv-list">
+                  {group.rows.map((res) => (
+                    <div className="st-kv-row" key={res.tariff.bankId}>
+                      <dt>
+                        <Link href={`${home}/banks/${res.tariff.bankId}`}>
+                          {bankNames[res.tariff.bankId] ?? res.tariff.bankId}
+                        </Link>
+                      </dt>
+                      <dd>{formatScenarioPair(res)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ))}
             <p className="st-card-meta" style={{ marginTop: 12 }}>
               USD charges and NPR charges are never converted or merged into one
               ranking.{" "}

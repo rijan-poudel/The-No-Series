@@ -86,12 +86,12 @@ export function ParkMoneyView({
   observed: ObservedFdItem[];
   notices: LiveNoticeItem[];
   directoryBanks: ParkDirectoryBank[];
-  directoryByTerm?: Record<3 | 6 | 12, ParkDirectoryBank[]>;
+  directoryByTerm?: Record<3 | 6 | 12 | 24, ParkDirectoryBank[]>;
   savingsItems: ParkSavingsItem[];
 }) {
-  const initialTerm: 3 | 6 | 12 =
-    term === 3 || term === 6 || term === 12 ? term : 12;
-  const [selectedTerm, setSelectedTerm] = useState<3 | 6 | 12>(initialTerm);
+  const initialTerm: 3 | 6 | 12 | 24 =
+    term === 3 || term === 6 || term === 12 || term === 24 ? term : 12;
+  const [selectedTerm, setSelectedTerm] = useState<3 | 6 | 12 | 24>(initialTerm);
   const [mode, setMode] = useState<"fd" | "sav">("fd");
   const [activeClass, setActiveClass] = useState<
     "all" | "commercial" | "development"
@@ -111,7 +111,7 @@ export function ParkMoneyView({
   const activeDirectory =
     directoryByTerm?.[selectedTerm] ?? directoryBanks;
 
-  function selectTerm(nextTerm: 3 | 6 | 12) {
+  function selectTerm(nextTerm: 3 | 6 | 12 | 24) {
     setMode("fd");
     setSelectedTerm(nextTerm);
     setShowAll(false);
@@ -189,7 +189,7 @@ export function ParkMoneyView({
           : b.fdPayout === "maturity"
             ? "At maturity"
             : b.fdStatus === "observed"
-              ? "Not specified"
+              ? "Payout not listed"
               : b.fdStatus === "unavailable"
                 ? "Unavailable"
                 : "Unconfirmed",
@@ -274,7 +274,7 @@ export function ParkMoneyView({
             : `${activeDirectory.length} banks · ${selectedTerm}m observed notices`
         }
         right={
-          <nav className="st-tabs" aria-label="Deposit product and term">
+          <div className="st-tabs" role="group" aria-label="Deposit product and term">
             {([12, 6, 3] as const).map((m) => (
               <button
                 key={m}
@@ -291,13 +291,16 @@ export function ParkMoneyView({
               onClick={() => {
                 setMode("sav");
                 setShowAll(false);
+                if (typeof window !== "undefined") {
+                  window.history.replaceState(null, "", `${path}?view=savings`);
+                }
               }}
               className={`st-tab${isSavings ? " is-active" : ""}`}
               aria-pressed={isSavings}
             >
               Savings
             </button>
-          </nav>
+          </div>
         }
       />
 
@@ -321,7 +324,9 @@ export function ParkMoneyView({
                 <div className="st-top3-copy">
                   <p className="st-top3-name">{item.name}</p>
                   <p className="st-top3-sub">
-                    {item.minText !== "—" && item.minText !== "See bank"
+                    {item.minText !== "—" &&
+                    item.minText !== "See bank" &&
+                    item.minText !== "Unconfirmed"
                       ? `Min ${item.minText} · ${item.detailText}`
                       : item.sub}
                   </p>
@@ -409,7 +414,7 @@ export function ParkMoneyView({
               <option value="all">All payouts</option>
               <option value="quarterly">Quarterly</option>
               <option value="maturity">At maturity</option>
-              <option value="unspecified">Not specified</option>
+              <option value="unspecified">Payout not listed</option>
             </select>
           )}
 
@@ -461,7 +466,9 @@ export function ParkMoneyView({
                   <span className="st-row-mobile-val">
                     {item.rateStr !== null
                       ? `${numberText(item.rateStr, 2)}%`
-                      : "—"}
+                      : item.status === "unavailable"
+                        ? "Unavailable"
+                        : "Unconfirmed"}
                   </span>
                 </div>
 
@@ -492,7 +499,9 @@ export function ParkMoneyView({
                     </span>
                   ) : (
                     <span className="st-val-muted">
-                      {item.status === "unavailable" ? "Unavailable" : "Pending"}
+                      {item.status === "unavailable"
+                        ? "Unavailable"
+                        : "Unconfirmed"}
                     </span>
                   )}
                 </div>

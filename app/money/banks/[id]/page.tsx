@@ -78,14 +78,17 @@ export default async function BankPage({
   const today = nepalDate(new Date());
 
   let data: GetBankOutput;
+  let status: McpStatusOutput;
   try {
-    data = await readBank(id);
+    [data, status] = await Promise.all([
+      readBank(id),
+      callMcpTool<McpStatusOutput>("money_get_status"),
+    ]);
   } catch {
     notFound();
   }
 
   const { bank, breakdown, registrySource } = data;
-  const status = await callMcpTool<McpStatusOutput>("money_get_status");
   const home = "/money";
   const {
     savings,
@@ -99,12 +102,31 @@ export default async function BankPage({
   } = breakdown;
 
   const grievanceSource = grievanceSourceForBank(bank.id as BankEntry["id"]);
-  const observedFd = fixedDeposits.observations.find(
-    (o) => o.status === "observed",
-  );
+  const observedFd = fixedDeposits.observations
+    .filter((o) => o.status === "observed" && o.annualRate)
+    .sort((a, b) => Number(b.annualRate) - Number(a.annualRate))[0];
   const monogram = bankMonogram(bank.id, bank.name);
   const estYear = new Date(breakdown.bank.operationDate).getUTCFullYear();
   const isClassA = bank.kind === "commercial";
+
+  const formatState = (state: string) => {
+    if (state === "not-captured") return "Not captured";
+    if (state === "decoded") return "Verified";
+    if (state === "observed") return "Observed";
+    if (state === "unavailable") return "Unavailable";
+    if (state === "missing") return "Missing";
+    return state;
+  };
+  const formatFdChannel = (ch?: string) => {
+    if (ch === "in-person") return "Branch / in-person";
+    if (ch === "mobile-app") return "Mobile app";
+    return "Individual FD";
+  };
+  const formatPinChannel = (ch?: string) => {
+    if (ch === "self-service") return "Self-service";
+    if (ch === "branch") return "Branch";
+    return "Per reset";
+  };
 
   const dollarFirstIssue = dollarCards.readings
     .flatMap((r) => r.charges)
@@ -335,7 +357,7 @@ export default async function BankPage({
                 .filter((o) => o.status === "observed")
                 .map((obs, idx) => ({
                   key: `${idx}-${obs.channel ?? "std"}`,
-                  label: obs.locator ?? obs.channel ?? "Individual FD",
+                  label: obs.locator ?? formatFdChannel(obs.channel),
                   sub: (
                     <>
                       {obs.effectiveLabel ?? verificationDate(obs.checkedOn)}
@@ -436,12 +458,9 @@ export default async function BankPage({
                 : "—"
             }
             sub={
-              mobilePin?.pinResetChannel &&
-              mobilePin.pinResetChannel !== "unspecified"
-                ? mobilePin.pinResetChannel
-                : mobilePin
-                  ? "Per reset"
-                  : "Unconfirmed"
+              mobilePin
+                ? formatPinChannel(mobilePin.pinResetChannel)
+                : "Unconfirmed"
             }
           />
           <StitchKeyCell
@@ -456,8 +475,108 @@ export default async function BankPage({
         </StitchKeyStrip>
       </section>
 
-      {(otherTerms.length > 0 || gaps.length > 0) && (
+      {(mobileBanking.readings.length > 0 ||
+        everydayUsage.tariff ||
+        otherTerms.length > 0 ||
+        gaps.length > 0) && (
         <div className="st-disclosure-stack">
+          {mobileBanking.readings.length > 0 && (
+            <StitchDisclosure
+              title="Mobile banking fee schedule"
+              count={mobileBanking.readings[0]?.product}
+            >
+              {mobileBanking.readings.map((reading) => (
+                <div key={reading.product} style={{ marginTop: 10 }}>
+                  <p className="st-card-meta">
+                    {local(reading.edition)}
+                    <RecheckNote
+                      checkedOn={readingCheckedOn(reading)}
+                      kind="tariff"
+                      today={today}
+                    />
+                  </p>
+                  <TariffDetails tariff={reading} />
+                </div>
+              ))}
+            </StitchDisclosure>
+          )}
+          {everydayUsage.tariff && (
+            <StitchDisclosure title="Everyday ATM, debit & e-commerce terms">
+              <div style={{ marginTop: 8 }}>
+                <StitchKvList
+                  items={[
+                    ...(everydayUsage.tariff.atmIndiaNpr !== null ||
+                    everydayUsage.tariff.indiaNote
+                      ? [
+                          {
+                            key: "india-atm",
+                            label: "India ATM withdrawal",
+                            sub: everydayUsage.tariff.indiaNote
+                              ? local(everydayUsage.tariff.indiaNote)
+                              : undefined,
+                            value:
+                              everydayUsage.tariff.atmIndiaNpr !== null
+                                ? amountText(
+                                    String(everydayUsage.tariff.atmIndiaNpr),
+                                  )
+                                : "See note",
+                          },
+                        ]
+                      : []),
+                    ...(everydayUsage.tariff.debitAnnualNpr !== null ||
+                    everydayUsage.tariff.debitNote
+                      ? [
+                          {
+                            key: "debit",
+                            label: "Debit card / yr",
+                            sub: everydayUsage.tariff.debitNote
+                              ? local(everydayUsage.tariff.debitNote)
+                              : undefined,
+                            value:
+                              everydayUsage.tariff.debitAnnualNpr !== null
+                                ? Number(everydayUsage.tariff.debitAnnualNpr) === 0
+                                  ? "Free"
+                                  : amountText(
+                                      String(everydayUsage.tariff.debitAnnualNpr),
+                                    )
+                                : "See note",
+                          },
+                        ]
+                      : []),
+                    ...(everydayUsage.tariff.ecomAnnualNpr !== null ||
+                    everydayUsage.tariff.ecomNote
+                      ? [
+                          {
+                            key: "ecom",
+                            label: "Domestic e-commerce / yr",
+                            sub: everydayUsage.tariff.ecomNote
+                              ? local(everydayUsage.tariff.ecomNote)
+                              : undefined,
+                            value:
+                              everydayUsage.tariff.ecomAnnualNpr !== null
+                                ? Number(everydayUsage.tariff.ecomAnnualNpr) === 0
+                                  ? "Free"
+                                  : amountText(
+                                      String(everydayUsage.tariff.ecomAnnualNpr),
+                                    )
+                                : "See note",
+                          },
+                        ]
+                      : []),
+                    ...(everydayUsage.tariff.pinNote
+                      ? [
+                          {
+                            key: "pin-note",
+                            label: "PIN reset notes",
+                            value: local(everydayUsage.tariff.pinNote),
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
+              </div>
+            </StitchDisclosure>
+          )}
           {gaps.length > 0 && (
             <StitchDisclosure
               title="Data gaps recorded"
@@ -469,7 +588,9 @@ export default async function BankPage({
                   label: local(coverageLabels[gap.product]),
                   sub: local(gap.note),
                   value: (
-                    <StitchStatus tone="neutral">{gap.state}</StitchStatus>
+                    <StitchStatus tone="neutral">
+                      {formatState(gap.state)}
+                    </StitchStatus>
                   ),
                 }))}
               />

@@ -83,7 +83,7 @@ export const savingsReadings: Partial<Record<BankEntry["id"], SavingsReading>> =
         "https://assets.machbank.com/uploads/Notices/Interest%20Rate%20Mangsir%202083.jpeg",
     },
     "rastriya-banijya": {
-      account: "सामान्य बचत",
+      account: "Normal Saving (Samanya Bachat)",
       annualPercent: "2.75",
       minimumNpr: "1000",
       source:

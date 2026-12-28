@@ -260,6 +260,12 @@ export const tariffReadings: Partial<Record<string, TariffReading>> = {
         unit: "NPR",
         value: "30",
       },
+      {
+        event: "Reset your mobile PIN (Yono)",
+        pinResetChannel: "unspecified",
+        unit: "NPR",
+        value: "0",
+      },
     ],
     catch: "Signing up is free, but mobile banking has an annual fee. Scheduled payments have separate setup and per-payment fees.",
   },
@@ -374,6 +380,14 @@ const cardScenarioFallbackReadings: Partial<Record<string, TariffReading>> =
               : {}),
           });
         }
+        if (s.renewal) {
+          charges.push({
+            event: "Annual / renewal fee",
+            cardFee: { event: "renewal" },
+            unit: s.renewal.unit,
+            value: String(s.renewal.amount),
+          });
+        }
         return [
           s.bankId,
           {
@@ -410,6 +424,7 @@ const additionalReadings: Readonly<Record<string, readonly TariffReading[]>> = {
       charges: [
         {
           event: "Personal mobile banking with SMS alerts",
+          annualBasis: "standard",
           unit: "NPR",
           value: "300",
         },
@@ -447,23 +462,33 @@ const everydayMobileReadings: Partial<Record<string, TariffReading>> =
   Object.fromEntries(
     Object.entries(everydayTariffs).flatMap(([id, t]) => {
       if (!t || hasMobileReading(id) || t.mobileAnnualNpr === null) return [];
-      const charges: TariffCharge[] = [
-        {
-          event: "Mobile banking each year",
-          annualBasis: "standard",
-          unit: "NPR",
-          value: String(t.mobileAnnualNpr),
-        },
-      ];
-      if (t.pinResetBranchNpr !== null) {
-        const isBranchOnly = /branch|counter|शाखा|काउन्टर/i.test(
-          t.pinNote ?? "",
-        );
+      const charges: TariffCharge[] = [];
+      if (t.mobileRegistrationNpr !== undefined && t.mobileRegistrationNpr !== null) {
         charges.push({
-          event: isBranchOnly
-            ? "Reset your PIN at a branch"
-            : "Mobile password / PIN reset",
-          pinResetChannel: isBranchOnly ? "branch" : "unspecified",
+          event: "Mobile banking registration",
+          registrationBasis: "standard",
+          unit: "NPR",
+          value: String(t.mobileRegistrationNpr),
+        });
+      }
+      charges.push({
+        event: "Mobile banking each year",
+        annualBasis: "standard",
+        unit: "NPR",
+        value: String(t.mobileAnnualNpr),
+      });
+      if (t.pinResetBranchNpr !== null) {
+        const channel =
+          t.pinResetChannel ??
+          (/branch|counter|शाखा|काउन्टर/i.test(t.pinNote ?? "")
+            ? "branch"
+            : "unspecified");
+        charges.push({
+          event:
+            channel === "branch"
+              ? "Reset your PIN at a branch"
+              : "Mobile password / PIN reset",
+          pinResetChannel: channel,
           unit: "NPR",
           value: String(t.pinResetBranchNpr),
         });

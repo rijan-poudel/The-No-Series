@@ -38,6 +38,9 @@ function statusLabel(state: string): {
   if (state === "unavailable") {
     return { label: "Unavailable", tone: "tangerine" };
   }
+  if (state === "not-captured") {
+    return { label: "Not captured", tone: "neutral" };
+  }
   return { label: "Missing", tone: "neutral" };
 }
 

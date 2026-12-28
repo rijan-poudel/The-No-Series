@@ -291,10 +291,7 @@ export function SavingsView({
                 ? minimumStatus(normalizedBalance, row.minimumNpr)
                 : undefined;
               return (
-                <div
-                  key={row.id}
-                  style={{ borderBottom: "1px solid var(--hairline-soft)" }}
-                >
+                <div key={row.id} className="st-sav-row-wrap">
                   <div
                     className="st-row st-cols-sav"
                     style={{ borderBottom: 0 }}
@@ -320,9 +317,23 @@ export function SavingsView({
                             {row.name}
                           </Link>
                           <span className="st-row-sub">
-                            {decoded
-                              ? (row.account ?? "Savings account")
-                              : t("noSavingsReading")}
+                            {decoded ? (
+                              (row.account ?? "Savings account")
+                            ) : row.officialRatePage ? (
+                              <>
+                                {t("noSavingsReading")} ·{" "}
+                                <a
+                                  href={row.officialRatePage}
+                                  rel="noreferrer"
+                                  className="st-link-blue"
+                                  style={{ fontSize: 13 }}
+                                >
+                                  Bank rates
+                                </a>
+                              </>
+                            ) : (
+                              t("noSavingsReading")
+                            )}
                             {statusKey === "balanceFits" && (
                               <span className="st-tag st-tag-mint">
                                 Meets the listed minimum
@@ -407,14 +418,19 @@ export function SavingsView({
                               value:
                                 row.minimumNpr === null
                                   ? t("balanceUnknown")
-                                  : amountText(row.minimumNpr),
+                                  : Number(row.minimumNpr) === 0
+                                    ? "NPR 0"
+                                    : amountText(row.minimumNpr),
                             },
                             ...(row.belowMinimumFeeNpr !== undefined
                               ? [
                                   {
                                     key: "below",
                                     label: t("belowMinimumFee"),
-                                    value: amountText(row.belowMinimumFeeNpr),
+                                    value:
+                                      Number(row.belowMinimumFeeNpr) === 0
+                                        ? "Free"
+                                        : amountText(row.belowMinimumFeeNpr),
                                   },
                                 ]
                               : []),

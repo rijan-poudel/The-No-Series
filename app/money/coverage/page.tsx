@@ -70,6 +70,7 @@ export default async function Coverage() {
     const allDecodedOrObserved =
       row.savings === "decoded" &&
       (row.fixedDeposits === "observed" || row.fixedDeposits === "decoded") &&
+      row.dollarCards === "decoded" &&
       row.mobileBanking === "decoded";
     const freshness: CoverageDirectoryRow["freshness"] = isDue
       ? "due-recheck"

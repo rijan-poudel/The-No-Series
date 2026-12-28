@@ -32,18 +32,34 @@ function shortBankName(name: string) {
     .replace(" Bank", "");
 }
 
+function matchesTerm(
+  o: { minimumMonths?: number | null; maximumMonths?: number | null },
+  term: number,
+) {
+  if (o.minimumMonths == null) {
+    return o.maximumMonths === term;
+  }
+  if (term < o.minimumMonths) return false;
+  if (o.maximumMonths != null && term > o.maximumMonths) return false;
+  return true;
+}
+
 export default async function Money() {
-  const cardByBank = new Map<string, number>();
+  const cardByBank = new Map<string, { value: number; unit: "NPR" | "USD" }>();
   for (const reading of decodedCardTariffs) {
-    const issue = reading.reading.charges.find(
-      (c) => c.cardFee?.event === "issuance" && c.unit === "NPR",
-    );
-    if (issue) {
+    const issue =
+      reading.reading.charges.find(
+        (c) => c.cardFee?.event === "issuance" && c.unit === "NPR",
+      ) ??
+      reading.reading.charges.find(
+        (c) => c.cardFee?.event === "issuance" && c.unit === "USD",
+      );
+    if (issue && (issue.unit === "NPR" || issue.unit === "USD")) {
       const val = Number(issue.value);
       if (Number.isFinite(val)) {
         const prev = cardByBank.get(reading.id);
-        if (prev === undefined || val < prev) {
-          cardByBank.set(reading.id, val);
+        if (!prev || (prev.unit === issue.unit && val < prev.value)) {
+          cardByBank.set(reading.id, { value: val, unit: issue.unit });
         }
       }
     }
@@ -78,7 +94,7 @@ export default async function Money() {
   for (const bank of banks) {
     const obs = fixedDepositObservations[bank.id] ?? [];
     const twelveMonth = obs
-      .filter((o) => o.status === "observed" && o.annualRate)
+      .filter((o) => o.status === "observed" && o.annualRate && matchesTerm(o, 12))
       .sort((a, b) => Number(b.annualRate) - Number(a.annualRate))[0];
     if (twelveMonth?.annualRate) {
       fdByBank.set(bank.id, twelveMonth.annualRate);
@@ -87,9 +103,11 @@ export default async function Money() {
     }
   }
 
-  const cardVals = [...cardByBank.values()];
-  const minCard = cardVals.length ? Math.min(...cardVals) : null;
-  const maxCard = cardVals.length ? Math.max(...cardVals) : null;
+  const nprCardVals = [...cardByBank.values()]
+    .filter((c) => c.unit === "NPR")
+    .map((c) => c.value);
+  const minCard = nprCardVals.length ? Math.min(...nprCardVals) : null;
+  const maxCard = nprCardVals.length ? Math.max(...nprCardVals) : null;
 
   const mobVals = [...mobileByBank.values()];
   const minMob = mobVals.length ? Math.min(...mobVals) : null;
@@ -109,16 +127,20 @@ export default async function Money() {
       ? `From NPR ${numberText(minMob)}/yr · ${marketSummary.coverage.mobileBanking} decoded`
       : `${marketSummary.coverage.mobileBanking} decoded`;
 
-  const duelBanks: HubDuelBank[] = banks.map((b) => ({
-    id: b.id,
-    name: b.name,
-    shortName: shortBankName(b.name),
-    fd12: fdByBank.get(b.id) ?? null,
-    usdIssuance: cardByBank.has(b.id) ? String(cardByBank.get(b.id)) : null,
-    mobileAnnual: mobileByBank.has(b.id)
-      ? String(mobileByBank.get(b.id))
-      : null,
-  }));
+  const duelBanks: HubDuelBank[] = banks.map((b) => {
+    const card = cardByBank.get(b.id);
+    return {
+      id: b.id,
+      name: b.name,
+      shortName: shortBankName(b.name),
+      fd12: fdByBank.get(b.id) ?? null,
+      usdIssuance: card ? String(card.value) : null,
+      usdIssuanceUnit: card ? card.unit : null,
+      mobileAnnual: mobileByBank.has(b.id)
+        ? String(mobileByBank.get(b.id))
+        : null,
+    };
+  });
 
   return (
     <MoneyHome

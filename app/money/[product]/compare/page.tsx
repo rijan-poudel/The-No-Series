@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { productSchema } from "../../../../src/domain/model";
 
 export default async function LegacyComparison({
@@ -8,6 +8,6 @@ export default async function LegacyComparison({
 }) {
   const { product } = await params;
   const parsed = productSchema.safeParse(product);
-  if (!parsed.success) return null;
+  if (!parsed.success) notFound();
   redirect("/money/" + parsed.data);
 }

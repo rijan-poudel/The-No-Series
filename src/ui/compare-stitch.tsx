@@ -73,11 +73,10 @@ export function CompareBanksStitch({
     setSelectedA(nextA);
     setSelectedB(nextB);
     if (typeof window !== "undefined") {
-      window.history.replaceState(
-        null,
-        "",
-        `${home}/compare?a=${encodeURIComponent(nextA)}&b=${encodeURIComponent(nextB)}`,
-      );
+      const next = new URLSearchParams(window.location.search);
+      next.set("a", nextA);
+      next.set("b", nextB);
+      window.history.replaceState(null, "", `${home}/compare?${next.toString()}`);
     }
   }
 
@@ -318,8 +317,8 @@ export function CompareBanksStitch({
           </section>
 
           <p className="st-rule-note" style={{ textAlign: "center" }}>
-            Strictly better same-unit values are highlighted in green. Missing
-            and cross-unit fees stay unranked.
+            Better same-unit values are highlighted in green. Missing and
+            cross-unit fees stay unranked.
           </p>
 
           <details
@@ -426,13 +425,21 @@ export function CompareBanksStitch({
                           if (feesFilter === "gaps") return !hasBoth;
                           return true;
                         });
-                        return cardRows.map((r) => (
-                          <tr key={r.label}>
-                            <td>{r.label}</td>
-                            <td>{fmt(r.va, r.ua)}</td>
-                            <td>{fmt(r.vb, r.ub)}</td>
+                        return cardRows.length ? (
+                          cardRows.map((r) => (
+                            <tr key={r.label}>
+                              <td>{r.label}</td>
+                              <td>{fmt(r.va, r.ua)}</td>
+                              <td>{fmt(r.vb, r.ub)}</td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr>
+                            <td colSpan={3} style={{ color: "var(--ink-muted)" }}>
+                              No dollar card fees match this filter for both banks.
+                            </td>
                           </tr>
-                        ));
+                        );
                       })()
                     ) : (
                       <>
@@ -464,6 +471,8 @@ export function CompareBanksStitch({
                               " · Meets the listed minimum"}
                             {a.savBalanceStatus === "short" &&
                               " · Below the listed minimum"}
+                            {a.savBalanceStatus === "unknown" &&
+                              " · Minimum unconfirmed"}
                           </td>
                           <td>
                             {b.savMinNpr
@@ -473,6 +482,8 @@ export function CompareBanksStitch({
                               " · Meets the listed minimum"}
                             {b.savBalanceStatus === "short" &&
                               " · Below the listed minimum"}
+                            {b.savBalanceStatus === "unknown" &&
+                              " · Minimum unconfirmed"}
                           </td>
                         </tr>
                         {allChannels.map((ch) => {
@@ -487,7 +498,9 @@ export function CompareBanksStitch({
                               <td>
                                 {entryA?.event ??
                                   entryB?.event ??
-                                  `PIN reset (${ch})`}
+                                  (ch === "unspecified"
+                                    ? "PIN reset"
+                                    : `PIN reset (${ch})`)}
                               </td>
                               <td>
                                 {entryA
@@ -517,7 +530,6 @@ export function CompareBanksStitch({
                               <a
                                 key={src.url + src.label}
                                 href={src.url}
-                                target="_blank"
                                 rel="noreferrer"
                                 className="st-link-blue"
                               >
@@ -528,7 +540,6 @@ export function CompareBanksStitch({
                             {!bank.sources.length && bank.officialUrl && (
                               <a
                                 href={bank.officialUrl}
-                                target="_blank"
                                 rel="noreferrer"
                                 className="st-link-blue"
                               >

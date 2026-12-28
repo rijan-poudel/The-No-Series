@@ -145,10 +145,17 @@ test("Borderless editorial 11-screen suite: 100vh hub, zero fluff, filters, a11y
   await page.getByLabel("Filter by coverage area").selectOption("regional");
   await expect(page.locator(".st-dir-surface")).toContainText("Regional");
 
+  await page.goto("/money/resolve#fd-premature");
+  await expect(page.locator("#fd-premature")).toHaveAttribute("open", "");
+
   await page.goto("/money/compare?a=everest&b=nepal-sbi");
   await expect(page.locator(".st-matrix-row")).toHaveCount(8);
   await page.getByRole("button", { name: "Swap banks" }).click();
   await page.waitForURL(/a=nepal-sbi&b=everest/);
+
+  // Invalid product slug returns 404 instead of blank 200
+  const badProd = await page.goto("/money/not-a-real-product");
+  expect(badProd?.status()).toBe(404);
 
   // Mobile 390px + reduced motion + zero horizontal overflow
   await page.setViewportSize({ width: 390, height: 844 });

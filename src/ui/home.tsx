@@ -12,6 +12,7 @@ export type HubDuelBank = {
   shortName: string;
   fd12: string | null;
   usdIssuance: string | null;
+  usdIssuanceUnit?: "NPR" | "USD" | null;
   mobileAnnual: string | null;
 };
 
@@ -74,17 +75,26 @@ export function MoneyHome({
 
   const formatRate = (v: string | null) =>
     v ? `${numberText(v, 2)}%` : "Unconfirmed";
-  const formatNpr = (v: string | null) => {
+  const formatMoney = (
+    v: string | null,
+    unit: "NPR" | "USD" = "NPR",
+  ) => {
     if (!v) return "Unconfirmed";
     const n = Number(v);
     if (n === 0) return "Free";
+    if (unit === "USD") return `USD ${numberText(n, 2)}`;
     return `NPR ${numberText(n)}`;
   };
-  const formatVs = (v: string | null, kind: "rate" | "npr") => {
+  const formatVs = (
+    v: string | null,
+    kind: "rate" | "npr",
+    unit: "NPR" | "USD" = "NPR",
+  ) => {
     if (!v) return "—";
     if (kind === "rate") return `vs ${numberText(v, 2)}%`;
     const n = Number(v);
     if (n === 0) return "vs Free";
+    if (unit === "USD") return `vs USD ${numberText(n, 2)}`;
     return `vs ${numberText(n)}`;
   };
 
@@ -190,16 +200,23 @@ export function MoneyHome({
                   <div className="st-duel-preview-cell">
                     <p className="st-duel-preview-label">Dollar card</p>
                     <p className="st-duel-preview-val">
-                      {formatNpr(bankA.usdIssuance)}
+                      {formatMoney(
+                        bankA.usdIssuance,
+                        bankA.usdIssuanceUnit ?? "NPR",
+                      )}
                     </p>
                     <p className="st-duel-preview-sub">
-                      {formatVs(bankB.usdIssuance, "npr")}
+                      {formatVs(
+                        bankB.usdIssuance,
+                        "npr",
+                        bankB.usdIssuanceUnit ?? "NPR",
+                      )}
                     </p>
                   </div>
                   <div className="st-duel-preview-cell">
                     <p className="st-duel-preview-label">Mobile / yr</p>
                     <p className="st-duel-preview-val">
-                      {formatNpr(bankA.mobileAnnual)}
+                      {formatMoney(bankA.mobileAnnual)}
                     </p>
                     <p className="st-duel-preview-sub">
                       {formatVs(bankB.mobileAnnual, "npr")}
@@ -234,6 +251,8 @@ export function MoneyHome({
               <img
                 src="/images/hero-park-money.jpg"
                 alt="Fixed deposits and savings"
+                width={400}
+                height={300}
               />
             </div>
             <div className="st-task-body">
@@ -256,6 +275,8 @@ export function MoneyHome({
               <img
                 src="/images/hero-dollar-card.jpg"
                 alt="Prepaid dollar cards"
+                width={400}
+                height={300}
               />
             </div>
             <div className="st-task-body">
@@ -275,6 +296,8 @@ export function MoneyHome({
               <img
                 src="/images/hero-mobile-bank.jpg"
                 alt="Mobile banking fees"
+                width={400}
+                height={300}
               />
             </div>
             <div className="st-task-body">

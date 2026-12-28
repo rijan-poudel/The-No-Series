@@ -4,7 +4,10 @@ import Link from "next/link";
 import { ChevronDown, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { TariffReading } from "../data/tariffs";
-import type { EverydayTariff } from "../data/everyday-tariffs";
+import {
+  everydayTariffs,
+  type EverydayTariff,
+} from "../data/everyday-tariffs";
 import { BankMonogram } from "./bank-avatar";
 import { amountText, moneyPath, numberText, t } from "./copy";
 import { RecheckNote } from "./freshness";
@@ -42,11 +45,13 @@ export type EverydayEstimateItem = {
 const DEFAULT_VISIBLE = 12;
 
 export function MobileBankingView({
+  initialView,
   decodedDetails,
   missingBanks,
   everydayInput,
   everydayEstimates,
   everydayComplete,
+  allBanks,
   selectedBankId,
   releaseKind,
 }: {
@@ -108,22 +113,41 @@ export function MobileBankingView({
       const signupCharge = charges.find(
         (c) => c.registrationBasis && c.unit === "NPR",
       );
-      const pinCharge = charges.find(
+      const pinCharges = charges.filter(
         (c) => c.pinResetChannel && c.unit === "NPR",
       );
+      const curatedAnnual =
+        everydayTariffs[item.id as keyof typeof everydayTariffs]
+          ?.mobileAnnualNpr ?? null;
+      const pinResetText = pinCharges.length
+        ? pinCharges
+            .map((pc) => {
+              const amt =
+                Number(pc.value) === 0
+                  ? "Free"
+                  : amountText(pc.value, "NPR");
+              if (pinCharges.length > 1) {
+                const ch =
+                  pc.pinResetChannel === "self-service"
+                    ? "Self"
+                    : pc.pinResetChannel === "branch"
+                      ? "Branch"
+                      : "Reset";
+                return `${ch}: ${amt}`;
+              }
+              return amt;
+            })
+            .join(" · ")
+        : "Unconfirmed";
       return {
         id: item.id,
         name: item.name,
         kind: item.kind,
         product: item.reading.product,
         decoded: true,
-        annual: annualCharge ? Number(annualCharge.value) : null,
+        annual: annualCharge ? Number(annualCharge.value) : curatedAnnual,
         signup: signupCharge ? Number(signupCharge.value) : null,
-        pinResetText: pinCharge
-          ? Number(pinCharge.value) === 0
-            ? "Free"
-            : amountText(pinCharge.value, "NPR")
-          : "Unconfirmed",
+        pinResetText,
         edition: item.reading.edition ?? null,
         checkedOn: item.reading.checkedOn,
       };
@@ -459,9 +483,16 @@ export function MobileBankingView({
       </section>
 
       {orderedEveryday.length > 0 && (
-        <details className="st-disclosure" open={Boolean(selectedBankId)}>
+        <details
+          id="everyday"
+          className="st-disclosure"
+          open={Boolean(selectedBankId) || initialView === "everyday"}
+        >
           <summary className="st-disclosure-sum">
-            <span>Everyday annual cost estimate ({orderedEveryday.length} banks)</span>
+            <span>
+              Everyday annual cost estimate ({orderedEveryday.length}{" "}
+              {orderedEveryday.length === 1 ? "bank" : "banks"})
+            </span>
             <ChevronDown
               size={18}
               className="st-disclosure-chev"
@@ -469,12 +500,101 @@ export function MobileBankingView({
             />
           </summary>
           <div className="st-disclosure-body">
-            <p className="st-card-meta" style={{ marginTop: 12 }}>
-              Estimated using {everydayInput.atmCount} off-us ATM withdrawals and
-              selected renewals.
+            <form
+              action={`${home}/mobile-banking#everyday`}
+              className="st-form-grid st-form-grid-4"
+              style={{ marginTop: 12, marginBottom: 14 }}
+            >
+              <input type="hidden" name="view" value="everyday" />
+              <label className="st-field">
+                <span>Bank</span>
+                <select name="bank" defaultValue={selectedBankId ?? ""}>
+                  <option value="">All covered banks</option>
+                  {allBanks.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="st-field">
+                <span>Nepal ATM / yr</span>
+                <input
+                  name="atm"
+                  inputMode="numeric"
+                  defaultValue={everydayInput.atmRaw}
+                />
+              </label>
+              <label className="st-field">
+                <span>India ATM / yr</span>
+                <input
+                  name="india"
+                  inputMode="numeric"
+                  defaultValue={everydayInput.indiaRaw}
+                />
+              </label>
+              <label className="st-field">
+                <span>PIN resets / yr</span>
+                <input
+                  name="pin"
+                  inputMode="numeric"
+                  defaultValue={everydayInput.pinRaw}
+                />
+              </label>
+              <div
+                style={{
+                  gridColumn: "1 / -1",
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 12,
+                }}
+              >
+                <div className="st-inline-links">
+                  <label className="st-check-row">
+                    <input
+                      type="checkbox"
+                      name="mobile"
+                      value="yes"
+                      defaultChecked={everydayInput.mobile}
+                    />
+                    <span>Mobile renewal</span>
+                  </label>
+                  <label className="st-check-row">
+                    <input
+                      type="checkbox"
+                      name="debit"
+                      value="yes"
+                      defaultChecked={everydayInput.debit}
+                    />
+                    <span>Debit card</span>
+                  </label>
+                  <label className="st-check-row">
+                    <input
+                      type="checkbox"
+                      name="ecom"
+                      value="yes"
+                      defaultChecked={everydayInput.ecom}
+                    />
+                    <span>E-commerce</span>
+                  </label>
+                </div>
+                <StitchButton variant="primary" size="sm">
+                  Calculate
+                </StitchButton>
+              </div>
+            </form>
+
+            <p className="st-card-meta">
+              {everydayInput.atmCount} Nepal ATM · {everydayInput.indiaCount}{" "}
+              India ATM · {everydayInput.pinCount} PIN resets
+              {everydayInput.mobile ? " · Mobile renewal" : ""}
+              {everydayInput.debit ? " · Debit card" : ""}
+              {everydayInput.ecom ? " · E-commerce" : ""}
             </p>
             <dl className="st-kv-list" style={{ marginTop: 8 }}>
-              {orderedEveryday.slice(0, 12).map((item) => (
+              {orderedEveryday.map((item) => (
                 <div className="st-kv-row" key={item.bank.id}>
                   <dt>
                     <Link href={`${home}/banks/${item.bank.id}`}>

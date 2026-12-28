@@ -75,7 +75,7 @@ export default async function SourcePage({
     product: category,
   } = await reviewedSource(product, id);
   const priority = readPriority(category, await searchParams);
-  const query = priority ? priorityQuery(priority) + "#picks" : "";
+  const query = priority ? priorityQuery(priority) : "";
   return (
     <Editorial
       title={citation.title}
