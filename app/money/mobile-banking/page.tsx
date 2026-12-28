@@ -90,17 +90,30 @@ export default async function MobileBanking({
     callMcpTool<McpStatusOutput>("money_get_status"),
   ]);
 
+  const kindById = new Map(listed.banks.map((b) => [b.id, b.kind]));
+
   // Each comparison row already carries the bank's readings
   const decodedDetails: MobileDecodedBank[] = data.rows.flatMap((row) => {
     const reading = row.readings[0];
     return row.state === "decoded" && reading
-      ? [{ id: row.id, name: row.name, reading }]
+      ? [
+          {
+            id: row.id,
+            name: row.name,
+            kind: kindById.get(row.id) ?? "commercial",
+            reading,
+          },
+        ]
       : [];
   });
 
   const missingBanks = data.rows
     .filter((r) => r.state !== "decoded")
-    .map((r) => ({ id: r.id, name: r.name }));
+    .map((r) => ({
+      id: r.id,
+      name: r.name,
+      kind: kindById.get(r.id) ?? "development",
+    }));
 
   // Everyday usage estimator params
   const submitted = fields.atm !== undefined;

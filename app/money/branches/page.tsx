@@ -2,9 +2,19 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { callMcpTool } from "../../../src/mcp/client";
 import type { CostBreakdown } from "../../../src/data/market";
-import { moneyPath, t, numberText } from "../../../src/ui/copy";
-import { Editorial } from "../../../src/ui/editorial";
+import { t, numberText } from "../../../src/ui/copy";
+import { BranchesDirectory } from "../../../src/ui/branches-directory";
 import { pageMetadata } from "../../../src/ui/page-metadata";
+import {
+  EditorialHeader,
+  StitchButton,
+  StitchCard,
+  StitchDisclosure,
+  StitchEmptyState,
+  StitchLinkAction,
+  StitchPage,
+  StitchTableWrap,
+} from "../../../src/ui/stitch-primitives";
 import type { McpListBanksOutput } from "../../../src/ui/mcp-types";
 
 export const dynamic = "force-dynamic";
@@ -61,7 +71,7 @@ export default async function Branches({
     }),
     bank
       ? callMcpTool<GetBankOutput>("money_get_bank", {
-        bank: bank.id,
+          bank: bank.id,
         })
       : Promise.resolve(null),
   ]);
@@ -79,7 +89,6 @@ export default async function Branches({
 
   const ipsSource = result.sources.ips;
   const nrbBranchDirectory = result.sources.nrbDirectory;
-  // Rows arrive grouped by bank, so a run of rows for one bank names it once
   const rowSpans = result.rows.map((row, idx) => {
     if (idx > 0 && result.rows[idx - 1].bankId === row.bankId) return 0;
     let length = 1;
@@ -99,64 +108,86 @@ export default async function Branches({
           s.url !== nrbBranchDirectory,
       )?.url ?? null)
     : null;
+  const hasIpsQuery = Boolean(bank || query || fields.page);
 
   return (
-    <Editorial
-      title={t("branchFinder")}
-      back={bank ? home + "/banks/" + bank.id : home + "/coverage"}
-      actions={
-        <nav className="mode-tabs" aria-label={t("branchesAndHelp")}>
-          <Link
-            href={home + "/branches"}
-            className="mode-tab"
-            aria-current="page"
+    <StitchPage backHref={bank ? `${home}/banks/${bank.id}` : home}>
+      <EditorialHeader
+        title="Branches & help"
+        meta={`Nationwide coverage unless noted · ${numberText(listed.banks.length)} licensed banks`}
+        right={
+          <StitchLinkAction
+            href={`${home}/resolve`}
+            variant="primary"
+            size="sm"
           >
-            {t("helpTabBranches")}
-          </Link>
-          <Link href={home + "/resolve"} className="mode-tab">
-            {t("helpTabProblems")}
-          </Link>
-        </nav>
-      }
-    >
-      <p className="page-lede">
-        {t("branchScope")}{" "}
-        <a href={ipsSource}>{t("branchEdition")}</a>
-      </p>
-      <form action={path + "#branch-results"} className="pair-form branch-form">
-        <label>
-          {t("mobileFeeBank")}
-          <select name="bank" defaultValue={bank?.id ?? ""}>
-            <option value="">{t("anyBank")}</option>
-            {listed.banks.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t("branchSearch")}
-          <input type="search" name="q" maxLength={100} defaultValue={query} />
-        </label>
-        <button>{t("findBranches")}</button>
-      </form>
-      <section className="panel-card" id="branch-results" tabIndex={-1}>
-        <div className="panel-header-row">
-          <h2>
-            {t("branchResults")} · {numberText(result.total)}
-          </h2>
-          {bank && (
-            <a href={branchUrl ?? nrbBranchDirectory}>
+            Escalate via NRB Gunaso
+          </StitchLinkAction>
+        }
+      />
+
+      {!bank && (
+        <BranchesDirectory
+          rows={listed.banks.map((b) => ({
+            id: b.id,
+            name: b.name,
+            kind: b.kind,
+            office: b.office,
+            area: b.area,
+            branches: b.coverage.branches,
+          }))}
+        />
+      )}
+
+      <StitchDisclosure
+        id="branch-results"
+        title="Search connectIPS branch codes"
+        count={`${numberText(result.total)} branches`}
+        defaultOpen={hasIpsQuery}
+      >
+        <form
+          action={path + "#branch-results"}
+          className="st-form-grid st-form-grid-3"
+          style={{ marginTop: 12, marginBottom: 16 }}
+        >
+          <label className="st-field">
+            <span>{t("mobileFeeBank")}</span>
+            <select name="bank" defaultValue={bank?.id ?? ""}>
+              <option value="">{t("anyBank")}</option>
+              {listed.banks.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="st-field">
+            <span>{t("branchSearch")}</span>
+            <input
+              type="search"
+              name="q"
+              maxLength={100}
+              defaultValue={query}
+              placeholder="e.g. Pokhara, New Road, Butwal..."
+            />
+          </label>
+          <div className="st-field">
+            <span className="visually-hidden">Source</span>
+            <StitchLinkAction
+              href={branchUrl ?? nrbBranchDirectory}
+              variant="subtle"
+              external
+            >
               {t(branchUrl ? "bankBranches" : "nrbBranches")}
-            </a>
-          )}
-        </div>
-        {result.total ? (
-          <>
-            <div className="table-scroll">
-              <table className="mobile-fee-table">
-                <caption>{t("ipsBranches")}</caption>
+            </StitchLinkAction>
+          </div>
+          <StitchButton variant="primary">{t("findBranches")}</StitchButton>
+        </form>
+
+        <StitchCard flush>
+          {result.total ? (
+            <>
+              <StitchTableWrap caption={t("ipsBranches")}>
                 <thead>
                   <tr>
                     <th scope="col">{t("mobileFeeBank")}</th>
@@ -169,9 +200,9 @@ export default async function Branches({
                     <tr key={row.bankCode + "/" + row.branchCode}>
                       {rowSpans[idx] > 0 && (
                         <td rowSpan={rowSpans[idx]}>
-                          <a href={home + "/banks/" + row.bankId}>
+                          <Link href={`${home}/banks/${row.bankId}`}>
                             {row.bankName}
-                          </a>
+                          </Link>
                           <small>
                             {t("ipsBankCode")} {row.bankCode}
                           </small>
@@ -182,40 +213,44 @@ export default async function Branches({
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
-            {result.pages > 1 && (
-              <nav
-                className="profile-actions"
-                aria-label={t("resultPages")}
-                style={{ marginBottom: 0, marginTop: 16 }}
-              >
-                {result.current > 1 && (
-                  <a href={pageLink(result.current - 1)}>
-                    {t("previousPage")}
-                  </a>
-                )}
-                <span>
-                  {numberText(result.current)} /{" "}
-                  {numberText(result.pages)}
-                </span>
-                {result.current < result.pages && (
-                  <a href={pageLink(result.current + 1)}>
-                    {t("nextPage")}
-                  </a>
-                )}
-              </nav>
-            )}
-          </>
-        ) : (
-          <p>
-            {t("noBranchRows")}{" "}
-            {!bank && (
-              <a href={nrbBranchDirectory}>{t("nrbBranches")}</a>
-            )}
-          </p>
-        )}
-      </section>
-    </Editorial>
+              </StitchTableWrap>
+              {result.pages > 1 && (
+                <nav className="st-pagination" aria-label={t("resultPages")}>
+                  {result.current > 1 && (
+                    <StitchLinkAction
+                      href={pageLink(result.current - 1)}
+                      variant="subtle"
+                      size="sm"
+                    >
+                      {t("previousPage")}
+                    </StitchLinkAction>
+                  )}
+                  <span className="st-card-meta">
+                    {numberText(result.current)} / {numberText(result.pages)}
+                  </span>
+                  {result.current < result.pages && (
+                    <StitchLinkAction
+                      href={pageLink(result.current + 1)}
+                      variant="subtle"
+                      size="sm"
+                    >
+                      {t("nextPage")}
+                    </StitchLinkAction>
+                  )}
+                </nav>
+              )}
+            </>
+          ) : (
+            <StitchEmptyState title={t("noBranchRows")} />
+          )}
+        </StitchCard>
+        <p className="st-card-meta" style={{ marginTop: 12 }}>
+          Source:{" "}
+          <a href={ipsSource} className="st-link-blue">
+            {t("branchEdition")}
+          </a>
+        </p>
+      </StitchDisclosure>
+    </StitchPage>
   );
 }

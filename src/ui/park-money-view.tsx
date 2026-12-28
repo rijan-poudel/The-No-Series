@@ -5,8 +5,15 @@ import { ChevronDown, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { Release } from "../domain/model";
 import type { depositTerms, editorialPicks } from "../domain/picks";
+import { BankMonogram } from "./bank-avatar";
 import { amountText, moneyPath, numberText, productPath, t } from "./copy";
-import { StitchBackRow } from "./shell";
+import {
+  EditorialHeader,
+  StitchButton,
+  StitchDemoBanner,
+  StitchEmptyState,
+  StitchPage,
+} from "./stitch-primitives";
 
 export type FdPickRow = ReturnType<typeof editorialPicks>["rows"][number];
 
@@ -84,12 +91,17 @@ export function ParkMoneyView({
   const [activeClass, setActiveClass] = useState<
     "all" | "commercial" | "development"
   >("all");
+  const [payoutFilter, setPayoutFilter] = useState<
+    "all" | "quarterly" | "maturity" | "unspecified"
+  >("all");
+  const [sortBy, setSortBy] = useState<"rate" | "min" | "name">("rate");
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
 
   const home = moneyPath();
   const path = productPath("fixed-deposits");
   const isDemo = releaseKind === "demo";
+  const isSavings = mode === "sav";
 
   const commercialCount = directoryBanks.filter(
     (b) => b.kind === "commercial",
@@ -98,17 +110,17 @@ export function ParkMoneyView({
     (b) => b.kind === "development",
   ).length;
 
-  const isSavings = mode === "sav";
-
   type DisplayRow = {
     id: string;
     name: string;
     kind: "commercial" | "development";
     rate: number | null;
     rateStr: string | null;
-    col2: string;
-    col3: string;
-    sub?: string;
+    minNum: number | null;
+    minText: string;
+    detailText: string;
+    payoutKey: "quarterly" | "maturity" | "unspecified";
+    sub: string;
     status: "observed" | "missing" | "unavailable";
     source: string | null;
   };
@@ -121,13 +133,15 @@ export function ParkMoneyView({
         kind: s.kind,
         rate: Number(s.annualPercent),
         rateStr: s.annualPercent,
-        col2:
+        minNum: s.minimumNpr !== null ? Number(s.minimumNpr) : null,
+        minText:
           s.minimumNpr === null
             ? "Unconfirmed"
             : Number(s.minimumNpr) === 0
               ? "NPR 0"
               : amountText(s.minimumNpr),
-        col3: s.edition,
+        detailText: s.edition,
+        payoutKey: "unspecified" as const,
         sub: s.account,
         status: "observed" as const,
         source: s.source,
@@ -139,180 +153,116 @@ export function ParkMoneyView({
       kind: b.kind,
       rate: b.fdRate !== null ? Number(b.fdRate) : null,
       rateStr: b.fdRate,
-      col2:
+      minNum: b.fdMinNpr !== null ? Number(b.fdMinNpr) : null,
+      minText:
         b.fdMinNpr !== null
-          ? amountText(b.fdMinNpr)
+          ? Number(b.fdMinNpr) === 0
+            ? "NPR 0"
+            : amountText(b.fdMinNpr)
           : b.fdStatus === "observed"
             ? "See bank"
             : "—",
-      col3:
+      detailText:
         b.fdPayout === "quarterly"
           ? "Quarterly"
           : b.fdPayout === "maturity"
             ? "At maturity"
             : b.fdStatus === "observed"
-              ? "Pending"
+              ? "Not specified"
               : b.fdStatus === "unavailable"
                 ? "Unavailable"
                 : "Unconfirmed",
+      payoutKey: b.fdPayout ?? "unspecified",
+      sub:
+        b.kind === "commercial"
+          ? "Class A · Commercial"
+          : "Class B · Development",
       status: b.fdStatus,
       source: b.fdSource,
     }));
   }, [isSavings, savingsItems, directoryBanks]);
 
-  const classFiltered = useMemo(
-    () => rows.filter((r) => activeClass === "all" || r.kind === activeClass),
-    [rows, activeClass],
-  );
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = rows.filter((r) => {
+      if (activeClass !== "all" && r.kind !== activeClass) return false;
+      if (!isSavings && payoutFilter !== "all" && r.payoutKey !== payoutFilter) {
+        return false;
+      }
+      if (
+        q &&
+        !r.name.toLowerCase().includes(q) &&
+        !r.sub.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    });
 
-  const sortedAll = useMemo(
-    () =>
-      classFiltered.slice().sort((a, b) => {
-        if (a.rate !== null && b.rate !== null) return b.rate - a.rate;
-        if (a.rate !== null) return -1;
-        if (b.rate !== null) return 1;
+    return list.slice().sort((a, b) => {
+      if (sortBy === "min") {
+        if (a.minNum !== null && b.minNum !== null) {
+          if (a.minNum !== b.minNum) return a.minNum - b.minNum;
+        } else if (a.minNum !== null) {
+          return -1;
+        } else if (b.minNum !== null) {
+          return 1;
+        }
+      } else if (sortBy === "name") {
         return a.name.localeCompare(b.name);
-      }),
-    [classFiltered],
-  );
+      }
+      if (a.rate !== null && b.rate !== null) {
+        if (b.rate !== a.rate) return b.rate - a.rate;
+      } else if (a.rate !== null) {
+        return -1;
+      } else if (b.rate !== null) {
+        return 1;
+      }
+      return a.name.localeCompare(b.name);
+    });
+  }, [rows, activeClass, isSavings, payoutFilter, query, sortBy]);
 
-  const withRates = sortedAll.filter((r) => r.rate !== null);
-  const top3 = withRates.slice(0, 3);
-  const maxRate = withRates[0]?.rate ?? 0;
+  const top3 = useMemo(() => {
+    return rows
+      .filter(
+        (r) =>
+          (activeClass === "all" || r.kind === activeClass) && r.rate !== null,
+      )
+      .sort((a, b) => (b.rate ?? 0) - (a.rate ?? 0))
+      .slice(0, 3);
+  }, [rows, activeClass]);
 
-  const bestOverall = rows
-    .filter((r) => r.rate !== null)
-    .sort((a, b) => (b.rate ?? 0) - (a.rate ?? 0))[0];
-  const bestComm = rows
-    .filter((r) => r.kind === "commercial" && r.rate !== null)
-    .sort((a, b) => (b.rate ?? 0) - (a.rate ?? 0))[0];
-
-  const q = query.trim().toLowerCase();
-  const filtered = sortedAll.filter(
-    (r) =>
-      !q ||
-      r.name.toLowerCase().includes(q) ||
-      (r.sub ?? "").toLowerCase().includes(q),
-  );
   const visible =
-    showAll || q.length > 0 ? filtered : filtered.slice(0, DEFAULT_VISIBLE);
+    showAll || query.trim().length > 0
+      ? filtered
+      : filtered.slice(0, DEFAULT_VISIBLE);
 
-  const termLabel = isSavings ? "Savings Account" : `${term}m Fixed Deposit`;
-
-  const dotClass = (rate: number | null) => {
-    if (rate === null) return "st-dot-muted";
-    if (rate >= maxRate - 0.35) return "st-dot-mint";
-    if (rate >= maxRate - 0.85) return "st-dot-blue";
-    return "st-dot-tangerine";
-  };
-
-  function renderGroup(title: string, pillClass: string, list: DisplayRow[]) {
-    if (!list.length) return null;
-    const countLabel = `${list.length} ${list.length === 1 ? "bank" : "banks"}`;
-    return (
-      <div className="st-group-card" key={title}>
-        <div className="st-group-head">
-          <span className={pillClass}>{title}</span>
-          <span className="st-group-count">{countLabel}</span>
-        </div>
-        {list.map((item) => (
-          <div className="st-group-row st-cols-fd" key={item.id}>
-            <div className="st-row-bank-cell">
-              <div className="st-row-bank-main">
-                <span
-                  className={`st-tier-dot ${dotClass(item.rate)}`}
-                  aria-hidden="true"
-                />
-                <div>
-                  <Link
-                    href={`${home}/banks/${item.id}`}
-                    className="st-row-bank-link"
-                  >
-                    {item.name}
-                  </Link>
-                  {item.sub && (
-                    <span className="st-row-bank-sub">{item.sub}</span>
-                  )}
-                </div>
-              </div>
-              <span className="st-row-mobile-val">
-                {item.rateStr !== null ? `${numberText(item.rateStr, 2)}%` : "—"}
-              </span>
-            </div>
-
-            <div className="st-row-kv">
-              <span className="st-row-mobile-label">
-                {isSavings ? "Min NPR" : "Min Deposit"}
-              </span>
-              <span>{item.col2}</span>
-            </div>
-
-            <div className="st-row-kv">
-              <span className="st-row-mobile-label">
-                {isSavings ? "Edition" : "Payout"}
-              </span>
-              <span>{item.col3}</span>
-            </div>
-
-            <div className="st-only-desktop st-text-right">
-              {item.rateStr !== null ? (
-                <span className="st-row-val-blue">
-                  {numberText(item.rateStr, 2)}%
-                </span>
-              ) : (
-                <span className="st-row-val-muted">
-                  {item.status === "unavailable" ? "Unavailable" : "Pending"}
-                </span>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
-    );
-  }
+  const termLabel = isSavings ? "Savings" : `${term}m FD`;
+  const savCount = savingsItems.length;
 
   return (
-    <div className="st-page">
-      <StitchBackRow />
-
-      <section aria-labelledby="page-title" className="st-cat-hero">
-        <div className="st-cat-hero-media">
-          <img
-            src="/images/hero-park-money.jpg"
-            alt="Fixed deposits and savings 3D illustration"
-          />
-        </div>
-        <div className="st-cat-hero-body">
-          {bestOverall && bestOverall.rateStr && (
-            <div>
-              <span className="st-mint-pill">
-                Best {isSavings ? "Savings" : `${term}m FD`}:{" "}
-                {bestOverall.name.split(" ")[0]}{" "}
-                {numberText(bestOverall.rateStr, 2)}%
-                {bestComm &&
-                  bestComm.id !== bestOverall.id &&
-                  bestComm.rateStr &&
-                  ` · Commercial: ${bestComm.name.replace(" Bank", "")} ${numberText(bestComm.rateStr, 2)}%`}
-              </span>
-            </div>
-          )}
-
-          <h1 id="page-title">{t("parkMoneyTitle")}</h1>
-          <p className="st-cat-hero-desc">
-            Published individual deposit rates across {directoryBanks.length}{" "}
-            banks in Nepal, grouped by bank class.
-            {!isDemo && verifiedRows.length === 0 && (
-              <> {t("noVerifiedPicks")}</>
-            )}
-          </p>
-
-          <div className="st-pill-row" role="group" aria-label="Deposit term">
+    <StitchPage
+      backHref={home}
+      demoBanner={isDemo ? <StitchDemoBanner /> : undefined}
+    >
+      <EditorialHeader
+        title="Park money"
+        meta={
+          isSavings
+            ? `${savCount} banks with published savings rates`
+            : `${directoryBanks.length} banks · ${term}m observed notices`
+        }
+        right={
+          <nav className="st-tabs" aria-label="Deposit product and term">
             {([12, 6, 3] as const).map((m) => (
               <Link
                 key={m}
                 href={`${path}?term=${m}&payout=${payout}`}
-                onClick={() => setMode("fd")}
-                className={`st-filter-pill ${!isSavings && term === m ? "is-active" : ""}`}
+                onClick={() => {
+                  setMode("fd");
+                  setShowAll(false);
+                }}
+                className={`st-tab${!isSavings && term === m ? " is-active" : ""}`}
                 aria-current={!isSavings && term === m ? "page" : undefined}
               >
                 {m}m FD
@@ -324,225 +274,261 @@ export function ParkMoneyView({
                 setMode("sav");
                 setShowAll(false);
               }}
-              className={`st-filter-pill ${isSavings ? "is-active" : ""}`}
+              className={`st-tab${isSavings ? " is-active" : ""}`}
               aria-pressed={isSavings}
             >
               Savings
             </button>
-          </div>
-        </div>
-      </section>
+          </nav>
+        }
+      />
 
-      {isDemo && (
-        <div className="st-demo-banner">
-          <span>{t("demo")}</span>
-          {verifiedRows[0] && (
-            <span>
-              · Demo lead: {verifiedRows[0].institution.name}{" "}
-              {numberText(verifiedRows[0].value, 2)}%
-            </span>
-          )}
-        </div>
+      {!isDemo && verifiedRows.length === 0 && !isSavings && (
+        <p className="st-rule-note">{t("noVerifiedPicks")}</p>
       )}
 
       {top3.length > 0 && (
         <section
-          aria-label="Top 3 deposit rates"
-          className="st-podium-section"
+          aria-label={`Top 3 ${termLabel} rates`}
+          className="st-top3-strip"
         >
-          <div className="st-section-head">
-            <h2>Top 3 right now</h2>
-            <span className="st-section-meta">{termLabel}</span>
+          {top3.map((item) => (
+            <Link
+              key={item.id}
+              href={`${home}/banks/${item.id}`}
+              className="st-top3-cell"
+            >
+              <div className="st-top3-left">
+                <BankMonogram id={item.id} name={item.name} tone="mint" />
+                <div className="st-top3-copy">
+                  <p className="st-top3-name">{item.name}</p>
+                  <p className="st-top3-sub">
+                    {item.minText !== "—" && item.minText !== "See bank"
+                      ? `Min ${item.minText} · ${item.detailText}`
+                      : item.sub}
+                  </p>
+                </div>
+              </div>
+              <span className="st-top3-val">
+                {numberText(item.rateStr!, 2)}%
+              </span>
+            </Link>
+          ))}
+        </section>
+      )}
+
+      <section aria-label="Deposit rates directory" className="st-dir-surface">
+        <div className="st-toolbar">
+          <div className="st-search-wrap">
+            <span className="st-search-icon" aria-hidden="true">
+              <Search size={15} />
+            </span>
+            <input
+              type="search"
+              className="st-search-input"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setShowAll(false);
+              }}
+              placeholder="Search banks..."
+              aria-label="Search banks"
+            />
           </div>
-          <div className="st-podium-grid">
-            {top3.map((item, idx) => (
-              <Link
-                key={item.id}
-                href={`${home}/banks/${item.id}`}
-                className={`st-podium-card ${idx === 0 ? "st-podium-card-first" : ""}`}
-              >
-                <div className="st-podium-top">
-                  <span
-                    className={idx === 0 ? "st-mint-pill" : "st-neutral-pill"}
-                  >
-                    #{idx + 1} · {item.kind === "commercial" ? "Class A" : "Class B"}
-                  </span>
-                  <span className="st-podium-figure">
+
+          <div className="st-seg" role="group" aria-label="Bank class">
+            <button
+              type="button"
+              className={`st-seg-btn${activeClass === "all" ? " is-active" : ""}`}
+              aria-pressed={activeClass === "all"}
+              onClick={() => {
+                setActiveClass("all");
+                setShowAll(false);
+              }}
+            >
+              All {rows.length}
+            </button>
+            <button
+              type="button"
+              className={`st-seg-btn${activeClass === "commercial" ? " is-active" : ""}`}
+              aria-pressed={activeClass === "commercial"}
+              onClick={() => {
+                setActiveClass("commercial");
+                setShowAll(false);
+              }}
+            >
+              Commercial{" "}
+              {isSavings
+                ? savingsItems.filter((s) => s.kind === "commercial").length
+                : commercialCount}
+            </button>
+            <button
+              type="button"
+              className={`st-seg-btn${activeClass === "development" ? " is-active" : ""}`}
+              aria-pressed={activeClass === "development"}
+              onClick={() => {
+                setActiveClass("development");
+                setShowAll(false);
+              }}
+            >
+              Development{" "}
+              {isSavings
+                ? savingsItems.filter((s) => s.kind === "development").length
+                : devCount}
+            </button>
+          </div>
+
+          {!isSavings && (
+            <select
+              className="st-select"
+              aria-label="Filter by payout"
+              value={payoutFilter}
+              onChange={(e) => {
+                setPayoutFilter(e.target.value as typeof payoutFilter);
+                setShowAll(false);
+              }}
+            >
+              <option value="all">All payouts</option>
+              <option value="quarterly">Quarterly</option>
+              <option value="maturity">At maturity</option>
+              <option value="unspecified">Not specified</option>
+            </select>
+          )}
+
+          <select
+            className="st-select"
+            aria-label="Sort banks"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+          >
+            <option value="rate">Highest rate</option>
+            <option value="min">Lowest min deposit</option>
+            <option value="name">A – Z</option>
+          </select>
+        </div>
+
+        <div className="st-col-head st-cols-fd" aria-hidden="true">
+          <span>Bank</span>
+          <span>Min deposit</span>
+          <span>{isSavings ? "Edition" : "Payout"}</span>
+          <span className="st-text-right">{termLabel}</span>
+        </div>
+
+        {visible.length === 0 ? (
+          <StitchEmptyState
+            title="No banks match your filters"
+            description="Try clearing your search or switching bank class or payout."
+          />
+        ) : (
+          <div>
+            {visible.map((item) => (
+              <div className="st-row st-cols-fd" key={item.id}>
+                <div className="st-row-bank-cell">
+                  <div className="st-row-bank-main">
+                    <BankMonogram
+                      id={item.id}
+                      name={item.name}
+                      tone={item.rate !== null ? "blue" : "neutral"}
+                    />
+                    <div className="st-row-bank-copy">
+                      <Link
+                        href={`${home}/banks/${item.id}`}
+                        className="st-row-bank-link"
+                      >
+                        {item.name}
+                      </Link>
+                      <span className="st-row-sub">{item.sub}</span>
+                    </div>
+                  </div>
+                  <span className="st-row-mobile-val">
                     {item.rateStr !== null
                       ? `${numberText(item.rateStr, 2)}%`
                       : "—"}
                   </span>
                 </div>
-                <div>
-                  <h3 className="st-podium-name">{item.name}</h3>
-                  <p className="st-podium-sub">
-                    {isSavings
-                      ? `${item.sub ?? ""} · ${item.col2}`
-                      : `${item.col3} · ${item.col2}`}
-                  </p>
+
+                <div className="st-row-kv">
+                  <span className="st-row-mobile-label">Min deposit</span>
+                  <span>{item.minText}</span>
                 </div>
-              </Link>
+
+                <div className="st-row-kv">
+                  <span className="st-row-mobile-label">
+                    {isSavings ? "Edition" : "Payout"}
+                  </span>
+                  <span
+                    className={
+                      item.status === "missing" || item.status === "unavailable"
+                        ? "st-val-muted"
+                        : undefined
+                    }
+                  >
+                    {item.detailText}
+                  </span>
+                </div>
+
+                <div className="st-only-desktop st-text-right">
+                  {item.rateStr !== null ? (
+                    <span className="st-val-blue">
+                      {numberText(item.rateStr, 2)}%
+                    </span>
+                  ) : (
+                    <span className="st-val-muted">
+                      {item.status === "unavailable" ? "Unavailable" : "Pending"}
+                    </span>
+                  )}
+                </div>
+              </div>
             ))}
           </div>
-        </section>
-      )}
-
-      <section
-        aria-label={isSavings ? "Banks with savings readings" : "All 37 banks"}
-        className="st-dir-section"
-      >
-        <div className="st-dir-head-card">
-          <div className="st-dir-toolbar">
-            <div className="st-search-wrap">
-              <span className="st-search-icon" aria-hidden="true">
-                <Search size={16} />
-              </span>
-              <input
-                type="search"
-                className="st-search-input"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={`Search ${rows.length} banks...`}
-                aria-label="Search banks"
-              />
-            </div>
-
-            <div
-              className="st-pill-row"
-              role="group"
-              aria-label="Bank class filter"
-            >
-              <button
-                type="button"
-                className={`st-filter-pill st-filter-pill-sm ${activeClass === "all" ? "is-active" : ""}`}
-                onClick={() => {
-                  setActiveClass("all");
-                  setShowAll(false);
-                }}
-              >
-                All ({rows.length})
-              </button>
-              <button
-                type="button"
-                className={`st-filter-pill st-filter-pill-sm ${activeClass === "commercial" ? "is-active" : ""}`}
-                onClick={() => {
-                  setActiveClass("commercial");
-                  setShowAll(false);
-                }}
-              >
-                Commercial (
-                {isSavings
-                  ? savingsItems.filter((s) => s.kind === "commercial").length
-                  : commercialCount}
-                )
-              </button>
-              <button
-                type="button"
-                className={`st-filter-pill st-filter-pill-sm ${activeClass === "development" ? "is-active" : ""}`}
-                onClick={() => {
-                  setActiveClass("development");
-                  setShowAll(false);
-                }}
-              >
-                Development (
-                {isSavings
-                  ? savingsItems.filter((s) => s.kind === "development").length
-                  : devCount}
-                )
-              </button>
-            </div>
-          </div>
-
-          <div className="st-col-bar st-cols-fd">
-            <span>Bank</span>
-            <span>{isSavings ? "Min Balance (NPR)" : "Min Deposit (NPR)"}</span>
-            <span>{isSavings ? "Edition" : "Payout"}</span>
-            <span className="st-text-right">Rate (%)</span>
-          </div>
-        </div>
-
-        {visible.length === 0 ? (
-          <div className="st-empty-card">No matching banks found.</div>
-        ) : activeClass === "all" ? (
-          <>
-            {renderGroup(
-              "Development Banks (Class B)",
-              "st-mint-pill",
-              visible.filter((r) => r.kind === "development"),
-            )}
-            {renderGroup(
-              "Commercial Banks (Class A)",
-              "st-blue-pill",
-              visible.filter((r) => r.kind === "commercial"),
-            )}
-          </>
-        ) : (
-          renderGroup(
-            activeClass === "commercial"
-              ? "Commercial Banks (Class A)"
-              : "Development Banks (Class B)",
-            activeClass === "commercial" ? "st-blue-pill" : "st-mint-pill",
-            visible,
-          )
         )}
 
-        <div className="st-dir-footer">
-          <span className="st-dir-count">
-            Showing {visible.length} of {filtered.length}{" "}
-            {filtered.length === 1 ? "bank" : "banks"}
+        <div className="st-dir-bar-foot">
+          <span>
+            Showing {visible.length} of {filtered.length} banks
           </span>
-          {filtered.length > DEFAULT_VISIBLE && q.length === 0 && (
-            <button
-              type="button"
-              className="st-toggle-btn"
-              onClick={() => setShowAll((s) => !s)}
-            >
-              {showAll
-                ? `Show top ${DEFAULT_VISIBLE}`
-                : `Show all ${filtered.length}`}
-            </button>
-          )}
+          <div className="st-inline-links">
+            {isSavings && (
+              <Link href={`${home}/savings`} className="st-link-blue">
+                Open savings balance checker
+              </Link>
+            )}
+            {query.trim().length === 0 && filtered.length > DEFAULT_VISIBLE && (
+              <StitchButton
+                type="button"
+                variant="subtle"
+                size="sm"
+                onClick={() => setShowAll(!showAll)}
+              >
+                {showAll ? "Show top 12" : `Show all ${filtered.length}`}
+              </StitchButton>
+            )}
+          </div>
         </div>
       </section>
 
-      <div className="st-disclosure-stack">
-        <details className="st-disclosure-card">
-          <summary className="st-disclosure-summary">
-            <span>
-              Savings balance checker, early-withdrawal rules &amp; sources
-            </span>
-            <ChevronDown size={16} aria-hidden="true" />
-          </summary>
-          <div className="st-disclosure-body">
-            <p className="st-cat-hero-desc" style={{ marginBottom: 14 }}>
-              Rates shown here come from dated official bank notices awaiting
-              independent editorial review. Confirm payout schedule, minimum
-              deposit, and early-withdrawal penalty on the bank’s current
-              notice.
-            </p>
-            <div className="st-pill-row">
-              <Link
-                href={home + "/savings"}
-                className="st-filter-pill st-filter-pill-sm"
-              >
-                Open savings balance checker
-              </Link>
-              <Link
-                href={home + "/resolve"}
-                className="st-filter-pill st-filter-pill-sm"
-              >
-                Early-withdrawal penalties
-              </Link>
-              <Link
-                href={home + "/methodology"}
-                className="st-filter-pill st-filter-pill-sm"
-              >
-                {t("methodology")}
-              </Link>
-            </div>
-          </div>
-        </details>
-      </div>
-    </div>
+      <details className="st-disclosure">
+        <summary className="st-disclosure-sum">
+          <span>Sources &amp; early withdrawal notes</span>
+          <ChevronDown size={18} className="st-disclosure-chev" aria-hidden="true" />
+        </summary>
+        <div className="st-disclosure-body">
+          <p className="st-card-meta" style={{ marginTop: 12 }}>
+            Rates reflect published individual NPR notices gathered during
+            independent editorial review. Missing and unavailable notices remain
+            unranked. Early withdrawal penalties and tax withholding rules are
+            documented on the{" "}
+            <Link href={`${home}/resolve#fd-premature`} className="st-link-blue">
+              NRB guide
+            </Link>{" "}
+            and{" "}
+            <Link href={`${home}/methodology`} className="st-link-blue">
+              Methodology
+            </Link>
+            .
+          </p>
+        </div>
+      </details>
+    </StitchPage>
   );
 }

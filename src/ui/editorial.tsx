@@ -1,8 +1,7 @@
 import { Info } from "lucide-react";
-import Link from "next/link";
 
-import { t } from "./copy";
 import { CategorySwitcherBar } from "./results-primitives";
+import { StitchBackRow } from "./shell";
 
 export function Editorial({
   title,
@@ -22,17 +21,13 @@ export function Editorial({
   children: React.ReactNode;
 }) {
   return (
-    <div className="container editorial workspace-page">
+    <div className="container editorial workspace-page st-editorial">
       {activeCategory && (
         <CategorySwitcherBar active={activeCategory} />
       )}
       {/* A return path only where a page sits below another one */}
       {back && (
-        <div className="page-top-bar">
-          <div className="trail">
-            <Link href={back}>{t("back")}</Link>
-          </div>
-        </div>
+        <StitchBackRow backHref={back} />
       )}
       <header className="page-hero-head">
         {eyebrow && <p className="eyebrow">{eyebrow}</p>}

@@ -164,16 +164,14 @@ test("built English-only pages render through Next's server without a listening 
   assert.match(hub.html, /What do you need to do with your money\?/);
   assert.doesNotMatch(hub.html, /7\.10%|Alder Example|Fictional data/);
 
-  // Park Money
+  // Park Money (zero traditional navbar and zero bottom site footer)
   const fdDefault = await render("/money/fixed-deposits?term=12&payout=maturity");
   assert.equal(fdDefault.status, 200);
   assert.match(fdDefault.html, /Park money/);
   assert.match(fdDefault.html, /We haven(?:'|&#x27;|’)t verified an option for this choice yet/);
   assert.doesNotMatch(fdDefault.html, /Alder Example/);
-  assert.match(
-    fdDefault.html,
-    /<footer[\s\S]*?independent of the banks it compares[\s\S]*?<\/footer>/,
-  );
+  assert.doesNotMatch(fdDefault.html, /class="site-header/);
+  assert.doesNotMatch(fdDefault.html, /<footer class="st-footer"/);
 
   // Dollar Cards
   const cardScenario = await render(
@@ -211,7 +209,7 @@ test("built English-only pages render through Next's server without a listening 
   assert.equal(savingsPair.status, 200);
   const savingsTable =
     savingsPair.html.match(
-      /<table[^>]*class="mobile-fee-table[^"]*"[\s\S]*?<\/table>/,
+      /<table[^>]*class="st-table[^"]*"[\s\S]*?<\/table>/,
     )?.[0] ?? "";
   assert.match(savingsTable, /Below the listed minimum/);
   assert.match(savingsTable, /Meets the listed minimum/);
@@ -237,7 +235,7 @@ test("built English-only pages render through Next's server without a listening 
     assert.equal(view.status, 200);
     const table =
       view.html.match(
-        /<table[^>]*class="mobile-fee-table[^"]*"[\s\S]*?<\/table>/,
+        /<table[^>]*class="st-table[^"]*"[\s\S]*?<\/table>/,
       )?.[0] ?? "";
     assert.ok(table.includes(expected), `${filter} expected ${expected}`);
     assert.ok(!table.includes(excluded), `${filter} excluded ${excluded}`);

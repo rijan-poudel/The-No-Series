@@ -1,149 +1,62 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { moneyPath, numberText, t } from "./copy";
-import { RecheckNote } from "./freshness";
-import { verificationDate } from "./verification-date";
+import { moneyPath, t } from "./copy";
+
+export function BrandMark() {
+  return (
+    <span className="st-brand">
+      <span className="st-brand-mark" aria-hidden="true">
+        No
+      </span>
+      <span className="st-brand-name">Money</span>
+    </span>
+  );
+}
 
 export function StitchBackRow({ backHref }: { backHref?: string }) {
   const home = moneyPath();
   return (
     <div className="st-back-row">
-      <Link href={backHref ?? home} className="st-back-pill">
+      <Link href={backHref ?? home} className="st-back-btn">
         <ArrowLeft size={16} aria-hidden="true" />
         <span>Back</span>
       </Link>
-      <div className="st-back-row-right">
-        <Link
-          href={home}
-          className="st-brand"
-          aria-label={`${t("home")} · The No Series`}
-        >
-          <span className="st-brand-mark" aria-hidden="true">
-            No
-          </span>
-          <span className="st-brand-name">Money</span>
-        </Link>
-      </div>
+      <Link
+        href={home}
+        className="st-brand"
+        aria-label={`${t("home")} · The No Series`}
+      >
+        <span className="st-brand-mark" aria-hidden="true">
+          No
+        </span>
+        <span className="st-brand-name">Money</span>
+      </Link>
     </div>
   );
 }
 
+/**
+ * Zero traditional navbar and zero bottom site footer across the entire app.
+ * Every screen renders its own editorial top row (or centered Hub header).
+ */
 export function SiteShell({
-  ranked,
-  checkedDate,
-  bankCount,
   children,
 }: {
-  /** Whether the current release holds reviewed offers to rank. */
-  ranked: boolean;
-  /** The catalog's check date, shown in the footer. */
-  checkedDate: string;
-  bankCount: number;
+  ranked?: boolean;
+  checkedDate?: string;
+  bankCount?: number;
   children: React.ReactNode;
 }) {
-  const current = usePathname() ?? "";
-  const home = moneyPath();
-  const suffix = current.replace(/^\/money/, "") || "";
-
-  const isHub = suffix === "" || suffix === "/";
-  const isStitchScreen =
-    isHub ||
-    suffix === "/fixed-deposits" ||
-    suffix === "/dollar-cards" ||
-    suffix === "/mobile-banking" ||
-    suffix === "/compare";
-
-  const isCompare =
-    suffix === "/compare" ||
-    suffix.startsWith("/compare/") ||
-    suffix === "/banks/compare";
-  const isMethod =
-    suffix === "/methodology" || suffix.startsWith("/methodology/");
-
-  if (isHub) {
-    return (
-      <>
-        <a className="skip" href="#content">
-          {t("skip")}
-        </a>
-        <main id="content" tabIndex={-1}>
-          {children}
-        </main>
-      </>
-    );
-  }
-
   return (
     <>
       <a className="skip" href="#content">
         {t("skip")}
       </a>
-      {!isStitchScreen && (
-        <header className="site-header st-header">
-          <div className="container masthead">
-            <Link
-              href={home}
-              className="st-brand"
-              aria-label={`${t("home")} · The No Series`}
-            >
-              <span className="st-brand-mark" aria-hidden="true">
-                No
-              </span>
-              <span className="st-brand-name">Money</span>
-            </Link>
-            <nav className="mast-links" aria-label="Primary">
-              <Link
-                href={home + "/compare"}
-                aria-current={isCompare ? "page" : undefined}
-              >
-                {t("compareNav")}
-              </Link>
-              <Link
-                href={home + "/methodology"}
-                aria-current={isMethod ? "page" : undefined}
-              >
-                {ranked ? t("howWeRank") : t("methodology")}
-              </Link>
-            </nav>
-          </div>
-        </header>
-      )}
       <main id="content" tabIndex={-1}>
         {children}
       </main>
-      <footer className="st-footer">
-        <div className="st-footer-inner">
-          <p className="st-footer-note">
-            <span
-              className="st-brand-mark"
-              aria-hidden="true"
-              style={{ width: 22, height: 22, fontSize: 11 }}
-            >
-              No
-            </span>
-            <span>
-              {t("independence")}{" "}
-              <time dateTime={checkedDate}>
-                {verificationDate(checkedDate)}
-              </time>
-              {" · "}
-              {numberText(bankCount)} {t("banksUnit")}
-              <RecheckNote checkedOn={checkedDate} kind="tariff" />
-            </span>
-          </p>
-          <nav className="st-footer-links" aria-label="Footer">
-            <Link href={home + "/savings"}>Savings</Link>
-            <Link href={home + "/resolve"}>NRB guide</Link>
-            <Link href={home + "/methodology"}>{t("methodology")}</Link>
-            <Link href={home + "/coverage"}>{t("coverage")}</Link>
-            <Link href={home + "/branches"}>{t("branchesAndHelp")}</Link>
-            <Link href={home + "/agents"}>{t("forDevelopers")}</Link>
-          </nav>
-        </div>
-      </footer>
     </>
   );
 }

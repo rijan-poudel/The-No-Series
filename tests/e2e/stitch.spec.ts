@@ -27,10 +27,20 @@ async function checkA11y(page: Page) {
   expect(violations).toEqual([]);
 }
 
-test("Stitch 5-screen light-only suite: 100vh hub, a11y, real data & mobile", async ({
+async function checkCleanCopy(page: Page, route: string) {
+  const text = await page.evaluate(() => document.body.innerText);
+  expect(text, `No NaN on ${route}`).not.toMatch(/\bNaN\b/);
+  expect(text, `No placeholder 7.10% on ${route}`).not.toContain("7.10%");
+  expect(text, `No Devanagari on ${route}`).not.toMatch(/[\u0900-\u097F]/);
+  expect(text, `No raw Unicode arrows on ${route}`).not.toMatch(/[→←↔↗]/);
+  await expect(page.locator("header.site-header"), `No navbar on ${route}`).toHaveCount(0);
+  await expect(page.locator("footer.st-footer"), `No site footer on ${route}`).toHaveCount(0);
+}
+
+test("Borderless editorial 11-screen suite: 100vh hub, zero fluff, filters, a11y & mobile", async ({
   page,
 }, info) => {
-  // Verify Hub fits cleanly inside 100vh with ZERO vertical scrolling at common laptop/desktop sizes
+  // 1. Hub fits cleanly inside 100vh with zero scroll on desktop viewports
   for (const [width, height] of [
     [1280, 720],
     [1366, 768],
@@ -49,29 +59,26 @@ test("Stitch 5-screen light-only suite: 100vh hub, a11y, real data & mobile", as
     expect(dims.scrollW, `horizontal scroll at ${width}x${height}`).toBeLessThanOrEqual(dims.innerW + 1);
   }
 
-  // Light-only check (no theme toggle anywhere)
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/money");
   await page.evaluate(() => document.fonts.ready);
-  await expect(page.getByRole("button", { name: /Theme/i })).toHaveCount(0);
   await expect(
-    page.getByRole("heading", {
-      name: "What do you need to do with your money?",
-    }),
+    page.getByRole("heading", { name: "What do you need to do with your money?" }),
   ).toBeVisible();
   await expect(page.locator(".st-task-card")).toHaveCount(3);
   await expect(page.locator(".st-duel-dock")).toBeVisible();
-  await expect(page.locator("body")).not.toContainText("7.10%");
+  await checkCleanCopy(page, "/money");
   await checkA11y(page);
   await page.screenshot({ path: info.outputPath("01-hub-1280x720.png") });
 
-  // Open live duel popover + Escape closes
+  // Hub duel popover + swap + Escape close
+  await page.getByRole("button", { name: "Swap banks" }).click();
   await page.getByRole("button", { name: "Compare" }).click();
   await expect(page.locator("#duel-result-popover")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator("#duel-result-popover")).toBeHidden();
 
-  // Also ensure prefers-color-scheme: dark still renders crisp light theme
+  // Enforce light-only even under OS dark preference
   await page.emulateMedia({ colorScheme: "dark" });
   await page.reload();
   await page.evaluate(() => document.fonts.ready);
@@ -79,35 +86,51 @@ test("Stitch 5-screen light-only suite: 100vh hub, a11y, real data & mobile", as
   expect(bg).toBe("rgb(242, 242, 244)");
   await page.emulateMedia({ colorScheme: "light" });
 
-  // 2. Park Money
+  // All 10 inner screens + /agents
+  const routes: [string, string][] = [
+    ["/fixed-deposits?term=12&payout=maturity", "02-park-money.png"],
+    ["/savings", "03-savings.png"],
+    ["/dollar-cards?fee=issuance&form=virtual", "04-dollar-cards.png"],
+    ["/mobile-banking", "05-mobile-banking.png"],
+    ["/compare?a=everest&b=nepal-sbi", "06-compare.png"],
+    ["/banks/adbl", "07-bank-detail-adbl.png"],
+    ["/branches", "08-branches.png"],
+    ["/coverage", "09-coverage.png"],
+    ["/resolve", "10-resolve.png"],
+    ["/methodology", "11-methodology.png"],
+    ["/agents", "12-agents.png"],
+  ];
+
+  for (const [slug, shot] of routes) {
+    await page.goto(`/money${slug}`);
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator(".st-back-row"), `back row on ${slug}`).toBeVisible();
+    await expect(page.locator("h1")).toBeVisible();
+    await checkCleanCopy(page, `/money${slug}`);
+    await checkA11y(page);
+    await page.screenshot({ path: info.outputPath(shot), fullPage: true });
+  }
+
+  // Interactive filter checks
   await page.goto("/money/fixed-deposits?term=12&payout=maturity");
-  await page.evaluate(() => document.fonts.ready);
-  await expect(page.getByRole("heading", { name: "Park money" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Theme/i })).toHaveCount(0);
-  await expect(page.locator(".st-podium-card")).toHaveCount(3);
-  await checkA11y(page);
+  await page.getByRole("button", { name: /Savings/ }).click();
+  await expect(page.locator(".st-dir-bar-foot")).toContainText("Showing 12 of");
+  await page.getByRole("button", { name: /Show all/ }).click();
+  await expect(page.locator(".st-dir-bar-foot")).toContainText("Showing 29 of 29");
 
-  // 3. Pay in Dollars
   await page.goto("/money/dollar-cards?fee=issuance&form=virtual");
-  await page.evaluate(() => document.fonts.ready);
-  await expect(page.getByRole("heading", { name: "Pay in dollars" })).toBeVisible();
-  await expect(page.locator(".st-podium-card")).toHaveCount(3);
-  await checkA11y(page);
+  await page.getByLabel("Issuance fee tier").selectOption("500");
+  await page.getByLabel("Free reload").check();
+  await expect(page.locator(".st-dir-surface")).toBeVisible();
 
-  // 4. Bank From My Phone
-  await page.goto("/money/mobile-banking");
-  await page.evaluate(() => document.fonts.ready);
-  await expect(page.getByRole("heading", { name: "Bank from my phone" })).toBeVisible();
-  await expect(page.locator(".st-podium-card")).toHaveCount(3);
-  await checkA11y(page);
+  await page.goto("/money/branches");
+  await page.getByLabel("Filter by coverage area").selectOption("regional");
+  await expect(page.locator(".st-dir-surface")).toContainText("Regional");
 
-  // 5. Compare 2 Banks
   await page.goto("/money/compare?a=everest&b=nepal-sbi");
-  await page.evaluate(() => document.fonts.ready);
-  await expect(page.getByRole("heading", { name: "Compare any 2 banks" })).toBeVisible();
   await expect(page.locator(".st-matrix-row")).toHaveCount(8);
-  await expect(page.locator("body")).not.toContainText("NaN");
-  await checkA11y(page);
+  await page.getByRole("button", { name: "Swap banks" }).click();
+  await page.waitForURL(/a=nepal-sbi&b=everest/);
 
   // Mobile 390px + reduced motion + zero horizontal overflow
   await page.setViewportSize({ width: 390, height: 844 });
@@ -115,15 +138,28 @@ test("Stitch 5-screen light-only suite: 100vh hub, a11y, real data & mobile", as
   for (const slug of [
     "",
     "/fixed-deposits?term=12&payout=maturity",
+    "/savings",
     "/dollar-cards?fee=issuance&form=virtual",
     "/mobile-banking",
     "/compare?a=everest&b=nepal-sbi",
+    "/banks/adbl",
+    "/branches",
+    "/coverage",
+    "/resolve",
+    "/methodology",
+    "/agents",
   ]) {
     await page.goto(`/money${slug}`);
     await page.evaluate(() => document.fonts.ready);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - innerWidth,
     );
-    expect(overflow, `/money${slug}`).toBeLessThanOrEqual(1);
+    expect(overflow, `/money${slug} mobile overflow`).toBeLessThanOrEqual(1);
+    if (slug === "") {
+      await page.screenshot({ path: info.outputPath("13-hub-mobile.png"), fullPage: true });
+    }
+    if (slug === "/compare?a=everest&b=nepal-sbi") {
+      await page.screenshot({ path: info.outputPath("14-compare-mobile.png"), fullPage: true });
+    }
   }
 });

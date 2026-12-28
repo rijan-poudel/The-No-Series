@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ExternalLink } from "lucide-react";
 import { amountText, moneyPath, numberText, t } from "./copy";
-import { StitchBackRow } from "./shell";
+import {
+  StitchDemoBanner,
+  StitchPage,
+} from "./stitch-primitives";
 
 export type CompareBankData = {
   id: string;
@@ -84,7 +87,7 @@ export function CompareBanksStitch({
   const rows: MatrixRow[] = [];
   if (a && b) {
     rows.push({
-      label: "12m Fixed Deposit",
+      label: "12m FD",
       va: a.fd12 !== null ? `${numberText(a.fd12, 2)}%` : missing,
       vb: b.fd12 !== null ? `${numberText(b.fd12, 2)}%` : missing,
       missA: a.fd12 === null,
@@ -94,7 +97,7 @@ export function CompareBanksStitch({
     });
 
     rows.push({
-      label: "Savings Account",
+      label: "Savings",
       va: a.sav !== null ? `${numberText(a.sav, 2)}%` : missing,
       vb: b.sav !== null ? `${numberText(b.sav, 2)}%` : missing,
       missA: a.sav === null,
@@ -120,7 +123,7 @@ export function CompareBanksStitch({
       a.usdIssuanceUnit !== null &&
       a.usdIssuanceUnit === b.usdIssuanceUnit;
     rows.push({
-      label: "USD Card Issuance",
+      label: "USD issuance",
       va: fmtCard(a.usdIssuance, a.usdIssuanceUnit),
       vb: fmtCard(b.usdIssuance, b.usdIssuanceUnit),
       missA: a.usdIssuance === null,
@@ -135,7 +138,7 @@ export function CompareBanksStitch({
       a.usdReloadUnit !== null &&
       a.usdReloadUnit === b.usdReloadUnit;
     rows.push({
-      label: "USD Card Reload",
+      label: "USD reload",
       va: fmtCard(a.usdReload, a.usdReloadUnit),
       vb: fmtCard(b.usdReload, b.usdReloadUnit),
       missA: a.usdReload === null,
@@ -150,7 +153,7 @@ export function CompareBanksStitch({
       a.usdRenewalUnit !== null &&
       a.usdRenewalUnit === b.usdRenewalUnit;
     rows.push({
-      label: "USD Card Renewal",
+      label: "USD renewal",
       va: fmtCard(a.usdRenewal, a.usdRenewalUnit),
       vb: fmtCard(b.usdRenewal, b.usdRenewalUnit),
       missA: a.usdRenewal === null,
@@ -166,7 +169,7 @@ export function CompareBanksStitch({
     };
 
     rows.push({
-      label: "Mobile Banking / yr",
+      label: "Mobile / yr",
       va: fmtNpr(a.mobileYr),
       vb: fmtNpr(b.mobileYr),
       missA: a.mobileYr === null,
@@ -176,7 +179,7 @@ export function CompareBanksStitch({
     });
 
     rows.push({
-      label: "Mobile Sign-up",
+      label: "Mobile sign-up",
       va: fmtNpr(a.mobileSignup),
       vb: fmtNpr(b.mobileSignup),
       missA: a.mobileSignup === null,
@@ -196,7 +199,7 @@ export function CompareBanksStitch({
       b.pinReset !== null &&
       a.pinResetChannel === b.pinResetChannel;
     rows.push({
-      label: "PIN Reset",
+      label: "PIN reset",
       va: fmtNpr(a.pinReset),
       vb: fmtNpr(b.pinReset),
       missA: a.pinReset === null,
@@ -206,20 +209,29 @@ export function CompareBanksStitch({
     });
   }
 
-  const scoreA = rows.filter((r) => r.winA).length;
-  const scoreB = rows.filter((r) => r.winB).length;
+  const allChannels =
+    a && b
+      ? Array.from(
+          new Set([
+            ...a.pinResetEntries.map((e) => e.channel),
+            ...b.pinResetEntries.map((e) => e.channel),
+          ]),
+        )
+      : [];
 
   return (
-    <div className="st-page st-page-narrow">
-      <StitchBackRow />
-
+    <StitchPage
+      backHref={home}
+      narrow
+      demoBanner={isDemo ? <StitchDemoBanner /> : undefined}
+    >
       <section aria-labelledby="compare-heading" className="st-compare-head">
         <h1 id="compare-heading">Compare any 2 banks</h1>
 
         <div className="st-duel-bar">
           <select
             aria-label="First bank"
-            className="st-duel-select-box"
+            className="st-select"
             value={a?.id ?? ""}
             onChange={(e) => updatePair(e.target.value, b?.id ?? "")}
           >
@@ -241,7 +253,7 @@ export function CompareBanksStitch({
 
           <select
             aria-label="Second bank"
-            className="st-duel-select-box"
+            className="st-select"
             value={b?.id ?? ""}
             onChange={(e) => updatePair(a?.id ?? "", e.target.value)}
           >
@@ -254,208 +266,240 @@ export function CompareBanksStitch({
         </div>
       </section>
 
-      {isDemo && (
-        <div className="st-demo-banner">
-          <span>
-            Demo mode is active. This matrix shows real captured bank schedules
-            and observed rates; unconfirmed cells are never guessed.
-          </span>
-        </div>
-      )}
-
-      <section aria-label="Comparison metrics" className="st-matrix-card">
-        <div className="st-matrix-summary">
-          <span
-            style={{
-              textAlign: "left",
-              color: scoreA > scoreB ? "var(--mint-ink)" : "var(--ink-muted)",
-            }}
-          >
-            {scoreA} {scoreA === 1 ? "win" : "wins"}
-          </span>
-          <span style={{ textAlign: "center", color: "var(--ink-muted)" }}>
-            Winner in green
-          </span>
-          <span
-            style={{
-              textAlign: "right",
-              color: scoreB > scoreA ? "var(--mint-ink)" : "var(--ink-muted)",
-            }}
-          >
-            {scoreB} {scoreB === 1 ? "win" : "wins"}
-          </span>
-        </div>
-
-        {rows.map((r) => (
-          <div className="st-matrix-row" key={r.label}>
-            <div className="st-matrix-left">
-              <span
-                className={`st-matrix-val ${r.winA ? "st-matrix-val-win" : ""} ${r.missA ? "st-matrix-val-missing" : ""}`}
-              >
-                {r.va}
-              </span>
-            </div>
-            <div className="st-matrix-label">{r.label}</div>
-            <div className="st-matrix-right">
-              <span
-                className={`st-matrix-val ${r.winB ? "st-matrix-val-win" : ""} ${r.missB ? "st-matrix-val-missing" : ""}`}
-              >
-                {r.vb}
-              </span>
-            </div>
-          </div>
-        ))}
-      </section>
-
       {a && b && (
-        <div className="st-disclosure-stack">
-          <details
-            className="st-disclosure-card"
+        <>
+          <section
             id="results"
-            open={Boolean(focusProduct || directCompareUrl)}
+            aria-label="Comparison matrix"
+            className="st-matrix"
           >
-            <summary className="st-disclosure-summary">
-              <span>Detailed table, sources &amp; full bank profiles</span>
-              <ChevronDown size={16} aria-hidden="true" />
+            <div className="st-matrix-head">
+              <Link href={`${home}/banks/${a.id}`} className="st-link-blue">
+                {a.name}
+              </Link>
+              <span className="st-matrix-head-mid">Metric</span>
+              <Link
+                href={`${home}/banks/${b.id}`}
+                className="st-link-blue"
+                style={{ justifyContent: "flex-end" }}
+              >
+                {b.name}
+              </Link>
+            </div>
+
+            {rows.map((row) => (
+              <div className="st-matrix-row" key={row.label}>
+                <span
+                  className={`st-matrix-val${row.winA ? " is-win" : ""}${row.missA ? " is-miss" : ""}`}
+                >
+                  {row.va}
+                </span>
+                <span className="st-matrix-metric">{row.label}</span>
+                <span
+                  className={`st-matrix-val is-right${row.winB ? " is-win" : ""}${row.missB ? " is-miss" : ""}`}
+                >
+                  {row.vb}
+                </span>
+              </div>
+            ))}
+          </section>
+
+          <p className="st-rule-note" style={{ textAlign: "center" }}>
+            Strictly better same-unit values are highlighted in green. Missing
+            and cross-unit fees stay unranked.
+          </p>
+
+          <details
+            className="st-disclosure"
+            open={Boolean(focusProduct || feesFilter)}
+          >
+            <summary className="st-disclosure-sum">
+              <span>Detailed breakdown &amp; official sources</span>
+              <ChevronDown
+                size={18}
+                className="st-disclosure-chev"
+                aria-hidden="true"
+              />
             </summary>
             <div className="st-disclosure-body">
-              <div style={{ overflowX: "auto", marginBottom: 20 }}>
-                <table
-                  className="mobile-fee-table"
-                  aria-label="Compare banks"
-                  style={{ width: "100%" }}
-                >
+              <div className="st-table-wrap" style={{ marginTop: 8 }}>
+                <table className="st-table">
                   <thead>
                     <tr>
-                      <th>Criteria</th>
-                      <th>{a.name}</th>
-                      <th>{b.name}</th>
+                      <th scope="col">Detail</th>
+                      <th scope="col">{a.name}</th>
+                      <th scope="col">{b.name}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {focusProduct === "savingsAccounts" ? (
                       <>
                         <tr>
-                          <td>Savings account</td>
+                          <td>Savings rate</td>
                           <td>
-                            {a.savAccount ?? missing}
-                            {a.sav !== null ? ` · ${numberText(a.sav, 2)}%` : ""}
+                            {a.sav !== null
+                              ? `${numberText(a.sav, 2)}%`
+                              : "Unconfirmed"}
                           </td>
                           <td>
-                            {b.savAccount ?? missing}
-                            {b.sav !== null ? ` · ${numberText(b.sav, 2)}%` : ""}
+                            {b.sav !== null
+                              ? `${numberText(b.sav, 2)}%`
+                              : "Unconfirmed"}
                           </td>
                         </tr>
                         <tr>
-                          <td>Minimum balance check</td>
+                          <td>Savings minimum</td>
                           <td>
-                            {a.savBalanceStatus === "fits"
-                              ? "Meets the listed minimum"
-                              : a.savBalanceStatus === "short"
-                                ? "Below the listed minimum"
-                                : "Minimum unconfirmed"}
+                            {a.savMinNpr
+                              ? amountText(a.savMinNpr, "NPR")
+                              : "Unconfirmed"}
+                            {a.savBalanceStatus === "fits" &&
+                              " · Meets the listed minimum"}
+                            {a.savBalanceStatus === "short" &&
+                              " · Below the listed minimum"}
+                            {a.savBalanceStatus === "unknown" &&
+                              " · Minimum unconfirmed"}
                           </td>
                           <td>
-                            {b.savBalanceStatus === "fits"
-                              ? "Meets the listed minimum"
-                              : b.savBalanceStatus === "short"
-                                ? "Below the listed minimum"
-                                : "Minimum unconfirmed"}
+                            {b.savMinNpr
+                              ? amountText(b.savMinNpr, "NPR")
+                              : "Unconfirmed"}
+                            {b.savBalanceStatus === "fits" &&
+                              " · Meets the listed minimum"}
+                            {b.savBalanceStatus === "short" &&
+                              " · Below the listed minimum"}
+                            {b.savBalanceStatus === "unknown" &&
+                              " · Minimum unconfirmed"}
                           </td>
                         </tr>
                       </>
-                    ) : focusProduct === "fixed" ? (
-                      <tr>
-                        <td>Fixed deposit rate</td>
-                        <td>
-                          {a.fd12 !== null ? `${numberText(a.fd12, 2)}%` : missing}
-                        </td>
-                        <td>
-                          {b.fd12 !== null ? `${numberText(b.fd12, 2)}%` : missing}
-                        </td>
-                      </tr>
-                    ) : (
+                    ) : focusProduct === "dollarCardFees" ? (
                       (() => {
-                        const scoped = rows.filter((r) => {
-                          if (focusProduct === "dollarCardFees") {
-                            return r.label.includes("USD");
-                          }
-                          if (focusProduct === "mobileBankingFees") {
-                            return (
-                              r.label.includes("Mobile") ||
-                              r.label.includes("PIN")
-                            );
-                          }
+                        const fmt = (
+                          v: number | null,
+                          unit: "NPR" | "USD" | "percent" | null,
+                        ) => {
+                          if (v === null || unit === null) return "Unconfirmed";
+                          if (v === 0 && unit !== "percent") return "Free";
+                          if (unit === "percent") return `${numberText(v)}%`;
+                          if (unit === "USD") return `USD ${numberText(v, 2)}`;
+                          return `NPR ${numberText(v)}`;
+                        };
+                        const cardRows = [
+                          {
+                            label: "Issuance",
+                            va: a.usdIssuance,
+                            vb: b.usdIssuance,
+                            ua: a.usdIssuanceUnit,
+                            ub: b.usdIssuanceUnit,
+                          },
+                          {
+                            label: "Reload",
+                            va: a.usdReload,
+                            vb: b.usdReload,
+                            ua: a.usdReloadUnit,
+                            ub: b.usdReloadUnit,
+                          },
+                          {
+                            label: "Renewal",
+                            va: a.usdRenewal,
+                            vb: b.usdRenewal,
+                            ua: a.usdRenewalUnit,
+                            ub: b.usdRenewalUnit,
+                          },
+                        ].filter((r) => {
+                          const hasBoth = r.va !== null && r.vb !== null;
+                          if (feesFilter === "both") return hasBoth;
+                          if (feesFilter === "gaps") return !hasBoth;
                           return true;
                         });
-                        const filteredRows =
-                          feesFilter === "both"
-                            ? scoped.filter((r) => !r.missA && !r.missB)
-                            : feesFilter === "gaps" || feesFilter === "missing"
-                              ? scoped.filter((r) => r.missA || r.missB)
-                              : scoped;
-                        if (feesFilter === "both" && filteredRows.length === 0) {
-                          return (
-                            <tr>
-                              <td colSpan={3}>
-                                Published amounts are not available for both
-                                banks.
-                              </td>
-                            </tr>
-                          );
-                        }
-                        return filteredRows.map((r) => (
+                        return cardRows.map((r) => (
                           <tr key={r.label}>
                             <td>{r.label}</td>
-                            <td>
-                              {r.label === "PIN Reset" &&
-                              a.pinResetEntries.length > 0 ? (
-                                <div style={{ display: "grid", gap: 4 }}>
-                                  {a.pinResetEntries.map((entry) => (
-                                    <span key={entry.event}>
-                                      {entry.event}:{" "}
-                                      {entry.value === 0
-                                        ? "Free"
-                                        : amountText(
-                                            String(entry.value),
-                                            "NPR",
-                                          )}
-                                    </span>
-                                  ))}
-                                </div>
-                              ) : (
-                                r.va
-                              )}
-                            </td>
-                            <td>
-                              {r.label === "PIN Reset" &&
-                              b.pinResetEntries.length > 0 ? (
-                                <div style={{ display: "grid", gap: 4 }}>
-                                  {b.pinResetEntries.map((entry) => (
-                                    <span key={entry.event}>
-                                      {entry.event}:{" "}
-                                      {entry.value === 0
-                                        ? "Free"
-                                        : amountText(
-                                            String(entry.value),
-                                            "NPR",
-                                          )}
-                                    </span>
-                                  ))}
-                                </div>
-                              ) : (
-                                r.vb
-                              )}
-                            </td>
+                            <td>{fmt(r.va, r.ua)}</td>
+                            <td>{fmt(r.vb, r.ub)}</td>
                           </tr>
                         ));
                       })()
+                    ) : (
+                      <>
+                        <tr>
+                          <td>Bank class</td>
+                          <td>
+                            {a.kind === "commercial"
+                              ? "Class A · Commercial"
+                              : "Class B · Development"}
+                          </td>
+                          <td>
+                            {b.kind === "commercial"
+                              ? "Class A · Commercial"
+                              : "Class B · Development"}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>Head office</td>
+                          <td>{a.office}</td>
+                          <td>{b.office}</td>
+                        </tr>
+                        <tr>
+                          <td>Savings minimum</td>
+                          <td>
+                            {a.savMinNpr
+                              ? amountText(a.savMinNpr, "NPR")
+                              : "Unconfirmed"}
+                            {a.savBalanceStatus === "fits" &&
+                              " · Meets the listed minimum"}
+                            {a.savBalanceStatus === "short" &&
+                              " · Below the listed minimum"}
+                          </td>
+                          <td>
+                            {b.savMinNpr
+                              ? amountText(b.savMinNpr, "NPR")
+                              : "Unconfirmed"}
+                            {b.savBalanceStatus === "fits" &&
+                              " · Meets the listed minimum"}
+                            {b.savBalanceStatus === "short" &&
+                              " · Below the listed minimum"}
+                          </td>
+                        </tr>
+                        {allChannels.map((ch) => {
+                          const entryA = a.pinResetEntries.find(
+                            (e) => e.channel === ch,
+                          );
+                          const entryB = b.pinResetEntries.find(
+                            (e) => e.channel === ch,
+                          );
+                          return (
+                            <tr key={ch}>
+                              <td>
+                                {entryA?.event ??
+                                  entryB?.event ??
+                                  `PIN reset (${ch})`}
+                              </td>
+                              <td>
+                                {entryA
+                                  ? entryA.value === 0
+                                    ? "Free"
+                                    : amountText(entryA.value.toFixed(2), "NPR")
+                                  : "Unconfirmed"}
+                              </td>
+                              <td>
+                                {entryB
+                                  ? entryB.value === 0
+                                    ? "Free"
+                                    : amountText(entryB.value.toFixed(2), "NPR")
+                                  : "Unconfirmed"}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </>
                     )}
                     <tr>
                       <td>{t("officialSources")}</td>
                       {[a, b].map((bank) => (
                         <td key={bank.id}>
-                          <div style={{ display: "grid", gap: 4 }}>
+                          <div style={{ display: "grid", gap: 6 }}>
                             {bank.sources.map((src) => (
                               <a
                                 key={src.url + src.label}
@@ -464,7 +508,8 @@ export function CompareBanksStitch({
                                 rel="noreferrer"
                                 className="st-link-blue"
                               >
-                                {src.label} ↗
+                                <span>{src.label}</span>
+                                <ExternalLink size={13} aria-hidden="true" />
                               </a>
                             ))}
                             {!bank.sources.length && bank.officialUrl && (
@@ -474,7 +519,8 @@ export function CompareBanksStitch({
                                 rel="noreferrer"
                                 className="st-link-blue"
                               >
-                                {bank.officialUrl}
+                                <span>Official website</span>
+                                <ExternalLink size={13} aria-hidden="true" />
                               </a>
                             )}
                           </div>
@@ -486,52 +532,16 @@ export function CompareBanksStitch({
               </div>
 
               {directCompareUrl && (
-                <p style={{ margin: "0 0 14px", fontSize: 13 }}>
+                <p style={{ margin: "12px 0 0", fontSize: 13 }}>
                   <a href={directCompareUrl} className="st-link-blue">
                     Direct link to this comparison
                   </a>
                 </p>
               )}
-
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-                  gap: 20,
-                }}
-              >
-                {[a, b].map((bank) => (
-                  <div key={bank.id}>
-                    <h3
-                      style={{
-                        margin: "0 0 6px",
-                        fontFamily: "var(--font-headline)",
-                        fontSize: 16,
-                      }}
-                    >
-                      <Link
-                        href={`${home}/banks/${bank.id}`}
-                        className="st-link-blue"
-                      >
-                        {bank.name}
-                      </Link>
-                    </h3>
-                    <p
-                      style={{
-                        margin: "0 0 10px",
-                        fontSize: 13,
-                        color: "var(--ink-muted)",
-                      }}
-                    >
-                      {bank.office} · {bank.area}
-                    </p>
-                  </div>
-                ))}
-              </div>
             </div>
           </details>
-        </div>
+        </>
       )}
-    </div>
+    </StitchPage>
   );
 }

@@ -1,25 +1,36 @@
 # Money design direction
 
-The site is an **English-only** editorial comparison guide to Nepal banking products built around the five Google Stitch screens under `/money`.
+The site is an **English-only**, borderless editorial comparison utility for all 37 licensed banks in Nepal (20 Class A commercial banks, 17 Class B development banks) under `/money`.
 
-## Visual language
+## Visual language ("Borderless Editorial, Zero Fluff")
 
-- **Brand & semantic accents**: No blue (`#3F31D9`, hover `#2500C2`), semantic mint (`#DCFCE7` surface / `#166534` ink / `#16A34A` dot) for best tiers, free verified fees, and comparison winners, and semantic tangerine (`#FFEDD5` surface / `#9A3412` ink / `#EA580C` dot) for higher-cost fee tiers.
-- **Neutral tonal surfaces (light-only)**: `#F2F2F4` page background, `#FFFFFF` elevated cards, `#F0F0F0` subtle alternating rows and pills, `#0A0A0A` high-contrast primary actions, column header bars, #1 podium card, and bank duel selectors. Dark mode is intentionally removed so every screen renders in one consistent light theme (`color-scheme: light`).
-- **Typography**: Self-hosted `Space Grotesk` (display/headings), `Inter` (body/UI), and `IBM Plex Mono` (badges/metadata/tabular figures). Tabular lining numerals (`font-variant-numeric: tabular-nums lining-nums`) are used wherever rates or amounts appear.
-- **Elevation & radii**: Borderless tonal cards (`16px` radius), pill controls (`9999px`), compact inputs/selects (`8px`), brand mark (`4px`), soft ambient shadows, and crisp `2–3px` keyboard focus rings. Reduced motion disables hover/transition animations.
+- **Palette (light-only, `color-scheme: light`)**: No blue (`#3F31D9`, hover `#2500C2`), `#F2F2F4` paper canvas, `#FFFFFF` elevated surfaces, `#F0F0F0` subtle inputs/controls, `#0A0A0A` primary ink, `#525252` secondary ink, and subtle hairline dividers (`#E5E5E5` at 42–50% opacity) strictly inside unified surfaces. Semantic mint (`#DCFCE7` / `#166534` / `#16A34A` dot) marks best/free/verified values; tangerine (`#FFEDD5` / `#9A3412` / `#EA580C` dot) marks higher-cost/due-for-recheck values.
+- **No outlines, no dark card blocks, no decorative pills**: Cards, callouts, and directory tables use tonal layering (`#FFFFFF` on `#F2F2F4`) with zero 1px outline borders and zero dark/black card blocks. Controls, inputs, selects, and filter tabs use `rounded-md` (`6px–8px`), and `<select>` controls include right padding (`32px`) so chevrons never overlap labels.
+- **Typography**: Self-hosted `Space Grotesk` (headlines, titles, column headers), `Inter` (body, labels, controls), and `IBM Plex Mono` (reserved strictly for `28px` circular monogram avatars). Tabular lining numerals (`tabular-nums lining-nums`) apply to all rates, NPR amounts, dates, and counts.
+- **Icons & copy**: Sentence case everywhere, zero marketing eyebrows, zero Devanagari/Nepali script in rendered UI, and crisp `lucide-react` icons instead of raw Unicode arrows.
 
-## Core five screens
+## Shell & navigation
 
-1. **No Money Hub (`/money`)**: Zero-chrome **100vh desktop** screen (no vertical scrolling at 1280×720 / 1366×768 / 1440×900) with the `[No] Money` mark, one headline question, three compact 3D graphic task cards (`Park money`, `Pay in dollars`, `Bank from my phone`) showing live repo-derived summary figures, and the floating Bank Duel capsule with an instant preview popover and methodology/links popover. Stacks naturally on mobile (`<768px`).
-2. **Park Money (`/money/fixed-deposits`)**: Contextual `← Back` row, graphic hero card with `12m FD` / `6m FD` / `3m FD` / `Savings` filters, Top 3 podium (`#1` high-contrast dark card), search and bank-class filter bar (`All`, `Commercial`, `Development`), grouped 37-bank Class B / Class A directory with `Show all 37`, and folded savings/penalty/sources disclosures.
-3. **Pay in Dollars (`/money/dollar-cards`)**: Contextual `← Back` row, graphic hero with NRB cap pill and `Lowest issuance` / `Lowest reload` toggles, Top 3 podium ranking strictly flat NPR fees (never mixing USD), grouped fee-tier cards (including USD/unconfirmed), and folded Year-1 cost estimator + NRB rules disclosures.
-4. **Bank From My Phone (`/money/mobile-banking`)**: Contextual `← Back` row, graphic hero with `All banks` / `Free annual fee` filters, Lowest annual cost podium, grouped 37-bank directory (decoded + pending) with `RecheckNote` freshness indicators and color legend, invalid-withdrawal error banner, and folded everyday annual cost summary + NRB guide disclosures.
-5. **Compare 2 Banks (`/money/compare`)**: Contextual `← Back` row, centered heading, high-contrast duel selector bar with swap button (disabling the selected bank in the counterpart selector), 8-row winner matrix (`12m FD`, `Savings`, `USD Issuance`, `USD Reload`, `USD Renewal`, `Mobile/yr`, `Mobile Sign-up`, `PIN Reset`) awarding mint wins only when both values exist in the same unit/channel, plus a folded detailed table preserving `product`, `fees=both/gaps`, `balance` checks, channel-specific PIN resets, and `Official bank sources`.
+- **Zero navbar, zero bottom site footer**: No persistent top navigation bar or bottom site footer renders on any route.
+- **Hub (`/money`)**: Centered `[No] Money` mark above `What do you need to do with your money?`, three equal-height graphic task cards (`Park money`, `Pay in dollars`, `Bank from my phone`), and a floating Bank Duel dock (`vs` orb swaps A/B, instant preview popover, methodology link popover) fitting within `100svh` on desktop (`>=768px`).
+- **Inner screens**: Top row with `Back` button (white `rounded-md`, hovers to `#0A0A0A`) on the left and `[No] Money` on the right, followed by a bare editorial `<h1>` header directly on `#F2F2F4`.
+
+## Screens (11 + developer route)
+
+1. **No Money Hub (`/money`)**: Task cards with real repo-derived stats + Bank Duel dock.
+2. **Park Money (`/money/fixed-deposits`)**: `12m FD` / `6m FD` / `3m FD` / `Savings` tabs, borderless Top 3 strip, unified filterable 37-bank table (search, class switcher, payout filter, sort, `Show all` toggle).
+3. **Savings Accounts (`/money/savings`)**: `Quarterly payout unless noted`, Top 3 strip, unified filterable table (search, class, `0 min only`, sort, expandable source/terms, balance checker).
+4. **Pay in Dollars (`/money/dollar-cards`)**: `NRB cap: USD 500/yr · 4-yr validity`, Top 3 strip, unified table (search, issuance tier, `Free reload`, `Free annual`, sort without mixing USD/NPR), folded Year-1 estimate.
+5. **Bank From My Phone (`/money/mobile-banking`)**: `IPS transfer: NPR 10 flat across banks`, Top 3 strip, unified 37-bank table (search, class, annual fee tier, sort), folded everyday cost estimate.
+6. **Compare 2 Banks (`/money/compare`)**: Centered heading, borderless duel selector with `#3F31D9` `vs` swap orb, `Bank A | Metric | Bank B` matrix highlighting strictly better same-unit values in `mint-ink`, folded detailed table.
+7. **Bank Detail (`/money/banks/[id]`)**: Inline metadata header (`ADBL · Class A · Est. ... · branches`) + `Compare` & `Report issue`, 4-column Key Numbers strip, Savings table with `Verified`/`Due recheck` dots, balanced 2-column FD + Dollar Card cards, 4-column Mobile & everyday ATM strip, compact metadata footer.
+8. **Branches & Help (`/money/branches`)**: `Nationwide coverage unless noted` + `Escalate via NRB Gunaso`, unified 37-bank table (search, class, coverage filter, sort; Regional shown inline; hover-revealed `Report` link), folded connectIPS branch-code search.
+9. **Data Coverage (`/money/coverage`)**: Last sweep date, 4-column KPI strip, unified 37-bank matrix (search, class, verification status, sort), official tariff schedule links.
+10. **Problems & NRB Gunaso (`/money/resolve`)**: Single borderless white 3-step escalation surface (`01`, `02`, `03`), checklists, debt calculators, Grievance Officers, tariff catch disclosures.
+11. **Methodology (`/money/methodology`)**: 4 borderless bento cards (`Official tariff PDFs & notices`, `Standard individual tiers`, `Due-for-recheck flags`, `Inspect all 37 banks` linking to `/money/coverage`) plus privacy and mobile notes.
+12. **Developer & Agent Access (`/money/agents`)**: Harmonized MCP endpoint, config, playground, and disclosures.
 
 ## Editorial honesty rules
 
-- Never display invented or placeholder rates/fees on public routes. Clearly label `Unconfirmed` / `Pending` / `Unavailable` values and keep verified `NPR 0` distinct as `Free`.
+- Never display invented or placeholder rates/fees on public routes. Missing, observed, verified zero (`Free`), and due-for-recheck states stay distinct.
 - Never convert NPR to USD or rank fees from different units or channels against each other.
-- Flag schedules past the verification window without guessing newer amounts.
-- Secondary reference tools (`/savings`, `/resolve`, `/coverage`, `/branches`, `/methodology`, `/banks/[id]`, `/agents`) harmonize with the Stitch palette and typography while remaining cleanly accessible from the Hub info popover and inner-page footer.

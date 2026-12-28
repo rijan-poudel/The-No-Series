@@ -74,9 +74,11 @@ export default async function Savings({
   const officialRatePage = new Map(
     savingsData.missing.map((m) => [m.id, m.officialRatePage]),
   );
+  const kindById = new Map(listed.banks.map((b) => [b.id, b.kind]));
 
   const viewRows: SavingsViewRow[] = savingsData.rows.map((row) => ({
     ...row,
+    kind: kindById.get(row.id) ?? "commercial",
     officialRatePage: officialRatePage.get(row.id),
   }));
 

@@ -1,21 +1,21 @@
 /* ==========================================================================
-   The No Series — Stitch Design Tokens (No Blue #3F31D9 + Tonal Neutral)
-   Single source of truth for colors, type scale, spacing, radii & motion.
-   Aligned with the 5 Google Stitch screens (Financial Series Website Redesign).
+   The No Series — Borderless Editorial Design Tokens
+   Zero fluff, tonal layering (#FFFFFF on #F2F2F4), No Blue (#3F31D9).
+   Light-only surface system aligned to the 11-screen specification.
    ========================================================================== */
 
 :root {
   color-scheme: light;
 
-  /* Typography — Self-hosted Space Grotesk, Inter, IBM Plex Mono, Noto Sans Devanagari */
+  /* Typography — Self-hosted Space Grotesk, Inter, IBM Plex Mono */
   --font-display: "Space Grotesk Variable", "Space Grotesk", system-ui, sans-serif;
   --font-headline: "Space Grotesk Variable", "Space Grotesk", system-ui, sans-serif;
   --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, sans-serif;
   --font-body: "Inter Variable", "Inter", system-ui, -apple-system, sans-serif;
+  /* Reserved strictly for 28px circular bank monogram avatars */
   --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Monaco, monospace;
-  --font-devanagari: "Noto Sans Devanagari Variable", "Noto Sans Devanagari", var(--font-sans);
 
-  /* Stitch Semantic Colors */
+  /* Brand & Semantic Palette */
   --no-blue: #3f31d9;
   --no-blue-hover: #2500c2;
   --no-blue-tint: #eceafd;
@@ -28,7 +28,7 @@
   --tangerine-ink: #9a3412;
   --tangerine-dot: #ea580c;
 
-  /* Light Surfaces & Inks (Stitch exact palette) */
+  /* Light Surfaces & Inks */
   --surface-page: #f2f2f4;
   --surface-lowest: #ffffff;
   --surface-low: #f0f0f0;
@@ -44,28 +44,30 @@
   --ink-muted: #525252;
   --ink-pure: #000000;
 
+  /* Hairline dividers used only inside unified surfaces */
   --outline-subtle: #e5e5e5;
+  --hairline: rgba(229, 229, 229, 0.5);
+  --hairline-soft: rgba(229, 229, 229, 0.42);
   --outline-strong: #737373;
 
-  /* Tonal Shadows (Stitch cards) */
-  --st-shadow-card: 0 1px 3px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.04);
-  --st-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
-  --st-shadow-group: 0 2px 8px rgba(0, 0, 0, 0.05);
-  --st-shadow-podium: 0 2px 8px rgba(0, 0, 0, 0.06);
-  --st-shadow-dock: 0 20px 44px rgba(0, 0, 0, 0.24), 0 4px 12px rgba(0, 0, 0, 0.14);
+  /* Subtle ambient lift (no outline borders on cards) */
+  --st-shadow-card: 0 1px 2px rgba(10, 10, 10, 0.03), 0 6px 20px rgba(10, 10, 10, 0.03);
+  --st-shadow-sm: 0 1px 2px rgba(10, 10, 10, 0.04);
+  --st-shadow-dock: 0 14px 36px rgba(10, 10, 10, 0.12), 0 2px 8px rgba(10, 10, 10, 0.06);
 
   /* Radii */
   --radius-xs: 4px;
   --radius-sm: 4px;
+  --radius-control: 8px;
   --radius-default: 8px;
-  --radius-md: 12px;
+  --radius-md: 8px;
   --radius-lg: 16px;
   --radius-xl: 16px;
   --radius-card: 16px;
   --radius-pill: 9999px;
   --radius-full: 9999px;
 
-  /* Spacing scale (Stitch gutters) */
+  /* Spacing scale */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -84,27 +86,15 @@
   --gutter-xl: 32px;
   --page-margin: 32px;
   --gutter: clamp(16px, 4vw, 32px);
-  --container-max: 1180px;
+  --container-max: 1120px;
   --container-prose: 780px;
-
-  /* Type Scale */
-  --text-caption: 0.75rem;
-  --text-xs: 0.75rem;
-  --text-label: 0.875rem;
-  --text-sm: 0.875rem;
-  --text-base: 0.9375rem;
-  --text-lg: 1.0625rem;
-  --text-xl: 1.375rem;
-  --text-2xl: 2rem;
-  --text-hero: clamp(2rem, 4.4vw, 3rem);
-  --text-figure: clamp(2rem, 3.6vw, 2.75rem);
 
   /* Motion */
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
   --dur-hover: 120ms;
-  --dur-enter: 200ms;
+  --dur-enter: 180ms;
 
-  /* Legacy stylesheet aliases (keeps secondary pages cohesive with Stitch) */
+  /* Legacy stylesheet aliases (keeps secondary utilities cohesive) */
   --bg-canvas: var(--surface-page);
   --bg-surface: var(--surface-lowest);
   --bg-subtle: var(--surface-low);
@@ -113,7 +103,7 @@
   --stage-blue: var(--no-blue);
   --stage-blue-deep: var(--no-blue-hover);
 
-  --border-subtle: rgba(10, 10, 10, 0.08);
+  --border-subtle: rgba(229, 229, 229, 0.5);
   --border-strong: #0a0a0a;
 
   --accent: var(--no-blue);
@@ -124,13 +114,6 @@
   --accent-contrast: #ffffff;
   --focus-ring: var(--no-blue);
 
-  --riso-yellow: var(--mint-surface);
-  --riso-butter: var(--tangerine-surface);
-  --riso-matcha: var(--mint-surface);
-  --riso-pink: var(--no-blue-tint);
-  --riso-bone: var(--surface-low);
-  --riso-ink: var(--ink-primary);
-
   --status-ok-bg: var(--mint-surface);
   --status-ok-ink: var(--mint-ink);
   --status-ok-border: transparent;
@@ -140,21 +123,6 @@
   --status-muted-bg: var(--surface-low);
   --status-muted-ink: var(--ink-muted);
   --status-muted-border: transparent;
-
-  --chart-bar-best: var(--no-blue);
-  --chart-bar-muted: #d4d4d4;
-  --chart-bar-hover: #5c50e6;
-  --chart-bar-secondary: #0a0a0a;
-  --chart-bar-avg: var(--tangerine-dot);
-  --chart-stack-1: var(--no-blue);
-  --chart-stack-2: #ea580c;
-  --chart-stack-3: #16a34a;
-  --chart-stack-4: #525252;
-  --chart-grid: rgba(10, 10, 10, 0.1);
-
-  --shadow-sm: var(--st-shadow-sm);
-  --shadow-md: var(--st-shadow-card);
-  --shadow-lg: var(--st-shadow-dock);
 
   --canvas: var(--bg-canvas);
   --paper: var(--bg-surface);
@@ -171,6 +139,5 @@
   --focus: var(--focus-ring);
   --radius: var(--radius-card);
   --sans: var(--font-sans);
-  --devanagari: var(--font-devanagari);
   --serif: var(--font-headline);
 }

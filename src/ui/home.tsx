@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Info, X, Zap } from "lucide-react";
+import { ArrowRight, Info, X } from "lucide-react";
 import { moneyPath, numberText, t } from "./copy";
 import { verificationDate } from "./verification-date";
 
@@ -93,7 +93,6 @@ export function MoneyHome({
   return (
     <div className="st-hub">
       <div className="st-hub-inner">
-        {/* Clean Brand & Prompt (Stitch NoMoneyHub.html) */}
         <section aria-labelledby="hero-heading" className="st-hub-hero">
           <div className="st-brand">
             <span className="st-brand-mark" aria-hidden="true">
@@ -104,76 +103,68 @@ export function MoneyHome({
           <h1 id="hero-heading">What do you need to do with your money?</h1>
         </section>
 
-        {/* 3 Full-Bleed Graphic Cards */}
         <section aria-label="Money tasks" className="st-hub-grid">
-          <article className="st-task-card">
+          <Link
+            href={home + "/fixed-deposits?term=12&payout=maturity"}
+            className="st-task-card"
+          >
             <div className="st-task-media">
               <img
                 src="/images/hero-park-money.jpg"
-                alt="Fixed deposits and savings 3D illustration"
+                alt="Fixed deposits and savings"
               />
             </div>
             <div className="st-task-body">
               <div className="st-task-copy">
-                <span className="st-task-badge">Fixed deposits &amp; savings</span>
                 <h2>{t("intentParkTitle")}</h2>
                 <p className="st-task-stat">{parkStat}</p>
               </div>
-              <Link
-                href={home + "/fixed-deposits?term=12&payout=maturity"}
-                className="st-task-cta"
-              >
-                <span>See deposit rates</span>
-                <ArrowRight size={16} aria-hidden="true" />
-              </Link>
+              <span className="st-task-arrow" aria-hidden="true">
+                <ArrowRight size={16} />
+              </span>
             </div>
-          </article>
+          </Link>
 
-          <article className="st-task-card">
+          <Link
+            href={home + "/dollar-cards?fee=issuance&form=virtual"}
+            className="st-task-card"
+          >
             <div className="st-task-media">
               <img
                 src="/images/hero-dollar-card.jpg"
-                alt="Prepaid dollar card 3D illustration"
+                alt="Prepaid dollar cards"
               />
             </div>
             <div className="st-task-body">
               <div className="st-task-copy">
-                <span className="st-task-badge">Prepaid dollar cards</span>
                 <h2>{t("intentDollarTitle")}</h2>
                 <p className="st-task-stat">{dollarStat}</p>
               </div>
-              <Link
-                href={home + "/dollar-cards?fee=issuance&form=virtual"}
-                className="st-task-cta"
-              >
-                <span>Compare card fees</span>
-                <ArrowRight size={16} aria-hidden="true" />
-              </Link>
+              <span className="st-task-arrow" aria-hidden="true">
+                <ArrowRight size={16} />
+              </span>
             </div>
-          </article>
+          </Link>
 
-          <article className="st-task-card">
+          <Link href={home + "/mobile-banking"} className="st-task-card">
             <div className="st-task-media">
               <img
                 src="/images/hero-mobile-bank.jpg"
-                alt="Mobile banking and QR payments 3D illustration"
+                alt="Mobile banking fees"
               />
             </div>
             <div className="st-task-body">
               <div className="st-task-copy">
-                <span className="st-task-badge">Mobile &amp; everyday costs</span>
                 <h2>{t("intentMobileTitle")}</h2>
                 <p className="st-task-stat">{mobileStat}</p>
               </div>
-              <Link href={home + "/mobile-banking"} className="st-task-cta">
-                <span>Check mobile fees</span>
-                <ArrowRight size={16} aria-hidden="true" />
-              </Link>
+              <span className="st-task-arrow" aria-hidden="true">
+                <ArrowRight size={16} />
+              </span>
             </div>
-          </article>
+          </Link>
         </section>
 
-        {/* Creative Floating Bank Duel Capsule */}
         <div className="st-duel-dock-wrap">
           <div className="st-duel-dock" ref={dockRef}>
             <select
@@ -221,7 +212,6 @@ export function MoneyHome({
               className="st-duel-go"
             >
               <span>Compare</span>
-              <Zap size={15} aria-hidden="true" />
             </button>
 
             <button
@@ -269,7 +259,7 @@ export function MoneyHome({
                     </p>
                   </div>
                   <div className="st-duel-preview-cell">
-                    <p className="st-duel-preview-label">$ Card</p>
+                    <p className="st-duel-preview-label">Dollar card</p>
                     <p className="st-duel-preview-val">
                       {formatNpr(bankA.usdIssuance)}
                     </p>
@@ -278,7 +268,7 @@ export function MoneyHome({
                     </p>
                   </div>
                   <div className="st-duel-preview-cell">
-                    <p className="st-duel-preview-label">Mobile/yr</p>
+                    <p className="st-duel-preview-label">Mobile / yr</p>
                     <p className="st-duel-preview-val">
                       {formatNpr(bankA.mobileAnnual)}
                     </p>
@@ -293,7 +283,7 @@ export function MoneyHome({
                     href={`${home}/compare?a=${encodeURIComponent(bankA.id)}&b=${encodeURIComponent(bankB.id)}`}
                     className="st-popover-link"
                   >
-                    <span>Full side-by-side matrix</span>
+                    <span>Full comparison</span>
                     <ArrowRight size={14} aria-hidden="true" />
                   </Link>
                 </div>
@@ -308,31 +298,15 @@ export function MoneyHome({
                 className="st-popover st-popover-end"
               >
                 <div className="st-popover-head">
-                  <div className="st-brand">
-                    <span
-                      className="st-brand-mark"
-                      aria-hidden="true"
-                      style={{ width: 22, height: 22, fontSize: 11 }}
-                    >
-                      No
-                    </span>
-                    <span className="st-popover-title">Independent</span>
-                  </div>
-                  <span className="st-group-count">
+                  <span className="st-popover-title">Independent data</span>
+                  <span className="st-disclosure-count">
                     <time dateTime={checkedDate}>
                       {verificationDate(checkedDate)}
                     </time>
                   </span>
                 </div>
 
-                <p
-                  style={{
-                    margin: "12px 0 0",
-                    fontSize: 14,
-                    lineHeight: 1.5,
-                    color: "var(--ink-muted)",
-                  }}
-                >
+                <p className="st-popover-copy">
                   {numberText(bankCount)} banks in Nepal. No sponsored rankings,
                   no affiliate links.
                 </p>
@@ -341,26 +315,20 @@ export function MoneyHome({
                   <Link href={home + "/savings"} className="st-info-chip">
                     Savings
                   </Link>
-                  <Link
-                    href={home + "/mobile-banking?view=everyday"}
-                    className="st-info-chip"
-                  >
-                    Everyday costs
+                  <Link href={home + "/branches"} className="st-info-chip">
+                    Branches
                   </Link>
                   <Link href={home + "/resolve"} className="st-info-chip">
-                    NRB guide
+                    NRB Gunaso
                   </Link>
                   <Link href={home + "/coverage"} className="st-info-chip">
-                    {t("coverage")}
-                  </Link>
-                  <Link href={home + "/branches"} className="st-info-chip">
-                    {t("branchesAndHelp")}
+                    Coverage
                   </Link>
                   <Link href={home + "/methodology"} className="st-info-chip">
-                    {t("methodology")}
+                    Methodology
                   </Link>
                   <Link href={home + "/agents"} className="st-info-chip">
-                    {t("forDevelopers")}
+                    Developers
                   </Link>
                 </div>
               </div>

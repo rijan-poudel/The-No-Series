@@ -5,12 +5,18 @@ import {
   promptCatalog,
   toolCatalog,
 } from "../../../src/mcp/manifest";
-import { Editorial } from "../../../src/ui/editorial";
 import { numberText, t } from "../../../src/ui/copy";
 import type { McpStatusOutput } from "../../../src/ui/mcp-types";
 import { pageMetadata } from "../../../src/ui/page-metadata";
 import { CopySnippet, McpPlayground } from "../../../src/ui/mcp-playground";
-import { Fold } from "../../../src/ui/fold";
+import {
+  EditorialHeader,
+  StitchCard,
+  StitchDisclosure,
+  StitchKeyCell,
+  StitchKeyStrip,
+  StitchPage,
+} from "../../../src/ui/stitch-primitives";
 
 export const dynamic = "force-dynamic";
 
@@ -47,54 +53,48 @@ export default async function AgentsPage() {
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"money_get_bank","arguments":{"bank":"everest"}}}'`;
 
   return (
-    <Editorial
-      title={t("agentsTitle")}
-      eyebrow={`${mcpServerInfo.name} v${mcpServerInfo.version} · ${numberText(status.summary.institutions.total)} ${t("banksNav").toLowerCase()}`}
-      lede={t("agentsLede")}
-    >
-      <div className="mcp-grid">
-        <section className="panel-card">
-          <h2>{t("endpointLabel")}</h2>
-          <p className="editorial-meta" style={{ marginBottom: 12 }}>
-            Streamable HTTP JSON-RPC (`GET / POST / DELETE`)
+    <StitchPage backHref="/money">
+      <EditorialHeader
+        title="Developer & agent access"
+        meta={`${mcpServerInfo.name} v${mcpServerInfo.version} · ${numberText(status.summary.institutions.total)} banks`}
+      />
+
+      <StitchKeyStrip columns={3}>
+        <StitchKeyCell
+          label={t("toolCatalogLabel")}
+          value={numberText(manifest.tools.length)}
+          sub="Read-only MCP tools"
+          tone="blue"
+        />
+        <StitchKeyCell
+          label={t("resourcesLabel")}
+          value={numberText(manifest.resources.length)}
+          sub="Includes per-bank URIs"
+        />
+        <StitchKeyCell
+          label={t("promptsLabel")}
+          value={numberText(manifest.prompts.length)}
+          sub="Reusable workflows"
+        />
+      </StitchKeyStrip>
+
+      <div className="st-grid-2">
+        <StitchCard title={t("endpointLabel")}>
+          <p className="st-card-meta">
+            Streamable HTTP JSON-RPC (<code>GET / POST / DELETE</code>)
           </p>
           <CopySnippet label="/api/mcp" value="/api/mcp" />
-          <div style={{ marginTop: 14 }}>
-            <CopySnippet label="cURL" value={httpExample} />
-          </div>
-        </section>
+          <CopySnippet label="cURL" value={httpExample} />
+        </StitchCard>
 
-        <section className="panel-card">
-          <h2>{t("stdioLabel")}</h2>
-          <p className="editorial-meta" style={{ marginBottom: 12 }}>
-            {t("connectGuide")}
-          </p>
-          <CopySnippet
-            label="MCP JSON config"
-            value={stdioConfig}
-          />
-          <dl className="line-list" style={{ marginTop: 14 }}>
-            <div>
-              <dt>{t("toolCatalogLabel")}</dt>
-              <dd>{numberText(manifest.tools.length)}</dd>
-            </div>
-            <div>
-              <dt>{t("resourcesLabel")}</dt>
-              <dd>{numberText(manifest.resources.length)}</dd>
-            </div>
-            <div>
-              <dt>{t("promptsLabel")}</dt>
-              <dd>{numberText(manifest.prompts.length)}</dd>
-            </div>
-          </dl>
-        </section>
+        <StitchCard title={t("stdioLabel")}>
+          <p className="st-card-meta">{t("connectGuide")}</p>
+          <CopySnippet label="MCP JSON config" value={stdioConfig} />
+        </StitchCard>
       </div>
 
-      <section className="panel-card" aria-labelledby="playground-heading">
-        <h2 id="playground-heading">{t("playgroundTitle")}</h2>
-        <p className="editorial-meta" style={{ marginBottom: 16 }}>
-          {t("playgroundSubtitle")}
-        </p>
+      <StitchCard title={t("playgroundTitle")}>
+        <p className="st-card-meta">{t("playgroundSubtitle")}</p>
         <McpPlayground
           tools={toolCatalog.map((tool) => ({
             name: tool.name,
@@ -103,40 +103,34 @@ export default async function AgentsPage() {
             example: tool.example,
           }))}
         />
-      </section>
+      </StitchCard>
 
-      <section className="panel-card" aria-labelledby="tools-heading">
-        <div className="panel-header-row">
-          <h2 id="tools-heading">{t("toolCatalogLabel")}</h2>
-          <span className="status-pill status-pill-accent">
-            {numberText(toolCatalog.length)} tools
-          </span>
-        </div>
-        <Fold label={t("showList")}>
-          <div className="tool-list-grid">
+      <div className="st-disclosure-stack">
+        <StitchDisclosure
+          title={t("toolCatalogLabel")}
+          count={`${numberText(toolCatalog.length)} tools`}
+        >
+          <div className="st-tool-grid" style={{ marginTop: 12 }}>
             {toolCatalog.map((tool) => (
-              <article className="tool-item-card" key={tool.name}>
-                <div className="panel-header-row" style={{ marginBottom: 0 }}>
-                  <code>{tool.name}</code>
-                  <span className="mini-tag">{tool.category}</span>
-                </div>
+              <article className="st-tool-item" key={tool.name}>
+                <code>{tool.name}</code>
                 <strong>{tool.title}</strong>
-                <p className="editorial-meta">{tool.description}</p>
-                <small className="editorial-meta">
+                <p>{tool.description}</p>
+                <p>
                   <strong>In:</strong> {tool.inputs}
-                </small>
+                </p>
               </article>
             ))}
           </div>
-        </Fold>
-      </section>
+        </StitchDisclosure>
 
-      <div className="mcp-grid">
-        <section className="panel-card">
-          <h2>{t("resourcesLabel")}</h2>
-          <dl className="line-list">
+        <StitchDisclosure
+          title={t("resourcesLabel")}
+          count={numberText(manifest.resources.length)}
+        >
+          <dl className="st-kv-list" style={{ marginTop: 8 }}>
             {manifest.resources.slice(0, 10).map((res) => (
-              <div key={res.uri}>
+              <div className="st-kv-row" key={res.uri}>
                 <dt>
                   <code>{res.uri}</code>
                 </dt>
@@ -144,40 +138,34 @@ export default async function AgentsPage() {
               </div>
             ))}
           </dl>
-          <p className="editorial-meta">
+          <p className="st-card-meta" style={{ marginTop: 10 }}>
             + {numberText(Math.max(0, manifest.resources.length - 10))}{" "}
-            `money://bank/&#123;id&#125;` per-bank resource URIs (all 37 banks)
+            <code>money://bank/{"{id}"}</code> per-bank resource URIs
           </p>
-        </section>
+        </StitchDisclosure>
 
-        <section className="panel-card">
-          <h2>{t("promptsLabel")}</h2>
-          <Fold label={t("showList")}>
-            <dl className="line-list">
-              {promptCatalog.map((prompt) => (
-                <div key={prompt.name}>
-                  <dt>
-                    <code>{prompt.name}</code>
-                  </dt>
-                  <dd style={{ textAlign: "left" }}>{prompt.description}</dd>
-                </div>
-              ))}
-            </dl>
-          </Fold>
-        </section>
-      </div>
-
-      <details className="panel-card panel-card-muted">
-        <summary style={{ cursor: "pointer", fontWeight: 700 }}>
-          Agent instructions (`money://guide`)
-        </summary>
-        <pre
-          className="playground-output guide-output"
-          style={{ marginTop: 12, maxHeight: "none" }}
+        <StitchDisclosure
+          title={t("promptsLabel")}
+          count={numberText(promptCatalog.length)}
         >
-          <code>{mcpInstructions}</code>
-        </pre>
-      </details>
-    </Editorial>
+          <dl className="st-kv-list" style={{ marginTop: 8 }}>
+            {promptCatalog.map((prompt) => (
+              <div className="st-kv-row" key={prompt.name}>
+                <dt>
+                  <code>{prompt.name}</code>
+                </dt>
+                <dd>{prompt.description}</dd>
+              </div>
+            ))}
+          </dl>
+        </StitchDisclosure>
+
+        <StitchDisclosure title="Agent instructions (money://guide)">
+          <pre className="st-code" style={{ marginTop: 12 }}>
+            <code>{mcpInstructions}</code>
+          </pre>
+        </StitchDisclosure>
+      </div>
+    </StitchPage>
   );
 }

@@ -15,18 +15,20 @@ const SPECIAL_MONOGRAMS: Record<string, string> = {
   sanima: "SAN",
   citizens: "CZB",
   prabhu: "PRB",
-  prime: "PCBL",
+  prime: "PCB",
   kumari: "KBL",
   machhapuchchhre: "MBL",
   "rastriya-banijya": "RBB",
   muktinath: "MNB",
   garima: "GBB",
   kamana: "KSB",
+  "kamana-sewa": "KSB",
   mahalaxmi: "MLB",
   jyoti: "JBB",
   shangrila: "SDB",
   sangrila: "SDB",
   shine: "SRB",
+  "shine-resunga": "SRB",
   lumbini: "LBB",
 };
 
@@ -38,7 +40,7 @@ export function bankMonogram(id: string, name: string): string {
     .split(/\s+/)
     .filter(
       (w) =>
-        !["bank", "limited", "nepal", "development", "bikash"].includes(
+        !["bank", "limited", "nepal", "development", "bikash", "bikas"].includes(
           w.toLowerCase(),
         ),
     );
@@ -49,6 +51,25 @@ export function bankMonogram(id: string, name: string): string {
   if (base.length >= 2) return base.slice(0, 2).toUpperCase();
   const fromId = id.replace(/[^a-zA-Z]/g, "");
   return fromId.slice(0, 2).toUpperCase() || "BK";
+}
+
+export function BankMonogram({
+  id,
+  name,
+  tone = "blue",
+}: {
+  id: string;
+  name: string;
+  tone?: "blue" | "mint" | "tangerine" | "neutral";
+}) {
+  const code = bankMonogram(id, name);
+  const cls =
+    tone === "blue" ? "st-monogram" : `st-monogram st-monogram-${tone}`;
+  return (
+    <span className={cls} aria-hidden="true">
+      {code}
+    </span>
+  );
 }
 
 export function BankAvatar({

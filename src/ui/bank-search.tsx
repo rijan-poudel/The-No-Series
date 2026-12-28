@@ -63,7 +63,7 @@ export function BankSearch({
   const suggestions = useRef<HTMLUListElement>(null);
   const [value, setValue] = useState(query);
   const [open, setOpen] = useState(false);
-  const path = moneyPath() + "/banks";
+  const path = moneyPath() + "/coverage";
   const matches = open ? matchBanks(banks, value).slice(0, 5) : [];
 
   return (

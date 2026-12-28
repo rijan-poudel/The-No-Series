@@ -1,24 +1,28 @@
 "use client";
 
 import Link from "next/link";
+import { ChevronDown, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { minimumStatus } from "../domain/savings-balance";
+import { BankMonogram } from "./bank-avatar";
 import { amountText, moneyPath, numberText, t } from "./copy";
-import { HorizontalBarChart, type ChartDatum } from "./rate-chart";
 import { RecheckNote } from "./freshness";
 import {
-  CategorySwitcherBar,
-  DemoNotice,
-  HeadlineAnswerCard,
-  PaginationBar,
-  RankedResultRow,
-  StickyFilterBar,
-} from "./results-primitives";
+  EditorialHeader,
+  StitchButton,
+  StitchCard,
+  StitchDemoBanner,
+  StitchEmptyState,
+  StitchKvList,
+  StitchLinkAction,
+  StitchPage,
+} from "./stitch-primitives";
 import { verificationDate } from "./verification-date";
 
 export type SavingsViewRow = {
   id: string;
   name: string;
+  kind?: "commercial" | "development";
   state: string;
   account?: string;
   annualPercent?: string;
@@ -33,7 +37,7 @@ export type SavingsViewRow = {
   officialRatePage?: string;
 };
 
-const PAGE_SIZE = 5;
+const DEFAULT_VISIBLE = 12;
 
 export function SavingsView({
   rows,
@@ -53,31 +57,41 @@ export function SavingsView({
   releaseKind: "public" | "demo";
 }) {
   const [search, setSearch] = useState("");
-  const [filterGroup, setFilterGroup] = useState<
-    "allAccounts" | "balanceFits" | "balanceShort" | "balanceUnknown"
-  >("allAccounts");
-  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [activeClass, setActiveClass] = useState<
+    "all" | "commercial" | "development"
+  >("all");
+  const [zeroMinOnly, setZeroMinOnly] = useState(false);
+  const [sortBy, setSortBy] = useState<"rate" | "min" | "name">("rate");
+  const [showAll, setShowAll] = useState(false);
 
   const home = moneyPath();
   const q = search.trim().toLowerCase();
 
-  const decoded = useMemo(
-    () =>
-      rows
-        .filter((r) => r.state === "decoded" && r.annualPercent)
-        .sort(
-          (a, b) => Number(b.annualPercent ?? 0) - Number(a.annualPercent ?? 0),
-        ),
-    [rows],
-  );
+  const decodedCount = rows.filter(
+    (r) => r.state === "decoded" && r.annualPercent,
+  ).length;
+  const commercialCount = rows.filter((r) => r.kind === "commercial").length;
+  const devCount = rows.filter((r) => r.kind === "development").length;
 
-  const topAccount = selectedBank
-    ? rows.find((r) => r.id === selectedBank.id)
-    : decoded[0];
+  const top3 = useMemo(() => {
+    if (selectedBank) return [];
+    return rows
+      .filter(
+        (r) =>
+          (activeClass === "all" || r.kind === activeClass) &&
+          r.state === "decoded" &&
+          r.annualPercent,
+      )
+      .sort(
+        (a, b) => Number(b.annualPercent ?? 0) - Number(a.annualPercent ?? 0),
+      )
+      .slice(0, 3);
+  }, [rows, selectedBank, activeClass]);
 
   const filtered = useMemo(() => {
-    const base = selectedBank ? rows : decoded;
-    return base.filter((row) => {
+    const list = rows.filter((row) => {
+      if (activeClass !== "all" && row.kind !== activeClass) return false;
+      if (zeroMinOnly && row.minimumNpr !== "0") return false;
       if (
         q &&
         !row.name.toLowerCase().includes(q) &&
@@ -85,323 +99,435 @@ export function SavingsView({
       ) {
         return false;
       }
-      if (normalizedBalance && filterGroup !== "allAccounts") {
-        return minimumStatus(normalizedBalance, row.minimumNpr) === filterGroup;
-      }
       return true;
     });
-  }, [rows, decoded, selectedBank, q, normalizedBalance, filterGroup]);
 
-  const visible = filtered.slice(0, limit);
+    return list.slice().sort((a, b) => {
+      if (sortBy === "name") return a.name.localeCompare(b.name);
+      if (sortBy === "min") {
+        const aMin = a.minimumNpr !== null ? Number(a.minimumNpr) : null;
+        const bMin = b.minimumNpr !== null ? Number(b.minimumNpr) : null;
+        if (aMin !== null && bMin !== null) {
+          if (aMin !== bMin) return aMin - bMin;
+        } else if (aMin !== null) {
+          return -1;
+        } else if (bMin !== null) {
+          return 1;
+        }
+      }
+      const aRate =
+        a.state === "decoded" && a.annualPercent
+          ? Number(a.annualPercent)
+          : null;
+      const bRate =
+        b.state === "decoded" && b.annualPercent
+          ? Number(b.annualPercent)
+          : null;
+      if (aRate !== null && bRate !== null) {
+        if (bRate !== aRate) return bRate - aRate;
+      } else if (aRate !== null) {
+        return -1;
+      } else if (bRate !== null) {
+        return 1;
+      }
+      return a.name.localeCompare(b.name);
+    });
+  }, [rows, activeClass, zeroMinOnly, q, sortBy]);
 
-  const chartData: ChartDatum[] = useMemo(() => {
-    const pool = filtered.filter((r) => r.annualPercent);
-    const maxRate = pool[0]?.annualPercent;
-    return pool.slice(0, 10).map((row) => ({
-      id: row.id,
-      label: row.name,
-      value: Number(row.annualPercent),
-      displayValue: `${numberText(row.annualPercent!, 2)}%`,
-      isBest: row.annualPercent === maxRate,
-    }));
-  }, [filtered]);
+  const visible =
+    showAll || q.length > 0 ? filtered : filtered.slice(0, DEFAULT_VISIBLE);
 
   return (
-    <div className="container results-page">
-      <CategorySwitcherBar active="savings" />
+    <StitchPage
+      backHref={selectedBank ? `${home}/banks/${selectedBank.id}` : home}
+      demoBanner={releaseKind === "demo" ? <StitchDemoBanner /> : undefined}
+    >
+      <EditorialHeader
+        title={selectedBank ? `${selectedBank.name} savings` : "Savings accounts"}
+        meta={
+          selectedBank
+            ? `Checked ${verificationDate(checkedDate)}`
+            : `${decodedCount} decoded of ${rows.length} banks · checked ${verificationDate(checkedDate)}`
+        }
+        right={<p className="st-rule-note">Quarterly payout unless noted</p>}
+      />
 
-      <header className="results-header">
-        <div className="results-title-row">
-          <h1>{t("parkMoneyTitle")}</h1>
-        </div>
-        {releaseKind === "demo" && <DemoNotice />}
-      </header>
-
-      {/* Answer-first Headline + Chart Side-by-Side Above the Fold */}
-      <div className={chartData.length > 0 ? "results-top-fold" : undefined}>
-        <div className="results-top-left">
-          {topAccount &&
-          topAccount.state === "decoded" &&
-          topAccount.annualPercent ? (
-            <HeadlineAnswerCard
-              badge={
-                selectedBank
-                  ? (topAccount.account ?? t("savingsAccounts"))
-                  : t("savingsAccounts")
-              }
-              bankId={topAccount.id}
-              bankName={topAccount.name}
-              subtitle={topAccount.account}
-              figure={numberText(topAccount.annualPercent, 2)}
-              figureUnit="%"
-              qualifier={`${
-                topAccount.minimumNpr === null
-                  ? t("balanceUnknown")
-                  : `${t("savingsMinimum")}: ${amountText(topAccount.minimumNpr)}`
-              }${
-                normalizedBalance
-                  ? " · " +
-                    t(
-                      minimumStatus(normalizedBalance, topAccount.minimumNpr),
-                    )
-                  : ""
-              }`}
-              sourceUrl={topAccount.source}
-              sourceLabel={t("rateNotice")}
-              checkedLabel={verificationDate(
-                topAccount.checked ?? checkedDate,
-              )}
-              checkedDatetime={topAccount.checked ?? checkedDate}
-              recheck={{
-                checkedOn: topAccount.checked ?? checkedDate,
-                kind: "rate",
-              }}
-              compareHref={`${home}/compare?a=${topAccount.id}&product=savingsAccounts${
-                normalizedBalance ? "&balance=" + normalizedBalance : ""
-              }`}
-            />
-          ) : (
-            selectedBank && (
-              <div className="verification-gate-notice" role="status">
-                <div>
-                  <strong>{selectedBank.name}</strong>
-                  <p>{t("noSavingsReading")}</p>
+      {top3.length > 0 && (
+        <section aria-label="Top 3 savings rates" className="st-top3-strip">
+          {top3.map((item) => (
+            <Link
+              key={item.id}
+              href={`${home}/banks/${item.id}`}
+              className="st-top3-cell"
+            >
+              <div className="st-top3-left">
+                <BankMonogram id={item.id} name={item.name} tone="mint" />
+                <div className="st-top3-copy">
+                  <p className="st-top3-name">{item.name}</p>
+                  <p className="st-top3-sub">
+                    {item.minimumNpr === null
+                      ? "Min unconfirmed"
+                      : Number(item.minimumNpr) === 0
+                        ? "Min NPR 0"
+                        : `Min ${amountText(item.minimumNpr)}`}{" "}
+                    · {item.account ?? "Savings"}
+                  </p>
                 </div>
               </div>
-            )
-          )}
-        </div>
-
-        {chartData.length > 0 && (
-          <div className="results-top-right">
-            <HorizontalBarChart
-              title={t("chartTitleSavings")}
-              summary={`${t("chartTitleSavings")}: ${chartData
-                .slice(0, 3)
-                .map((d) => `${d.label} ${d.displayValue}`)
-                .join(", ")}`}
-              data={chartData.slice(0, 7)}
-              unitHeader={t("yearlyRate")}
-            />
-          </div>
-        )}
-      </div>
-
-      {/* Sticky filter bar + planned balance checker */}
-      <StickyFilterBar
-        searchValue={search}
-        onSearchChange={(v) => {
-          setSearch(v);
-          setLimit(PAGE_SIZE);
-        }}
-        searchPlaceholder="Filter by bank or account…"
-      >
-        <form action={home + "/savings"} className="inline-balance-form">
-          {selectedBank && (
-            <input type="hidden" name="bank" value={selectedBank.id} />
-          )}
-          <label className="inline-balance-label">
-            <span className="visually-hidden">{t("myBalance")}</span>
-            <input
-              name="balance"
-              inputMode="decimal"
-              maxLength={30}
-              defaultValue={balanceText}
-              placeholder={t("myBalance")}
-              className="filter-balance-input"
-            />
-          </label>
-          <button type="submit" className="btn btn-secondary btn-sm">
-            {t("showAccounts")}
-          </button>
-        </form>
-
-        {normalizedBalance && !selectedBank && (
-          <div
-            className="filter-group"
-            role="group"
-            aria-label={t("balanceFilters")}
-          >
-            {(
-              [
-                "allAccounts",
-                "balanceFits",
-                "balanceShort",
-                "balanceUnknown",
-              ] as const
-            ).map((key) => (
-              <button
-                key={key}
-                type="button"
-                className={`filter-pill${filterGroup === key ? " filter-pill-active" : ""}`}
-                aria-pressed={filterGroup === key}
-                onClick={() => {
-                  setFilterGroup(key);
-                  setLimit(PAGE_SIZE);
-                }}
-              >
-                {t(key)}
-              </button>
-            ))}
-          </div>
-        )}
-      </StickyFilterBar>
-
-      {invalidBalance && (
-        <p role="alert" className="field-error">
-          {t("balanceInvalid")}
-        </p>
+              <span className="st-top3-val">
+                {numberText(item.annualPercent!, 2)}%
+              </span>
+            </Link>
+          ))}
+        </section>
       )}
 
-      <section className="ranked-list-section" id="accounts">
-        <div className="section-subhead">
-          <h2>{t("accountTerms")}</h2>
-          <span className="section-meta-count tabular">
-            {numberText(filtered.length)}{" "}
-            {"accounts"}
-          </span>
+      {invalidBalance && (
+        <div role="alert" className="st-notice-banner">
+          {t("balanceInvalid")}
+        </div>
+      )}
+
+      <section aria-label="Savings directory" className="st-dir-surface">
+        <div className="st-toolbar">
+          <div className="st-search-wrap">
+            <span className="st-search-icon" aria-hidden="true">
+              <Search size={15} />
+            </span>
+            <input
+              type="search"
+              className="st-search-input"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setShowAll(false);
+              }}
+              placeholder="Search banks or accounts..."
+              aria-label="Search savings accounts"
+            />
+          </div>
+
+          {!selectedBank && (
+            <div className="st-seg" role="group" aria-label="Bank class">
+              <button
+                type="button"
+                className={`st-seg-btn${activeClass === "all" ? " is-active" : ""}`}
+                aria-pressed={activeClass === "all"}
+                onClick={() => {
+                  setActiveClass("all");
+                  setShowAll(false);
+                }}
+              >
+                All {rows.length}
+              </button>
+              <button
+                type="button"
+                className={`st-seg-btn${activeClass === "commercial" ? " is-active" : ""}`}
+                aria-pressed={activeClass === "commercial"}
+                onClick={() => {
+                  setActiveClass("commercial");
+                  setShowAll(false);
+                }}
+              >
+                Commercial {commercialCount}
+              </button>
+              <button
+                type="button"
+                className={`st-seg-btn${activeClass === "development" ? " is-active" : ""}`}
+                aria-pressed={activeClass === "development"}
+                onClick={() => {
+                  setActiveClass("development");
+                  setShowAll(false);
+                }}
+              >
+                Development {devCount}
+              </button>
+            </div>
+          )}
+
+          <label
+            className={`st-check-pill${zeroMinOnly ? " is-checked" : ""}`}
+          >
+            <input
+              type="checkbox"
+              checked={zeroMinOnly}
+              onChange={(e) => {
+                setZeroMinOnly(e.target.checked);
+                setShowAll(false);
+              }}
+            />
+            <span>0 min only</span>
+          </label>
+
+          <select
+            className="st-select"
+            aria-label="Sort savings accounts"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+          >
+            <option value="rate">Highest rate</option>
+            <option value="min">Lowest min deposit</option>
+            <option value="name">A – Z</option>
+          </select>
+        </div>
+
+        <div className="st-col-head st-cols-sav" aria-hidden="true">
+          <span>Bank &amp; account</span>
+          <span>Min balance</span>
+          <span>Below-min fee</span>
+          <span className="st-text-right">Annual rate</span>
         </div>
 
         {visible.length === 0 ? (
-          <p className="empty-filter-msg">{t("emptyBalanceGroup")}</p>
+          <StitchEmptyState
+            title="No savings accounts match your filters"
+            description="Try clearing your search or turning off 0 min only."
+          />
         ) : (
-          <>
-            <div className="ranked-list">
-              {visible.map((row, idx) => {
-                const statusKey = normalizedBalance
-                  ? minimumStatus(normalizedBalance, row.minimumNpr)
-                  : undefined;
-                const isDecoded = row.state === "decoded" && row.annualPercent;
-                return (
-                  <RankedResultRow
-                    key={row.id}
-                    rank={isDecoded ? idx + 1 : null}
-                    isBest={Boolean(isDecoded && idx === 0 && !q)}
-                    bankId={row.id}
-                    bankName={row.name}
-                    subtitle={row.account ?? t("noSavingsReading")}
-                    badge={statusKey ? t(statusKey) : undefined}
-                    primaryFigure={
-                      isDecoded
-                        ? `${numberText(row.annualPercent!, 2)}%`
-                        : t("unknown")
-                    }
-                    primaryNote={
-                      row.minimumNpr !== null
-                        ? `${t("savingsMinimum")}: ${amountText(row.minimumNpr)}`
-                        : t("balanceUnknown")
-                    }
-                    compareHref={`${home}/compare?a=${row.id}&product=savingsAccounts${
-                      normalizedBalance ? "&balance=" + normalizedBalance : ""
-                    }`}
-                    profileHref={`${home}/banks/${row.id}`}
+          <div>
+            {visible.map((row) => {
+              const decoded = row.state === "decoded" && row.annualPercent;
+              const statusKey = normalizedBalance
+                ? minimumStatus(normalizedBalance, row.minimumNpr)
+                : undefined;
+              return (
+                <div
+                  key={row.id}
+                  style={{ borderBottom: "1px solid var(--hairline-soft)" }}
+                >
+                  <div
+                    className="st-row st-cols-sav"
+                    style={{ borderBottom: 0 }}
                   >
-                    {isDecoded ? (
-                      <>
-                        <dl className="detail-dl">
-                          <div>
-                            <dt>{t("savingsMinimum")}</dt>
-                            <dd>
-                              {row.minimumNpr === null
-                                ? t("balanceUnknown")
-                                : amountText(row.minimumNpr)}
-                            </dd>
-                          </div>
-                          {row.belowMinimumFeeNpr !== undefined && (
-                            <div>
-                              <dt>{t("belowMinimumFee")}</dt>
-                              <dd>
-                                {amountText(row.belowMinimumFeeNpr)}
-                              </dd>
-                            </div>
-                          )}
-                          {normalizedBalance && statusKey && (
-                            <div>
-                              <dt>{t("balanceStatus")}</dt>
-                              <dd>{t(statusKey)}</dd>
-                            </div>
-                          )}
-                        </dl>
-                        <div className="detail-sources">
-                          <ul>
-                            {row.source && (
-                              <li>
-                                <a href={row.source} rel="noreferrer">
-                                  {t("rateNotice")}
-                                </a>
-                              </li>
-                            )}
-                            {row.minimumSource && (
-                              <li>
-                                <a href={row.minimumSource} rel="noreferrer">
-                                  {t("accountTerms")}
-                                  {row.minimumChecked &&
-                                    " · " +
-                                      verificationDate(
-                                        row.minimumChecked,
-                                      )}
-                                </a>
-                              </li>
-                            )}
-                            {row.belowMinimumFeeSource && (
-                              <li>
-                                <a
-                                  href={row.belowMinimumFeeSource}
-                                  rel="noreferrer"
-                                >
-                                  {t("belowMinimumFee")} ·{" "}
-                                  {amountText(row.belowMinimumFeeNpr!)}
-                                  {row.belowMinimumFeeChecked &&
-                                    " · " +
-                                      verificationDate(
-                                        row.belowMinimumFeeChecked,
-                                      )}
-                                </a>
-                              </li>
-                            )}
-                          </ul>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="detail-sources">
-                        <p>{t("noSavingsReading")}</p>
-                        {row.officialRatePage && (
-                          <a
-                            href={row.officialRatePage}
-                            rel="noreferrer"
-                            className="inline-link"
+                    <div className="st-row-bank-cell">
+                      <div className="st-row-bank-main">
+                        <BankMonogram
+                          id={row.id}
+                          name={row.name}
+                          tone={
+                            decoded
+                              ? row.minimumNpr === "0"
+                                ? "mint"
+                                : "blue"
+                              : "neutral"
+                          }
+                        />
+                        <div className="st-row-bank-copy">
+                          <Link
+                            href={`${home}/banks/${row.id}`}
+                            className="st-row-bank-link"
                           >
-                            {t("publisherSite")}
-                          </a>
-                        )}
+                            {row.name}
+                          </Link>
+                          <span className="st-row-sub">
+                            {decoded
+                              ? (row.account ?? "Savings account")
+                              : t("noSavingsReading")}
+                            {statusKey === "balanceFits" && (
+                              <span className="st-tag st-tag-mint">
+                                Meets the listed minimum
+                              </span>
+                            )}
+                            {statusKey === "balanceShort" && (
+                              <span className="st-tag st-tag-tangerine">
+                                Below the listed minimum
+                              </span>
+                            )}
+                            {statusKey === "balanceUnknown" && (
+                              <span className="st-tag">
+                                Minimum unconfirmed
+                              </span>
+                            )}
+                          </span>
+                        </div>
                       </div>
-                    )}
-                  </RankedResultRow>
-                );
-              })}
-            </div>
-            <PaginationBar
-              shown={visible.length}
-              total={filtered.length}
-              onShowMore={() => setLimit((l) => l + PAGE_SIZE)}
-            />
-          </>
+                      <span className="st-row-mobile-val">
+                        {decoded ? `${numberText(row.annualPercent!, 2)}%` : "—"}
+                      </span>
+                    </div>
+
+                    <div className="st-row-kv">
+                      <span className="st-row-mobile-label">Min balance</span>
+                      <span>
+                        {row.minimumNpr === null
+                          ? "Unconfirmed"
+                          : Number(row.minimumNpr) === 0
+                            ? "NPR 0"
+                            : amountText(row.minimumNpr)}
+                      </span>
+                    </div>
+
+                    <div className="st-row-kv">
+                      <span className="st-row-mobile-label">Below-min fee</span>
+                      <span>
+                        {row.belowMinimumFeeNpr === undefined
+                          ? "Unconfirmed"
+                          : Number(row.belowMinimumFeeNpr) === 0
+                            ? "Free"
+                            : amountText(row.belowMinimumFeeNpr)}
+                      </span>
+                    </div>
+
+                    <div className="st-only-desktop st-text-right">
+                      {decoded ? (
+                        <span className="st-val-blue">
+                          {numberText(row.annualPercent!, 2)}%
+                        </span>
+                      ) : (
+                        <span className="st-val-muted">Pending</span>
+                      )}
+                    </div>
+                  </div>
+
+                  {decoded && (
+                    <details className="st-row-expand">
+                      <summary>
+                        <span>Sources &amp; terms</span>
+                        <ChevronDown size={14} aria-hidden="true" />
+                      </summary>
+                      <div className="st-row-expand-body">
+                        <StitchKvList
+                          items={[
+                            {
+                              key: "checked",
+                              label: t("checkedLabel"),
+                              value: (
+                                <>
+                                  {verificationDate(row.checked ?? checkedDate)}
+                                  <RecheckNote
+                                    checkedOn={row.checked ?? checkedDate}
+                                    kind="rate"
+                                  />
+                                </>
+                              ),
+                            },
+                            {
+                              key: "min",
+                              label: t("savingsMinimum"),
+                              value:
+                                row.minimumNpr === null
+                                  ? t("balanceUnknown")
+                                  : amountText(row.minimumNpr),
+                            },
+                            ...(row.belowMinimumFeeNpr !== undefined
+                              ? [
+                                  {
+                                    key: "below",
+                                    label: t("belowMinimumFee"),
+                                    value: amountText(row.belowMinimumFeeNpr),
+                                  },
+                                ]
+                              : []),
+                          ]}
+                        />
+                        <div className="st-inline-links" style={{ marginTop: 10 }}>
+                          {row.source && (
+                            <a
+                              href={row.source}
+                              rel="noreferrer"
+                              className="st-link-blue"
+                            >
+                              {t("rateNotice")}
+                            </a>
+                          )}
+                          {row.minimumSource && (
+                            <a
+                              href={row.minimumSource}
+                              rel="noreferrer"
+                              className="st-link-blue"
+                            >
+                              {t("accountTerms")}
+                            </a>
+                          )}
+                          {row.belowMinimumFeeSource && (
+                            <a
+                              href={row.belowMinimumFeeSource}
+                              rel="noreferrer"
+                              className="st-link-blue"
+                            >
+                              {t("belowMinimumFee")}
+                            </a>
+                          )}
+                          <Link
+                            href={`${home}/compare?a=${row.id}&product=savingsAccounts${
+                              normalizedBalance
+                                ? `&balance=${normalizedBalance}`
+                                : ""
+                            }`}
+                            className="st-link-blue"
+                          >
+                            Compare
+                          </Link>
+                        </div>
+                      </div>
+                    </details>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         )}
+
+        <div className="st-dir-bar-foot">
+          <span>
+            Showing {visible.length} of {filtered.length} banks
+          </span>
+          {q.length === 0 && filtered.length > DEFAULT_VISIBLE && (
+            <StitchButton
+              type="button"
+              variant="subtle"
+              size="sm"
+              onClick={() => setShowAll(!showAll)}
+            >
+              {showAll ? "Show top 12" : `Show all ${filtered.length}`}
+            </StitchButton>
+          )}
+        </div>
       </section>
 
+      <form
+        action={`${home}/savings`}
+        className="st-card"
+        aria-label="Check your planned balance"
+      >
+        <div className="st-card-head">
+          <h2>Check your balance against minimums</h2>
+          <div className="st-inline-links">
+            {selectedBank && (
+              <input type="hidden" name="bank" value={selectedBank.id} />
+            )}
+            <label className="st-field" style={{ width: 180 }}>
+              <span className="visually-hidden">{t("myBalance")}</span>
+              <input
+                name="balance"
+                inputMode="decimal"
+                maxLength={30}
+                defaultValue={balanceText}
+                placeholder="e.g. 5000"
+              />
+            </label>
+            <StitchButton variant="primary" size="sm">
+              Check minimums
+            </StitchButton>
+          </div>
+        </div>
+      </form>
+
       {selectedBank?.id === "nepal" && (
-        <section className="panel-card" style={{ marginTop: 24 }}>
-          <h2>{t("openingDocs")}</h2>
-          <p>{t("nepalOpening")}</p>
-          <a
-            href="https://nepalbank.com.np/personal/products/saving-account/normal-saving-account"
-            rel="noreferrer"
-            className="inline-link"
-          >
-            {t("accountRequirements")}
-          </a>
-        </section>
+        <StitchCard title={t("openingDocs")}>
+          <p className="st-card-lead">{t("nepalOpening")}</p>
+          <div>
+            <StitchLinkAction
+              href="https://nepalbank.com.np/personal/products/saving-account/normal-saving-account"
+              variant="subtle"
+              size="sm"
+              external
+            >
+              {t("accountRequirements")}
+            </StitchLinkAction>
+          </div>
+        </StitchCard>
       )}
-    </div>
+    </StitchPage>
   );
 }
