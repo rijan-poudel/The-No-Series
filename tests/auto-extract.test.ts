@@ -280,4 +280,12 @@ test("handles two-column PDF layouts, Individual vs Institutional PDF sections, 
   });
   assert.equal(pdfMissing.status, "missing");
   assert.ok(pdfMissing.note?.startsWith("PDF/image read cleanly"));
+
+  // Sindhu OCR catch: two-column merged Nepali loan line ("कर्जा आधारदरपप्रीमयम 5% सम्म") must be rejected
+  assert.equal(
+    extractSavingsCandidate([
+      "साधारण बचत खाता (व्यक्तिगत धितो कर्जा आधारदरपप्रीमयम 5% सम्म",
+    ]).metric,
+    null,
+  );
 });

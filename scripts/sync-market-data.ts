@@ -264,7 +264,10 @@ async function scanOne(
           obs = {
             ...obsWithoutNote,
             status: "auto-observed",
-            sourceUrl: subRes.obs.fd12 ? subRes.obs.sourceUrl : obs.sourceUrl,
+            sourceUrl:
+              !obs.fd12 && subRes.obs.fd12
+                ? subRes.obs.sourceUrl
+                : obs.sourceUrl,
             fd12: obs.fd12 ?? subRes.obs.fd12,
             savings: obs.savings ?? subRes.obs.savings,
             mobileAnnualNpr: obs.mobileAnnualNpr ?? subRes.obs.mobileAnnualNpr,

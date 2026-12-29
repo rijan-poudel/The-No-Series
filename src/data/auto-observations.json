@@ -809,17 +809,10 @@
       "sourceUrl": "https://www.sindhubank.com.np/interest-rates/",
       "checkedOn": "2026-12-29",
       "contentHash": "65f01f6733f687a563e2bbf4af707a33230c33274a0aa71e1f1835e5108a35e4",
-      "status": "auto-observed",
+      "status": "missing",
       "reader": "image",
       "latestMediaUrl": "https://www.sindhubank.com.np/wp-content/uploads/2026/07/interest_rate-sindhu-Poush-2083-0001.jpg",
-      "fd12": null,
-      "savings": {
-        "value": "5.00",
-        "unit": "%",
-        "locator": "Auto-extracted general savings row",
-        "excerpt": "साधारण बचत खाता (व्यक्तिगत धितो कर्जा आधारदरपप्रीमयम 5% सम्म"
-      },
-      "mobileAnnualNpr": null
+      "note": "Cleared OCR false match from merged loan column; awaiting clean re-extraction."
     },
     "standard-chartered": {
       "bankId": "standard-chartered",

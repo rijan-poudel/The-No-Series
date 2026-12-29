@@ -196,7 +196,7 @@ export function extractEffectiveLabel(
 
 const PERCENT_PATTERN = /\b(\d{1,2}(?:\.\d{1,2})?)\s*%/g;
 const EXCLUDE_RATE_LINE =
-  /loan|credit|overdraft|base\s*rate|spread|margin|staff|penalty|penal|late\s*fee|premium|discount|cash\s*back|tax|tds|vat|service\s*charge|commission|renewal|issuance|reload|usd|dollar|eur|gbp|aud|inr|jpy|cny|foreign|fc(?:y)?\b|coupon|whichever|\bplus\b|\+|recurring|corporate|remittance|remit\b|lumsum|lump\s*sum/i;
+  /loan|credit|overdraft|base\s*rate|spread|margin|staff|penalty|penal|late\s*fee|premium|discount|cash\s*back|tax|tds|vat|service\s*charge|commission|renewal|issuance|reload|usd|dollar|eur|gbp|aud|inr|jpy|cny|foreign|fc(?:y)?\b|coupon|whichever|\bplus\b|\+|recurring|corporate|remittance|remit\b|lumsum|lump\s*sum|कर्जा|आधारदर|आधार\s*दर|प्रिमियम|प्रीमयम|धितो/i;
 const EXCLUDE_MARKETING =
   /\b(?:earn|competitive|attractive|enjoy|flexible|starting\s*from|apply\s*now|open\s*now|free\s*passbook|easy\s*withdrawals?)\b|\bup\s*to\s*\d+(?:\.\d+)?\s*%/i;
 
