@@ -6,7 +6,7 @@ export const bankCardSources = {
   ],
   nabil: [
     "Nabil iCard",
-    "https://cdn.nabilbank.com/services-payments/services/nabil-icard",
+    "https://www.nabilbank.com/service/nabil-icard",
     "accountNeeded",
   ],
   "global-ime": [

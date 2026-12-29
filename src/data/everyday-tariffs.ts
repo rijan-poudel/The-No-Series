@@ -93,6 +93,7 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
       atmIndiaNpr: 250,
       indiaNote: "Visa Network in India & Bhutan",
       mobileAnnualNpr: 350,
+      mobileRegistrationNpr: 350,
       mobileNote: "Standard annual renewal (Global Janmabhumi Bachat Khata: NPR 700)",
       debitAnnualNpr: 400,
       debitNote: "Global Visa Debit 5-year installment (or NPR 1,900 upfront; SCT-UPI NPR 350/yr)",
@@ -429,6 +430,25 @@ export const everydayTariffs: Partial<Record<BankEntry["id"], EverydayTariff>> =
       ecomAnnualNpr: null,
       pinResetBranchNpr: 0,
       pinNote: "Mobile password reset Nil (Sec C.2); Debit PIN reissuance NPR 100 (Sec B.4)",
+    },
+    nabil: {
+      edition: "2026 Standard Charge Sheet, checked 29 December 2026",
+      section: "2.1 & 2.9, pp. 5–8",
+      source:
+        "https://assets.nabilbank.com/uploads/Documents/Standard%20Charge%20Sheets/standard-charge-sheet-2026-261c6f2e.pdf",
+      atmNepalNpr: 15,
+      atmIndiaNpr: 250,
+      indiaNote: "India & Bhutan ATM cash advance NPR 250 (first 2 off-us Nepal ATM withdrawals per English month free)",
+      mobileAnnualNpr: 300,
+      mobileRegistrationNpr: 0,
+      mobileNote: "nBank Mobile Banking / SMS Alert NPR 300/yr (registration Nil; Corporate view-only NPR 1,000/yr)",
+      debitAnnualNpr: null,
+      debitNote: "Visa NPR 2,000 / MasterCard NPR 2,500 subscription payable in equal installments over card validity (tenure not printed in sheet)",
+      ecomAnnualNpr: 100,
+      ecomNote: "Nabil-eSecure annual fee NPR 100 for domestic debit cards (Sec 2.1, p. 6)",
+      pinResetBranchNpr: 0,
+      pinResetChannel: "unspecified",
+      pinNote: "nBank password reset Nil (Sec 2.9, p. 8); physical debit card PIN reissuance NPR 250 (Sec 2.1, p. 6)",
     },
   };
 

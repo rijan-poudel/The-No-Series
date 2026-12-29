@@ -79,6 +79,17 @@ export const plans: Partial<Record<BankEntry["id"], PublisherPlan>> = {
     pages: ["https://www.kumaribank.com/en/interest-rate-deposits"],
     hosts: ["kumaribank.com"],
   },
+  "kamana-sewa": {
+    pages: ["https://kamanasewabank.com/interest-rate/"],
+    hosts: ["backend.kamanasewabank.com"],
+  },
+  "standard-chartered": {
+    pages: [
+      "https://av.sc.com/np/content/docs/np-interest-rate.pdf",
+      "https://www.sc.com/np/deposits/",
+    ],
+    hosts: ["av.sc.com", "www.sc.com"],
+  },
 };
 
 let browser: Promise<Browser> | undefined;

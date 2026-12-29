@@ -151,7 +151,7 @@ export const savingsReadings: Partial<Record<BankEntry["id"], SavingsReading>> =
       account: "Nabil General Savings Account",
       annualPercent: "2.75",
       minimumNpr: null,
-      source: "https://cdn.nabilbank.com/interest-rate",
+      source: "https://www.nabilbank.com/interest-rate",
     },
     garima: {
       account: "General Savings Account",

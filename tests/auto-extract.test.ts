@@ -179,3 +179,57 @@ test("excludes 'Above 1 Year' rows and handles preceding FCY notes (Sangrila / N
     "3.20",
   );
 });
+
+test("handles Personal column, 'upto' FD ranges, serial-number columns, and Nepali savings labels", () => {
+  // Laxmi Sunrise: "Personal" column header (not "Individual")
+  const laxmiHtml = `
+    <table>
+      <tr><th>Term Deposits</th><th>Institutions</th><th>Personal</th><th>Personal-Remittance</th></tr>
+      <tr><td>1 year - Below 2 years</td><td>2.75%</td><td>3.00%</td><td>4.00%</td></tr>
+    </table>
+  `;
+  assert.equal(
+    extractFromHtmlTables(parseHtmlTables(laxmiHtml)).fd12.metric?.value,
+    "3.00",
+  );
+
+  // Everest: "3 months upto 3 years" must not be dropped by marketing filter
+  const everestHtml = `
+    <h2>Normal Fixed Deposit (NPR)</h2>
+    <table>
+      <tr><th>PARTICULAR</th><th>PERIOD</th><th>INTEREST RATE (P.A.)</th></tr>
+      <tr><td>Individual</td><td>3 months upto 3 years</td><td>2.75%</td></tr>
+      <tr><td>Institution</td><td>6 months upto 3 years</td><td>2.75%</td></tr>
+    </table>
+  `;
+  assert.equal(
+    extractFromHtmlTables(parseHtmlTables(everestHtml)).fd12.metric?.value,
+    "2.75",
+  );
+
+  // Multipurpose Finance: "1.1" serial number must not be treated as a rate cell
+  const multiHtml = `
+    <h2>Interest Rate Effective From: Mansir 01, 2083</h2>
+    <table>
+      <tr><th>S.No.</th><th>Product</th><th>Min. Balance</th><th>Rate Per Annum</th></tr>
+      <tr><td>1.1</td><td>General Saving</td><td>200</td><td>3.00%</td></tr>
+    </table>
+  `;
+  assert.equal(
+    extractFromHtmlTables(parseHtmlTables(multiHtml)).savings.metric?.value,
+    "3.00",
+  );
+
+  // Mechi Co-op: Nepali "साधारण बचत" row
+  const mechiHtml = `
+    <h2>बचत ब्याजदर</h2>
+    <table>
+      <tr><th>क्रस</th><th>बचतको शीर्षक</th><th>ब्याजदर</th></tr>
+      <tr><td>2.</td><td>साधारण बचत</td><td>2.75 %</td></tr>
+    </table>
+  `;
+  assert.equal(
+    extractFromHtmlTables(parseHtmlTables(mechiHtml)).savings.metric?.value,
+    "2.75",
+  );
+});

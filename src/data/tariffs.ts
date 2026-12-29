@@ -160,11 +160,11 @@ export const tariffReadings: Partial<Record<string, TariffReading>> = {
     catch: "Reloading is free. Every payment costs at least USD 1, and you need an active Everest account.",
   },
   "global-ime": {
-    edition: "September 2026 tariff",
-    section: "12, pp. 14–15",
+    edition: "Sep 2026 tariff & product page, checked 29 December 2026",
+    section: "12, pp. 14–15 · product page Fees & Charges",
     product: "Global E-Com Card",
     source:
-      "https://gibl-assets.gibl.com.np/uploads/Schedule%20of%20Fees%20and%20Charges-%20Sep%202026.pdf",
+      "https://gibl-assets.gibl.com/uploads/Schedule%20of%20Fees%20and%20Charges-%20Sep%202026.pdf",
     productPage:
       "https://www.globalimebank.com/products/cards/e-com-card-usd-dollar-card-nepal/",
     charges: [
@@ -181,10 +181,22 @@ export const tariffReadings: Partial<Record<string, TariffReading>> = {
         value: "600",
       },
       {
+        event: "App / mobile banking top-up (product page)",
+        cardFee: { event: "reload" },
+        unit: "NPR",
+        value: "0",
+      },
+      {
         event: "Each top-up or withdrawal at the counter",
         cardFee: { event: "reload", scope: "counter" },
         unit: "NPR",
         value: "100",
+      },
+      {
+        event: "E-commerce transaction fee (product page)",
+        cardFee: { event: "payment" },
+        unit: "NPR",
+        value: "0",
       },
       {
         event: "Virtual renewal or replacement",
@@ -199,7 +211,64 @@ export const tariffReadings: Partial<Record<string, TariffReading>> = {
         value: "600",
       },
     ],
-    catch: "The NPR 100 fee is for the counter. This tariff does not specify what you pay to reload in the app.",
+    catch: "Sep 2026 tariff covers counter top-up (NPR 100) and renewal (NPR 500/600); official product page (checked 29 December 2026) adds zero app top-up fee, zero transaction fee, and NPR 500/yr annual fee.",
+  },
+  nabil: {
+    edition: "2026 Standard Charge Sheet, checked 29 December 2026",
+    section: "2.1, pp. 5–6",
+    product: "Nabil iCard (USD)",
+    source:
+      "https://assets.nabilbank.com/uploads/Documents/Standard%20Charge%20Sheets/standard-charge-sheet-2026-261c6f2e.pdf",
+    productPage: "https://www.nabilbank.com/service/nabil-icard",
+    charges: [
+      {
+        event: "Virtual card issuance",
+        cardFee: { event: "issuance", scope: "virtual" },
+        unit: "NPR",
+        value: "500",
+      },
+      {
+        event: "Physical card issuance",
+        cardFee: { event: "issuance", scope: "physical" },
+        unit: "NPR",
+        value: "1000",
+      },
+      {
+        event: "Annual fee",
+        cardFee: { event: "renewal" },
+        unit: "NPR",
+        value: "0",
+      },
+      {
+        event: "Each recharge or reload (virtual or physical)",
+        cardFee: { event: "reload" },
+        unit: "NPR",
+        value: "500",
+      },
+      {
+        event: "Cross-border fee",
+        cardFee: { event: "payment", scope: "crossBorder" },
+        unit: "percent",
+        value: "1",
+      },
+      {
+        event: "Nabil-eSecure registration (upfront)",
+        unit: "USD",
+        value: "5",
+      },
+      {
+        event: "Nabil-eSecure transaction (outside Nepal)",
+        unit: "percent",
+        value: "0.50",
+        minimumUsd: "0.50",
+      },
+      {
+        event: "Card reissuance or replacement",
+        unit: "USD",
+        value: "5",
+      },
+    ],
+    catch: "Virtual issuance is NPR 500 (physical NPR 1,000) with Nil annual fee, NPR 500 per reload, and 1% cross-border fee. Nabil-eSecure adds USD 5 upfront registration and 0.5% (min USD 0.50, printed as '0.50%') per non-Nepal transaction.",
   },
 
   nepal: {

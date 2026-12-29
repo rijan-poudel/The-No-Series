@@ -262,3 +262,33 @@ Removed repeated Top 3 strips from dollar cards, mobile banking, fixed deposits 
 | Prettier | Changed TypeScript and documentation files passed; stylesheet kept its existing formatting |
 
 The coverage page is regional licensing information rather than a nearby-branch locator.
+
+## Nabil Bank 2026 Standard Charge Sheet & Global IME mobile registration, 29 December 2026
+
+Confirmed **Nabil Bank**'s official 2026 Standard Charge Sheet (`https://assets.nabilbank.com/uploads/Documents/Standard%20Charge%20Sheets/standard-charge-sheet-2026-261c6f2e.pdf`, 22 pages, visually inspected pp. 5–8) and replaced stale `siteadmin.nabilbank.com` / `cdn.nabilbank.com` URLs in `tariff-catalog.ts`, `bank-card-sources.ts`, and `savings.ts`.
+
+- **Nabil iCard (USD), Sec 2.1, pp. 5–6**: virtual issuance NPR 500, physical NPR 1,000, annual fee Nil, reload NPR 500 (virtual and physical), cross-border fee 1%, replacement USD 5, plus Nabil-eSecure registration USD 5 upfront and 0.5% (min USD 0.50, printed as `0.50%`) per non-Nepal transaction.
+- **Nabil nBank & everyday charges, Sec 2.1 & 2.9, pp. 5–8**: mobile banking registration Nil, annual fee NPR 300, password reset Nil, off-us Nepal ATM NPR 15 (first 2/month free), India/Bhutan ATM NPR 250, domestic Nabil-eSecure annual fee NPR 100. Domestic debit annual installment kept `null` because the card validity tenure is not printed in the sheet.
+- **Global IME Bank, Sep 2026 PDF Sec 14, printed p. 17 & E-Com Card product page (`https://www.globalimebank.com/products/cards/e-com-card-usd-dollar-card-nepal/`, checked 29 December 2026)**: added `mobileRegistrationNpr: 350` ("Subscription Fee / Annual ( Renewal) Fee Rs. 350") and updated Global IME's E-Com Card entries with the product page's zero mobile-banking top-up fee, zero transaction fee, and NPR 500/yr annual fee (keeping the Sep 2026 PDF's NPR 100 counter top-up and NPR 500/600 renewal cited separately). Mobile PIN reset remains `null` (not listed in Section 14).
+- Live `https://www.nabilbank.com/interest-rate` check confirmed Nabil Individual FD `3 months to 5 years` is `2.80%` (the `3.80%` value flagged as conflicted in the automated run is in the Remittance section) and `Nabil General Savings Account` is `2.75%`.
+- Coverage moved to **18/59** dollar cards, **28/59** mobile banking, **27** everyday tariffs, and **18** dollar-card scenario tariffs. On the default **Nabil vs Global IME** comparison card, 12m FD, dollar card issuance, and mobile annual fee are all now confirmed (`2.80% vs 2.76%`, `NPR 500 vs 500`, `NPR 300 vs 350`).
+
+## Auto-extraction coverage audit & fixes, 29 December 2026
+
+Audited all 33 `missing` institutions from `811bde5` and fixed five concrete bugs in `src/editorial/auto-extract.ts` and `scripts/sync-market-data.ts`:
+
+- **Marketing filter (`EXCLUDE_MARKETING`)**: narrowed bare `up\s*to` to `up\s*to\s*\d+(?:\.\d+)?\s*%` so FD rows like Everest's `3 months upto 3 years` are no longer discarded while marketing prose (`up to 9% p.a.`) stays rejected.
+- **Bare decimal serial numbers (`parseCellRate`)**: required two decimal places (`/^\d{1,2}\.\d{2}$/`) on unitless cells without `%` so `S.No.` values like `1.1` on Multipurpose Finance are not parsed as interest rates.
+- **Column headers & ordering (`extractFromHtmlTables`)**: treated `personal` alongside `individual(s)` (excluding `remit`/`institutional`/`corporate`) and ran column-header detection before the remittance sub-header check so tables with a `Personal-Remittance` column (Laxmi Sunrise) resolve to the individual rate instead of getting skipped.
+- **Nepali savings rows**: matched `साधारण बचत` / `सामान्य बचत` alongside English general/normal savings rows (Mechi Co-op).
+- **Sync pipeline (`scripts/sync-market-data.ts`, `bank-publishers.ts`, `publisher-pages.ts`)**: prioritized fetching `obs.latestMediaUrl` PDF/JPG links using `plan.hosts` origins (unlocking OCR on GitHub Actions for `excel`, `narayani`, `nepal-finance`, `nmc-coop`, `rastriya-banijya`, `shree-finance`, `sindhu`, and `kamana-sewa`), started `website` entries from `plan.pages[0]` when configured (`kamana-sewa` → `/interest-rate/`, `standard-chartered` → direct `np-interest-rate.pdf`, `goodwill-finance` → `/rates/interest-rate`), cleared stale `"queued for OCR"` notes when a follow-up fetch succeeds, and preserved `status: "conflicted"` across transient fetch failures.
+- **Live dry-run results**: `everest` (`fd12: 2.75%`), `laxmi-sunrise` (`fd12: 3.00%`), `multipurpose-finance` (`fd12: 4.75%`, `savings: 3.00%`), and `mechi-coop` (`savings: 2.75%`) now extract cleanly; `kamana-sewa` discovers its Poush 2083 rate sheet JPG on `backend.kamanasewabank.com`.
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | Passed (after clearing stale `.next/types` from pre-pull `app/[locale]` routes and running `npx next typegen`) |
+| `npm test` | 102/102 passed (Node v22.23.5 locally; CI targets Node 24) |
+| `npm run review:demo` | Passed |
+| `npm run build` & `npm run test:production` | Passed after `npm ci --ignore-scripts` (6/6 production checks; `/money` 116.5 KiB, `/money/compare` 118.4 KiB, `/money/[product]` 125.1 KiB, `/money/mobile-banking` 128.2 KiB, `/money/savings` 133.0 KiB gzip) |
+| `npm run format:check` | Pre-existing formatting warnings in 33 files on `811bde5` |
+| Open rollout steps | Local checkout lacks Poppler (`pdftotext`) and `tesseract`, so PDF/image OCR verification for the 8 queued rate sheets and `standard-chartered`'s PDF happens on the GitHub Actions `auto-sync.yml` runner; savings minimum balances for Nabil General Savings and Global Normal Savings remain unconfirmed pending first-party product-page disclosures. |

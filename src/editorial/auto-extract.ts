@@ -198,7 +198,7 @@ const PERCENT_PATTERN = /\b(\d{1,2}(?:\.\d{1,2})?)\s*%/g;
 const EXCLUDE_RATE_LINE =
   /loan|credit|overdraft|base\s*rate|spread|margin|staff|penalty|penal|late\s*fee|premium|discount|cash\s*back|tax|tds|vat|service\s*charge|commission|renewal|issuance|reload|usd|dollar|eur|gbp|aud|inr|jpy|cny|foreign|fc(?:y)?\b|coupon|whichever|\bplus\b|\+|recurring|corporate|remittance|remit\b|lumsum|lump\s*sum/i;
 const EXCLUDE_MARKETING =
-  /\b(?:earn|competitive|attractive|enjoy|flexible|starting\s*from|up\s*to|apply\s*now|open\s*now|free\s*passbook|easy\s*withdrawals?)\b/i;
+  /\b(?:earn|competitive|attractive|enjoy|flexible|starting\s*from|apply\s*now|open\s*now|free\s*passbook|easy\s*withdrawals?)\b|\bup\s*to\s*\d+(?:\.\d+)?\s*%/i;
 
 function validPercent(raw: string, min: number, max: number): number | null {
   const num = Number(raw);
@@ -210,7 +210,7 @@ function parseCellRate(cell: string, min: number, max: number): number | null {
   const trimmed = cell.replace(/p\.?a\.?/gi, "").trim();
   const pct = trimmed.match(/^(\d{1,2}(?:\.\d{1,2})?)\s*%$/);
   if (pct) return validPercent(pct[1], min, max);
-  if (/^\d{1,2}\.\d{1,2}$/.test(trimmed))
+  if (/^\d{1,2}\.\d{2}$/.test(trimmed))
     return validPercent(trimmed, min, max);
   return null;
 }
@@ -304,6 +304,32 @@ export function extractFromHtmlTables(
 
     for (const row of table.rows) {
       const joined = row.join(" | ");
+      // Detect column header row BEFORE sub-header detection so tables with a
+      // "Personal-Remittance" or "Individual (Remit)" column don't get flagged as remittance-only!
+      const hasRateInRow = row.some((c) => parseCellRate(c, 0.5, 18) !== null);
+      if (
+        !hasRateInRow &&
+        row.some(
+          (c) => /\b(?:individuals?|personal)\b/i.test(c) && !/remit/i.test(c),
+        )
+      ) {
+        const idx = row.findIndex(
+          (c) =>
+            /\b(?:individuals?|personal)\b/i.test(c) &&
+            !/remit|institutional|corporate/i.test(c),
+        );
+        if (idx >= 0) {
+          individualCol = idx;
+          individualSection = true;
+          institutionalOnlySection = false;
+          remittanceSection = false;
+        }
+        if (/fixed\s*deposit|term\s*deposit|मुद्दती/i.test(joined)) {
+          fdSection = true;
+        }
+        continue;
+      }
+
       // Detect sub-headers inside multi-section tables (like Nepal Bank / ADBL / Nabil / NMB)
       if (
         /^[\d.]*\s*\|?\s*(?:institutional|institution)\b/i.test(joined) &&
@@ -335,36 +361,17 @@ export function extractFromHtmlTables(
         remittanceSection = false;
       }
 
-      // Detect column header row: e.g. ["Duration", "Individuals", "Institutions"]
-      const hasRateInRow = row.some((c) => parseCellRate(c, 0.5, 18) !== null);
-      if (
-        !hasRateInRow &&
-        row.some((c) => /\bindividual/i.test(c) && !/remit/i.test(c))
-      ) {
-        const idx = row.findIndex(
-          (c) =>
-            /\bindividual/i.test(c) &&
-            !/remit|institutional|corporate/i.test(c),
-        );
-        if (idx >= 0) {
-          individualCol = idx;
-          individualSection = true;
-          institutionalOnlySection = false;
-          remittanceSection = false;
-        }
-        continue;
-      }
-
       if (EXCLUDE_MARKETING.test(joined)) continue;
 
-      // 1. Savings detection (general / normal / ordinary savings)
+      // 1. Savings detection (general / normal / ordinary savings, English + Nepali)
       // Exclude "call/remittance/fixed" rows, NOT whole tables just because a heading mentions them.
       if (
         !EXCLUDE_RATE_LINE.test(joined) &&
         !/fixed\s*deposit|call\s*deposit|current\s*account/i.test(joined) &&
-        /\b(?:normal|general|ordinary|samanya)\s*(?:saving|savings|bachat)\b/i.test(
+        (/(?:\b(?:normal|general|ordinary|samanya)\s*(?:saving|savings|bachat)\b)/i.test(
           joined,
-        )
+        ) ||
+          /(?:साधारण|सामान्य)\s*बचत/.test(joined))
       ) {
         const rateCells = row
           .map((c) => parseCellRate(c, 0.5, 12.0))
@@ -373,7 +380,7 @@ export function extractFromHtmlTables(
           savCandidates.push({
             rate: rateCells[0],
             excerpt: joined.slice(0, 200),
-            score: /normal|general/i.test(joined) ? 2 : 1,
+            score: /normal|general|साधारण|सामान्य/i.test(joined) ? 2 : 1,
           });
         }
       }
@@ -537,7 +544,7 @@ export function extractSavingsCandidate(
     const isGeneralSaving =
       /\b(?:normal|general|ordinary|samanya|regular)\s*(?:saving|savings|bachat)\b/i.test(
         line,
-      );
+      ) || /(?:साधारण|सामान्य)\s*बचत/.test(line);
     if (!isGeneralSaving) continue;
 
     const rates = extractRowRates(line, 0.5, 12.0);

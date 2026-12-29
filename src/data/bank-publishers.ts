@@ -10,7 +10,9 @@ export const bankPublishers = {
   adbl: rates("https://adbl.gov.np/en/interest-rate"),
   nabil: rates("https://www.nabilbank.com/interest-rate"),
   nimb: rates("https://www.nimb.com.np/personal-banking/interest-rate"),
-  "standard-chartered": deposits("https://www.sc.com/np/deposits/"),
+  "standard-chartered": rates(
+    "https://av.sc.com/np/content/docs/np-interest-rate.pdf",
+  ),
   himalayan: rates(
     "https://himalayanbank.com/en/rates/deposit-products-rate.html",
   ),
@@ -59,7 +61,7 @@ export const bankPublishers = {
   "central-finance": rates(
     "https://centralfinance.com.np/latest-interest-rate/",
   ),
-  "goodwill-finance": rates("https://goodwillfinance.com.np/rates"),
+  "goodwill-finance": rates("https://goodwillfinance.com.np/rates/interest-rate"),
   "guheshwori-finance": website("https://www.gmbf.com.np/"),
   "gurkhas-finance": rates("https://gurkhasfinance.com.np/interest-rates"),
   "icfc-finance": website("https://www.icfcbank.com/"),

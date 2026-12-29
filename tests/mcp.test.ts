@@ -57,8 +57,8 @@ test("catalog includes every registered bank and an explicit state for every pro
   assert.equal(marketSummary.institutions.cooperative, 7);
   assert.equal(marketSummary.coverage.fixedDepositsObserved, 27);
   assert.equal(marketSummary.coverage.savings, 29);
-  assert.equal(marketSummary.coverage.dollarCards, 17);
-  assert.equal(marketSummary.coverage.mobileBanking, 27);
+  assert.equal(marketSummary.coverage.dollarCards, 18);
+  assert.equal(marketSummary.coverage.mobileBanking, 28);
   // The catalog date must be a real calendar day. Its age is reported by
   // money_get_status and flagged for readers rather than pinned to a literal
   // here, which would pass while stale and fail the moment it was updated.
@@ -80,7 +80,7 @@ test("every decoded fee event carries a unit, edition, section and official sour
     assert(fee.reading.source.startsWith("https://"), fee.id);
   }
   const bankFeeCoverage = new Set(fees.map((fee) => fee.bankId));
-  assert.equal(bankFeeCoverage.size, 27);
+  assert.equal(bankFeeCoverage.size, 28);
   for (const url of allOfficialSources().map((source) => source.url))
     assert(url.startsWith("https://"), url);
 });

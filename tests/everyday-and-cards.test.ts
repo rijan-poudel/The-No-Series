@@ -21,7 +21,7 @@ import {
 import { everydayAccountCost } from "../src/domain/usage-cost.ts";
 
 test("everydayAccountCost calculates multi-fee annual totals and propagates unknowns", () => {
-  assert.equal(everydayBankIds.length, 26);
+  assert.equal(everydayBankIds.length, 27);
 
   const sbi = everydayAccountCost("nepal-sbi", {
     withdrawals: 12,
@@ -109,7 +109,35 @@ test("everydayAccountCost covers Citizens, ADBL, and Prabhu verified schedules",
 
 test("evaluateCardScenario distinguishes reload structures, minimums, and unconfirmed fees", () => {
   const byId = new Map(dollarCardScenarioTariffs.map((t) => [t.bankId, t]));
-  assert.equal(byId.size, 17);
+  assert.equal(byId.size, 18);
+
+  const nabilCard = evaluateCardScenario(byId.get("nabil")!, {
+    form: "virtual",
+    channel: "app",
+    reloads: 2,
+    payments: 4,
+    avgUsd: 25,
+  });
+  assert.equal(nabilCard.issuanceNpr, 500);
+  assert.equal(nabilCard.issuanceUsd, 5);
+  assert.equal(nabilCard.reloadsNpr, 1000);
+  assert.equal(nabilCard.paymentsUsd, 1);
+  assert.equal(nabilCard.totalNpr, 1500);
+  assert.equal(nabilCard.totalUsd, 6);
+  assert.equal(nabilCard.incomplete, false);
+
+  const nabilEveryday = everydayAccountCost("nabil", {
+    withdrawals: 12,
+    indiaWithdrawals: 1,
+    includeMobile: true,
+    includeEcom: true,
+    pinResets: 1,
+  });
+  assert.equal(nabilEveryday.renewal, 300);
+  assert.equal(nabilEveryday.ecom, 100);
+  assert.equal(nabilEveryday.pinReset, 0);
+  assert.equal(nabilEveryday.indiaAtm, 250);
+  assert.equal(nabilEveryday.total, 830);
 
   const everest = evaluateCardScenario(byId.get("everest")!, {
     form: "virtual",
@@ -142,8 +170,11 @@ test("evaluateCardScenario distinguishes reload structures, minimums, and unconf
     payments: 12,
     avgUsd: 15,
   });
-  assert.equal(giblApp.reloadsNpr, null);
-  assert.equal(giblApp.incomplete, true);
+  assert.equal(giblApp.reloadsNpr, 0);
+  assert.equal(giblApp.paymentsUsd, 0);
+  assert.equal(giblApp.totalNpr, 500);
+  assert.equal(giblApp.totalUsd, 0);
+  assert.equal(giblApp.incomplete, false);
 
   const giblBranch = evaluateCardScenario(byId.get("global-ime")!, {
     form: "virtual",

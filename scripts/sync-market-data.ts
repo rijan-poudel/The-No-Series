@@ -212,9 +212,10 @@ async function scanOne(
     );
     if (obs.status === "auto-observed" && obs.fd12 && obs.savings) return obs;
 
-    // 2. Follow up to 2 high-score discovered interest-rate / tariff links (1 hop)
+    // 2. Follow up to 2 high-score discovered interest-rate / tariff links (1 hop),
+    // always prioritizing any direct latestMediaUrl PDF/JPG discovered on the page.
     // Skip tenders, RFPs, vacancies, AGM/dividend notices so unrelated pages never pollute sourceUrl.
-    const followCandidates = discoveredLinks
+    const extraLinks = discoveredLinks
       .filter((link) =>
         /(?:interest|deposit|saving|tariff|charge|rate|\.(pdf|png|jpe?g)(?:$|\?))/i.test(
           link,
@@ -225,13 +226,25 @@ async function scanOne(
           !/(?:rfp|tender|procurement|vacancy|career|auction|agm|bonus|dividend|backup|vendor|quotation)/i.test(
             link,
           ),
-      )
-      .slice(0, 2);
+      );
+    const followCandidates = [
+      ...(obs.latestMediaUrl ? [obs.latestMediaUrl] : []),
+      ...extraLinks,
+    ]
+      .filter((link, idx, arr) => {
+        if (arr.indexOf(link) !== idx) return false;
+        try {
+          return origins.has(new URL(link).origin);
+        } catch {
+          return false;
+        }
+      })
+      .slice(0, 3);
 
     for (const nextUrl of followCandidates) {
       await pause(400);
       try {
-        const sub = await fetchAllowlisted(nextUrl, allowOriginsFor(nextUrl));
+        const sub = await fetchAllowlisted(nextUrl, allowOriginsFor(nextUrl, plan?.hosts ?? []));
         const subRes = await analyzePayload(
           bankId,
           sub.url,
@@ -244,8 +257,9 @@ async function scanOne(
           subRes.obs.status === "auto-observed" &&
           (!obs.fd12 || !obs.savings || !obs.mobileAnnualNpr)
         ) {
+          const { note: _staleNote, ...obsWithoutNote } = obs;
           obs = {
-            ...obs,
+            ...obsWithoutNote,
             status: "auto-observed",
             sourceUrl: subRes.obs.fd12 ? subRes.obs.sourceUrl : obs.sourceUrl,
             fd12: obs.fd12 ?? subRes.obs.fd12,
@@ -298,12 +312,22 @@ async function scanOne(
     return obs;
   } catch (err) {
     const reason = err instanceof Error ? err.message : "fetch-failed";
+    // Preserve conflicted state across transient fetch failures instead of hiding it under "stale".
+    const nextStatus =
+      previous?.status === "conflicted"
+        ? "conflicted"
+        : previous?.fd12 || previous?.savings
+          ? "stale"
+          : "unavailable";
     return {
       ...(previous ?? { bankId, sourceUrl }),
       checkedOn,
-      status: previous?.fd12 || previous?.savings ? "stale" : "unavailable",
+      status: nextStatus,
       reader: "none",
-      note: `Transient fetch error (${reason}); previous observation retained if present.`,
+      note:
+        previous?.status === "conflicted" && previous.note
+          ? `${previous.note} (recheck failed: ${reason})`
+          : `Transient fetch error (${reason}); previous observation retained if present.`,
     };
   }
 }
@@ -342,8 +366,12 @@ async function main() {
           const bank = queue.shift()!;
           const pub = bankPublishers[bank.id];
           if (!pub) continue;
+          const entryUrl =
+            pub.kind === "website"
+              ? (plans[bank.id as keyof typeof plans]?.pages[0] ?? pub.url)
+              : pub.url;
           const prev = existing.observations[bank.id];
-          const next = await scanOne(bank.id, pub.url, checkedOn, prev);
+          const next = await scanOne(bank.id, entryUrl, checkedOn, prev);
           if (next.status === "auto-observed") observed++;
           else if (next.status === "conflicted") conflicted++;
           else if (next.status === "unavailable" || next.status === "stale")

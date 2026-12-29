@@ -3,7 +3,7 @@ export const tariffCatalog: Readonly<Partial<Record<string, string>>> = {
   nepal: "https://www.nepalbank.com.np/personal/service-charge",
   adbl: "https://adb1backend.adbl.gov.np/storage/download/2025/08/1307-4904-00-fee-and-charges-shrawan-2082-website_1755490285.pdf",
   nabil:
-    "https://siteadmin.nabilbank.com/assets/backend/uploads/Documents/Standard%20Charge%20Sheets/StandardChargeSheet-2024.pdf",
+    "https://assets.nabilbank.com/uploads/Documents/Standard%20Charge%20Sheets/standard-charge-sheet-2026-261c6f2e.pdf",
   nimb: "https://www.nimb.com.np/en/personal-banking/standard-tariff-of-charges",
   himalayan: "https://himalayanbank.com/en/rates/fees-and-charges.html",
   "nepal-sbi": "https://nsbl.statebank/ne/service-charges-fees",

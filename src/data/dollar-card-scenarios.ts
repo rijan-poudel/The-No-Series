@@ -98,8 +98,8 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
   {
     bankId: "global-ime",
     product: "Global E-Com Card",
-    edition: "September 2026 tariff",
-    section: "12, pp. 14–15",
+    edition: "Sep 2026 tariff & product page, checked 29 December 2026",
+    section: "12, pp. 14–15 · product page Fees & Charges",
     source:
       "https://gibl-assets.gibl.com.np/uploads/Schedule%20of%20Fees%20and%20Charges-%20Sep%202026.pdf",
     productPage:
@@ -109,13 +109,15 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
       physical: { amount: 600, unit: "NPR" },
     },
     reload: {
-      app: null,
+      app: { amount: 0, unit: "NPR" },
       branch: { amount: 100, unit: "NPR" },
     },
     payment: {
-      percent: null,
+      percent: 0,
+      flatNpr: 0,
     },
-    note: "Counter top-up is NPR 100; app top-up and per-payment transaction fees are not listed in this tariff.",
+    renewal: { amount: 500, unit: "NPR" },
+    note: "Sep 2026 tariff lists virtual NPR 500, physical NPR 600, counter top-up NPR 100, and renewal NPR 500/600; official product page (checked 29 December 2026) adds zero mobile-banking top-up fee, zero transaction fee, and NPR 500/yr annual fee.",
   },
   {
     bankId: "laxmi-sunrise",
@@ -388,5 +390,28 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
       percent: null,
     },
     note: "Issuance NPR 500, reload NPR 500, replacement NPR 1,000, plus up to 2% currency markup outside USD; USD transaction fee is not separately listed.",
+  },
+  {
+    bankId: "nabil",
+    product: "Nabil iCard (USD)",
+    edition: "2026 Standard Charge Sheet, checked 29 December 2026",
+    section: "2.1, pp. 5–6",
+    source:
+      "https://assets.nabilbank.com/uploads/Documents/Standard%20Charge%20Sheets/standard-charge-sheet-2026-261c6f2e.pdf",
+    productPage: "https://www.nabilbank.com/service/nabil-icard",
+    issuance: {
+      virtual: { amount: 500, unit: "NPR" },
+      physical: { amount: 1000, unit: "NPR" },
+      extraSetupUsd: 5,
+    },
+    reload: {
+      app: { amount: 500, unit: "NPR" },
+      branch: { amount: 500, unit: "NPR" },
+    },
+    payment: {
+      percent: 1,
+    },
+    renewal: { amount: 0, unit: "NPR" },
+    note: "Virtual iCard NPR 500, physical NPR 1,000, annual fee Nil, reload NPR 500, and cross-border fee 1%. Nabil-eSecure adds USD 5 upfront registration and 0.5% (min USD 0.50, printed as '0.50%') per non-Nepal transaction.",
   },
 ];
