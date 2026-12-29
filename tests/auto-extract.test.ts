@@ -288,4 +288,24 @@ test("handles two-column PDF layouts, Individual vs Institutional PDF sections, 
     ]).metric,
     null,
   );
+
+  // NMC Co-op catch: bare monthly financial-statement filename ("mangsir.jpg") must not match as rate sheet
+  assert.equal(
+    findLatestRateMediaUrl(
+      `<img src="/wp-content/uploads/2026/12/mangsir.jpg">`,
+      "https://www.nmc.coop.np/",
+    ),
+    undefined,
+  );
+
+  // Narayani Development Bank: "Normal Saving Deposit" + "6 Months upto 12 Months" with Individual/Institutional columns
+  const ndblLines = [
+    "Effective Date: Poush 1st 2083 (December 16th 2026)",
+    "5  Normal Saving Deposit  100  2.75%",
+    "B. Fixed Deposit Accounts",
+    "SN  Fixed Deposit  Individual  Institutional",
+    "2  6 Months upto 12 Months  4.95%  4.95%",
+  ];
+  assert.equal(extractSavingsCandidate(ndblLines).metric?.value, "2.75");
+  assert.equal(extractFd12Candidate(ndblLines).metric?.value, "4.95");
 });

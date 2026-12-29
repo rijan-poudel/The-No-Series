@@ -30,8 +30,8 @@ export async function readDocument(bytes: Buffer, kind: "pdf" | "image") {
     const missed: number[] = [];
     const deadline = Date.now() + 85000;
     const options = {
-      timeout: 12000,
-      maxBuffer: 1024 * 1024,
+      timeout: kind === "image" ? 25000 : 15000,
+      maxBuffer: 2 * 1024 * 1024,
       env: { ...process.env, OMP_THREAD_LIMIT: "1" },
     };
     for (const [i, body] of pages.entries()) {
@@ -66,11 +66,23 @@ export async function readDocument(bytes: Buffer, kind: "pdf" | "image") {
           );
           input = prefix + ".pgm";
         }
-        const { stdout } = await run(
+        // Use auto layout segmentation (--psm 3) for rate-sheet images so multi-column
+        // deposit and loan tables stay separated; fall back to --psm 6 if sparse.
+        let { stdout } = await run(
           "tesseract",
-          [input, "stdout", "-l", "eng+nep", "--psm", "6"],
+          [input, "stdout", "-l", "eng+nep", "--psm", kind === "image" ? "3" : "6"],
           options,
         );
+        if (kind === "image" && needsOcr(stdout)) {
+          const retry = await run(
+            "tesseract",
+            [input, "stdout", "-l", "eng+nep", "--psm", "6"],
+            options,
+          );
+          if (!needsOcr(retry.stdout) || retry.stdout.length > stdout.length) {
+            stdout = retry.stdout;
+          }
+        }
         if (!stdout.trim()) throw Error();
         pages[i] = body + "\n" + stdout;
         scanned.push(i + 1);

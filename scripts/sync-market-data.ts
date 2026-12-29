@@ -47,20 +47,42 @@ function allowOriginsFor(urlStr: string, extraHosts: readonly string[] = []) {
 async function fetchAllowlisted(
   startUrl: string,
   origins: ReadonlySet<string>,
+  referer?: string,
 ): Promise<{ url: string; bytes: Buffer; contentType: string }> {
   let url = startUrl;
   const redirects: string[] = [];
 
   for (;;) {
-    const response = await fetch(url, {
-      redirect: "manual",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      headers: {
-        "User-Agent": "NoSeriesBankMonitor/1.0",
-        Accept:
-          "text/html,application/xhtml+xml,application/pdf,image/png,image/jpeg,*/*;q=0.5",
-      },
-    });
+    let response: Response;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        response = await fetch(url, {
+          redirect: "manual",
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+          headers: {
+            "User-Agent": "NoSeriesBankMonitor/1.0",
+            Accept:
+              "text/html,application/xhtml+xml,application/pdf,image/png,image/jpeg,*/*;q=0.5",
+            ...(referer ? { Referer: referer } : {}),
+          },
+        });
+        if (
+          attempt === 0 &&
+          [502, 503, 504].includes(response.status)
+        ) {
+          await response.body?.cancel();
+          await pause(1200);
+          continue;
+        }
+        break;
+      } catch (err) {
+        if (attempt === 0) {
+          await pause(1200);
+          continue;
+        }
+        throw err;
+      }
+    }
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       await response.body?.cancel();
       const location = response.headers.get("location");
@@ -247,6 +269,7 @@ async function scanOne(
         const sub = await fetchAllowlisted(
           nextUrl,
           allowOriginsFor(nextUrl, plan?.hosts ?? []),
+          fetched.url,
         );
         const subRes = await analyzePayload(
           bankId,
@@ -334,6 +357,40 @@ async function scanOne(
     return obs;
   } catch (err) {
     const reason = err instanceof Error ? err.message : "fetch-failed";
+    // On transient network errors (not HTTP 403/404 or anti-bot pages), try Playwright fallback
+    // if configured for this institution in GitHub Actions.
+    if (
+      USE_BROWSER &&
+      plan &&
+      !/^http-4\d\d$|^redirect-blocked$/i.test(reason)
+    ) {
+      try {
+        const rendered = await renderPublisher(
+          plan.pages[0] ?? sourceUrl,
+          origins,
+          plan.tabs ?? [],
+        );
+        if (
+          !/requested URL was rejected|access denied|verify you are human/i.test(
+            rendered.html,
+          )
+        ) {
+          const browserObs = analyzeDocumentLines({
+            bankId,
+            sourceUrl: rendered.url,
+            checkedOn,
+            bytes: Buffer.from(rendered.html, "utf8"),
+            lines: stripHtmlToLines(rendered.html),
+            rawHtml: rendered.html,
+            reader: "browser",
+            previous,
+          });
+          if (browserObs.status === "auto-observed") return browserObs;
+        }
+      } catch {
+        // Fall through to honest stale/unavailable preservation
+      }
+    }
     // Preserve conflicted state across transient fetch failures instead of hiding it under "stale".
     const nextStatus =
       previous?.status === "conflicted"

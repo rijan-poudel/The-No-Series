@@ -617,7 +617,7 @@ export function extractSavingsCandidate(
     if (/fixed\s*deposit|call\s*deposit|current\s*account/i.test(line))
       continue;
     const isGeneralSaving =
-      /\b(?:normal|general|ordinary|samanya|regular)\s*(?:saving|savings|bachat)\b/i.test(
+      /\b(?:normal|general|ordinary|samanya|regular)\s*(?:saving|savings|bachat)(?:\s*(?:account|a\/c|deposit))?\b/i.test(
         line,
       ) || /(?:साधारण|सामान्य)\s*बचत/.test(line);
     if (!isGeneralSaving) continue;
@@ -699,9 +699,11 @@ export function findLatestRateMediaUrl(
   html: string,
   baseUrl: string,
 ): string | undefined {
+  // Require an explicit rate/interest/IR token in the filename or path so monthly
+  // financial statements like "mangsir.jpg" (NMC Co-op) are not mistaken for rate sheets.
   const candidates = [
     ...html.matchAll(
-      /(?:href|src)=["']([^"']*(?:poush|paush|mangsir|mangshir|2083|interest[\s_-]*rate|ir_2083)[^"']*\.(?:pdf|jpe?g|png))["']/gi,
+      /(?:href|src)=["']([^"']*(?:interest[\s_-]*rate|int[\s_-]*rate|rate[\s_-]*sheet|ir[\s_-]*208\d|rates?[-_/].*(?:poush|paush|mangsir|mangshir|2083)|(?:poush|paush|mangsir|mangshir|2083).*(?:rate|interest))[^"']*\.(?:pdf|jpe?g|png))["']/gi,
     ),
   ]
     .map((m) => m[1])
