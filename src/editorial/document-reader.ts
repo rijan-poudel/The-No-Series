@@ -78,9 +78,15 @@ export async function readDocument(bytes: Buffer, kind: "pdf" | "image") {
         missed.push(i + 1);
       }
     }
-    const terms = rows(pages.join("\f"), false);
+    const fullText = pages.join("\f");
+    const terms = rows(fullText, false);
+    const lines = fullText
+      .split(/[\r\n\f]+/)
+      .map((line) => line.trim())
+      .filter((line) => line.length >= 2 && line.length <= 600);
     return {
       terms,
+      lines,
       reader: kind,
       ocrPages: scanned,
       missedPages: missed,

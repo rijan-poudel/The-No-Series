@@ -237,10 +237,28 @@ function matchesOneYearTerm(text: string): boolean {
   if (isBelowOneYear(text) || isAboveOneYear(text)) return false;
   return (
     /≥\s*1\s*year\s*and\s*<\s*2\s*years?/i.test(text) ||
-    /\b(?:1\s*year\b|one\s*year\b|12\s*months?\b|12\s*m\b|upto\s*1\s*year|up\s*to\s*1\s*year|3\s*months?\s*(?:to|[-–]|upto|up\s*to)\s*(?:1\s*year|12\s*months?|below\s*2\s*years?|2\s*years?|3\s*years?|5\s*years?)|6\s*months?\s*(?:to|[-–]|upto|up\s*to)\s*(?:1\s*year|12\s*months?|below\s*2\s*years?|2\s*years?|3\s*years?)|above\s*6\s*months?\s*(?:to|[-–])\s*(?:1\s*year|12\s*months?)|1\s*year\s*(?:to|[-–]|upto|up\s*to)\s*(?:below\s*2|2\s*years?|3\s*years?|5\s*years?)|12\s*months?\s*(?:to|[-–])\s*(?:below\s*24|24\s*months?))/i.test(
+    /\b(?:1\s*year\b|one\s*year\b|12\s*months?\b|12\s*m\b|upto\s*1\s*year|up\s*to\s*1\s*year|3\s*months?\s*(?:to|[-–]|upto|up\s*to)\s*(?:1\s*year|12\s*months?|below\s*2\s*years?|2\s*years?|3\s*years?|5\s*years?)|6\s*months?\s*(?:to|[-–]|upto|up\s*to)\s*(?:1\s*year|12\s*months?|below\s*2\s*years?|2\s*years?|3\s*years?|5\s*years?)|above\s*6\s*months?\s*(?:to|[-–])\s*(?:1\s*year|12\s*months?)|1\s*year\s*(?:to|[-–]|upto|up\s*to)\s*(?:below\s*2|2\s*years?|3\s*years?|5\s*years?)|12\s*months?\s*(?:to|[-–])\s*(?:below\s*24|24\s*months?))/i.test(
       text,
-    )
+    ) ||
+    /1\s*वर्ष\s*(?:देखि|देखी|वा\s*सो\s*भन्दा\s*माथि)/.test(text)
   );
+}
+
+/**
+ * In two-column bank PDFs (e.g. Standard Chartered), `pdftotext -layout` puts a deposit
+ * row on the left and a lending/loan row on the right separated by 3+ spaces.
+ * Trim to the left-hand column before applying loan/base-rate exclusions.
+ */
+function leftPdfColumn(line: string): string {
+  const parts = line.split(/\s{3,}/).map((p) => p.trim()).filter(Boolean);
+  if (parts.length < 2) return line;
+  const loanIdx = parts.findIndex((p) =>
+    /\b(?:base\s*rate|cash\s*credit|short\s*term\s*loan|term\s*loan|home\s*loan|personal\s*loan|auto\s*loan|working\s*capital|small\s*business\s*loan|import\s*loan|export\s*loan|overdraft)\b/i.test(
+      p,
+    ),
+  );
+  if (loanIdx > 0) return parts.slice(0, loanIdx).join("  ");
+  return line;
 }
 
 function extractRowRates(line: string, min: number, max: number): number[] {
@@ -248,10 +266,18 @@ function extractRowRates(line: string, min: number, max: number): number[] {
     .map((m) => validPercent(m[1], min, max))
     .filter((n): n is number => n !== null);
   if (explicit.length > 0) return explicit;
-  if (!line.includes("|")) return [];
+  if (line.includes("|")) {
+    return line
+      .split("|")
+      .map((c) => parseCellRate(c, min, max))
+      .filter((n): n is number => n !== null);
+  }
+  // Support whitespace-separated PDF/OCR columns (e.g. "Normal Saving Account  2.75  As per Note 2")
   return line
-    .split("|")
-    .map((c) => parseCellRate(c, min, max))
+    .split(/\s+/)
+    .map((tok) => tok.replace(/[,)]+$/, ""))
+    .filter((tok) => /^\d{1,2}\.\d{2}$/.test(tok))
+    .map((tok) => validPercent(tok, min, max))
     .filter((n): n is number => n !== null);
 }
 
@@ -483,29 +509,77 @@ export function extractFd12Candidate(
   effectiveLabel?: string,
 ): { metric: AutoExtractedMetric | null; conflictValues?: string[] } {
   const matches: { rate: number; line: string; score: number }[] = [];
+  let inInstitutionalSection = false;
+  let inIndividualSection = false;
+  let inFdSection = false;
 
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
+    const line = normalizeDigits(leftPdfColumn(lines[i]));
+    if (/^\s*(?:\([a-z0-9]\)|\d+[.)])?\s*(?:fixed|term)\s*deposits?\b|मुद्दती\s*(?:बचत|निक्षेप)/i.test(line)) {
+      inFdSection = true;
+      inInstitutionalSection = false;
+      inIndividualSection = /individual|personal|व्यक्तिगत/i.test(line);
+    }
+    if (
+      /^\s*(?:\([a-z0-9]\)|\d+[.)])?\s*(?:institutional|institution|संस्थागत)\b|non[-\s]?individual/i.test(
+        line,
+      ) &&
+      !/\bindividual\b|व्यक्तिगत/i.test(line.replace(/non[-\s]?individual/i, ""))
+    ) {
+      inInstitutionalSection = true;
+      inIndividualSection = false;
+      continue;
+    }
+    if (
+      /^\s*(?:\([a-z0-9]\)|\d+[.)])?\s*(?:individual|personal|व्यक्तिगत)\b/i.test(
+        line,
+      ) &&
+      !/remit|रेमिट्यान्स/i.test(line)
+    ) {
+      inInstitutionalSection = false;
+      inIndividualSection = true;
+    }
+
+    if (inInstitutionalSection) continue;
     if (EXCLUDE_RATE_LINE.test(line) || EXCLUDE_MARKETING.test(line)) continue;
     if (!matchesOneYearTerm(line)) continue;
 
-    const context = lines.slice(Math.max(0, i - 8), i + 1).join(" ");
+    const context = lines
+      .slice(Math.max(0, i - 10), i + 1)
+      .map((l) => normalizeDigits(leftPdfColumn(l)))
+      .join(" ");
     const hasFdContext =
+      inFdSection ||
       /fixed\s*deposit|\bfd\b|term\s*deposit|मुद्दती|periodic\s*savings/i.test(
         context,
       );
     if (!hasFdContext) continue;
-    const isIndividual = /individual|personal|general|normal/i.test(context);
-    if (/institutional/i.test(line) && !/individual/i.test(line)) continue;
+    const isIndividual =
+      inIndividualSection || /individual|personal|व्यक्तिगत|general|normal/i.test(context);
+    if (/institutional|संस्थागत/i.test(line) && !/individual|व्यक्तिगत/i.test(line))
+      continue;
 
     const rates = extractRowRates(line, 1.0, 18.0);
-    if (rates.length !== 1) continue;
+    // Single rate is unambiguous; if a row has exactly two rates and the header
+    // explicitly distinguishes Individual vs Remittance / Institutional (e.g.
+    // "6 months to 5 years  2.75  3.75" or "1 Year  3.80%  2.80%"), take the first column.
+    let chosen: number | null = null;
+    if (rates.length === 1) {
+      chosen = rates[0];
+    } else if (
+      rates.length === 2 &&
+      isIndividual &&
+      /(?:remittance|remit|institutional|institution|संस्थागत)/i.test(context)
+    ) {
+      chosen = rates[0];
+    }
+    if (chosen === null) continue;
 
     const score =
       (isIndividual ? 2 : 1) +
-      (/\b1\s*year\b|\b12\s*month/i.test(line) ? 1 : 0) +
+      (/\b1\s*year\b|\b12\s*month|1\s*वर्ष/i.test(line) ? 1 : 0) +
       (line.includes("|") ? 1 : 0);
-    matches.push({ rate: rates[0], line, score });
+    matches.push({ rate: chosen, line, score });
   }
 
   if (!matches.length) return { metric: null };
@@ -537,7 +611,8 @@ export function extractSavingsCandidate(
 ): { metric: AutoExtractedMetric | null; conflictValues?: string[] } {
   const matches: { rate: number; line: string }[] = [];
 
-  for (const line of lines) {
+  for (const rawLine of lines) {
+    const line = normalizeDigits(leftPdfColumn(rawLine));
     if (EXCLUDE_RATE_LINE.test(line) || EXCLUDE_MARKETING.test(line)) continue;
     if (/fixed\s*deposit|call\s*deposit|current\s*account/i.test(line))
       continue;
@@ -749,7 +824,9 @@ export function analyzeDocumentLines(input: {
       ...(latestMediaUrl ? { latestMediaUrl } : {}),
       note: latestMediaUrl
         ? "Latest rate sheet published as PDF/image; queued for OCR on GitHub Actions."
-        : "Page read cleanly, no unambiguous 12m FD, general savings, or mobile annual fee row found.",
+        : input.reader === "pdf" || input.reader === "image"
+          ? "PDF/image read cleanly, no unambiguous 12m FD, general savings, or mobile annual fee row found."
+          : "Page read cleanly, no unambiguous 12m FD, general savings, or mobile annual fee row found.",
     };
   }
 

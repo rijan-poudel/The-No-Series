@@ -233,3 +233,51 @@ test("handles Personal column, 'upto' FD ranges, serial-number columns, and Nepa
     "2.75",
   );
 });
+
+test("handles two-column PDF layouts, Individual vs Institutional PDF sections, and Nepali OCR FD rows", () => {
+  // Standard Chartered: two-column PDF line with loans/base rate on the right
+  const scLines = [
+    "SAVINGS DEPOSIT                  % P.A.     WORKING CAPITAL LOANS         % P.A.",
+    "Normal Saving Account            2.75       Cash Credit                   Base Rate + 2.00 to 3.00",
+    "FIXED DEPOSIT:                              TERM LOANS",
+    "Individual        Normal    Remittance",
+    "6 months to 5 years  2.75      3.75         Variable Rate- Small Business Loan   Base Rate + 1.50 to 3.00",
+    "Non Individual",
+    "1 year and above     2.75",
+  ];
+  assert.equal(extractSavingsCandidate(scLines).metric?.value, "2.75");
+  assert.equal(extractFd12Candidate(scLines).metric?.value, "2.75");
+
+  // Nepal Finance: (A) Individual vs (B) Institutional in PDF order
+  const nfilLines = [
+    "Normal Savings  100.00  2.80",
+    "Fixed Deposits",
+    "(A) Individual",
+    "(1) 6 Months  3.75%",
+    "(3) 1 Year  4.25%",
+    "(B) Institutional",
+    "(1) 1 Year  3.25%",
+  ];
+  assert.equal(extractSavingsCandidate(nfilLines).metric?.value, "2.80");
+  assert.equal(extractFd12Candidate(nfilLines).metric?.value, "4.25");
+
+  // Shree Finance / Sindhu Nepali OCR FD rows (with Devanagari digits)
+  const shreeLines = [
+    "मुद्दती निक्षेप",
+    "अवधि   व्यक्तिगत   संस्थागत",
+    "१ वर्षदेखि २ वर्षसम्म  ३.८०%  २.८०%",
+  ];
+  assert.equal(extractFd12Candidate(shreeLines).metric?.value, "3.80");
+
+  // PDF/image missing note must NOT claim it is still "queued for OCR"
+  const pdfMissing = analyzeDocumentLines({
+    bankId: "test-pdf",
+    sourceUrl: "https://example.com/rates.pdf",
+    checkedOn: "2026-12-29",
+    bytes: Buffer.from("pdf"),
+    lines: ["Nothing matching here"],
+    reader: "pdf",
+  });
+  assert.equal(pdfMissing.status, "missing");
+  assert.ok(pdfMissing.note?.startsWith("PDF/image read cleanly"));
+});

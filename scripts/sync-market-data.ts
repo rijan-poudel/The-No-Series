@@ -116,7 +116,7 @@ async function analyzePayload(
   const kind = fileKind(bytes);
   if (kind) {
     const doc = await readDocument(bytes, kind);
-    const lines = Object.keys(doc.terms ?? {});
+    const lines = doc.lines?.length ? doc.lines : Object.keys(doc.terms ?? {});
     if (doc.partial || lines.length === 0) {
       return {
         obs: {
@@ -244,7 +244,10 @@ async function scanOne(
     for (const nextUrl of followCandidates) {
       await pause(400);
       try {
-        const sub = await fetchAllowlisted(nextUrl, allowOriginsFor(nextUrl, plan?.hosts ?? []));
+        const sub = await fetchAllowlisted(
+          nextUrl,
+          allowOriginsFor(nextUrl, plan?.hosts ?? []),
+        );
         const subRes = await analyzePayload(
           bankId,
           sub.url,
@@ -268,9 +271,25 @@ async function scanOne(
             effectiveLabel: obs.effectiveLabel ?? subRes.obs.effectiveLabel,
             reader: subRes.obs.reader,
           };
+        } else if (
+          nextUrl === obs.latestMediaUrl &&
+          obs.status === "missing" &&
+          subRes.obs.note
+        ) {
+          obs = {
+            ...obs,
+            reader: subRes.obs.reader,
+            note: `Media sheet (${subRes.obs.reader}): ${subRes.obs.note}`,
+          };
         }
-      } catch {
-        // Ignore single follow-link failure
+      } catch (err) {
+        if (nextUrl === obs.latestMediaUrl && obs.status === "missing") {
+          const reason = err instanceof Error ? err.message : "fetch-failed";
+          obs = {
+            ...obs,
+            note: `Media sheet fetch failed (${reason}): ${obs.latestMediaUrl}`,
+          };
+        }
       }
     }
 
