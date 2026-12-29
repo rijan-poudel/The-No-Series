@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "lastRunAt": "2026-12-29T16:27:39.080Z",
-  "lastSuccessAt": "2026-12-29T16:27:39.080Z",
+  "lastRunAt": "2026-12-29T16:36:41.167Z",
+  "lastSuccessAt": "2026-12-29T16:36:41.167Z",
   "totalInstitutions": 59,
   "scanned": 59,
-  "observed": 20,
+  "observed": 18,
   "conflicted": 0,
-  "unavailable": 16,
-  "changesDetected": 4,
+  "unavailable": 15,
+  "changesDetected": 2,
   "freeStack": true,
   "note": "Automated observations extracted from official publisher pages. Marked distinct from human-reviewed Verified rates."
 }
