@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "lastRunAt": "2026-12-29T03:41:30.565Z",
-  "lastSuccessAt": "2026-12-29T03:41:30.565Z",
+  "lastRunAt": "2026-12-29T05:14:44.437Z",
+  "lastSuccessAt": "2026-12-29T05:14:44.437Z",
   "totalInstitutions": 59,
   "scanned": 59,
-  "observed": 16,
-  "conflicted": 1,
-  "unavailable": 6,
-  "changesDetected": 16,
+  "observed": 13,
+  "conflicted": 0,
+  "unavailable": 13,
+  "changesDetected": 1,
   "freeStack": true,
-  "note": "Automated observations extracted from official publisher pages (HTML + Playwright browser). PDF/image OCR runs on GitHub Actions Ubuntu."
+  "note": "Automated observations extracted from official publisher pages. Marked distinct from human-reviewed Verified rates."
 }
