@@ -22,6 +22,7 @@ import {
   estimateUsage,
   findBest,
   findBranches,
+  findByLocation,
   getBank,
   getFeeBreakdown,
   listBanks,
@@ -127,8 +128,8 @@ export function createMoneyServer(options: { demo?: boolean } = {}) {
 
   tool(
     "money_list_banks",
-    "List or search every bank",
-    "List all 37 Class A and B institutions with per-product coverage. Filter by name/acronym, class, product or whether data exists. No bank is omitted from the default list.",
+    "List or search every institution",
+    "List all registered Class A commercial banks, Class B development banks, Class C finance companies, and major multi-city cooperatives with mobile banking. Filter by name/acronym, class, product or whether data exists.",
     {
       query: z
         .string()
@@ -136,9 +137,9 @@ export function createMoneyServer(options: { demo?: boolean } = {}) {
         .optional()
         .describe("Name, acronym or partial query."),
       kind: z
-        .enum(["commercial", "development"])
+        .enum(["commercial", "development", "finance", "cooperative"])
         .optional()
-        .describe("NRB licence class."),
+        .describe("Institution class."),
       product: productArg.optional(),
       hasData: z
         .boolean()
@@ -158,13 +159,34 @@ export function createMoneyServer(options: { demo?: boolean } = {}) {
       ok(
         listBanks({
           query: args.query as string | undefined,
-          kind: args.kind as "commercial" | "development" | undefined,
+          kind: args.kind as
+            | "commercial"
+            | "development"
+            | "finance"
+            | "cooperative"
+            | undefined,
           product: args.product as
             (typeof coverageProducts)[number] | undefined,
           hasData: args.hasData as boolean | undefined,
           limit: args.limit as number | undefined,
         }) as unknown as Json,
       ),
+  );
+
+  tool(
+    "money_find_by_location",
+    "Find banks, finance companies, and cooperatives near a city or district",
+    "Match registered institutions to a city, district, or province in Nepal using NCHL-IPS branch records, head offices, published cooperative service centers, and licensed working areas.",
+    {
+      location: z
+        .string()
+        .min(2)
+        .max(80)
+        .describe(
+          "City, district, or province (e.g. Pokhara, Kailali, Jhapa, Nawalpur, Kathmandu).",
+        ),
+    },
+    (args) => ok(findByLocation(args.location as string) as unknown as Json),
   );
 
   tool(

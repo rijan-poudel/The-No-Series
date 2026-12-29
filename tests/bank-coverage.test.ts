@@ -8,9 +8,15 @@ import { searchBranches } from "../src/data/branch-search.ts";
 import { usageCost } from "../src/domain/usage-cost.ts";
 import { savingsReadings } from "../src/data/savings.ts";
 
-test("public status reflects the latest dated intake for each registered bank", async () => {
+test("public status reflects the latest dated intake for each checked bank", async () => {
   assert.deepEqual(await latestDepositChecks(), checks);
-  assert.deepEqual(Object.keys(checks).sort(), banks.map((b) => b.id).sort());
+  assert.deepEqual(
+    Object.keys(checks).sort(),
+    banks
+      .filter((b) => b.kind === "commercial" || b.kind === "development")
+      .map((b) => b.id)
+      .sort(),
+  );
   assert.equal(checks["rastriya-banijya"].status, "missing");
   assert.equal(checks["shine-resunga"].status, "observed");
 });

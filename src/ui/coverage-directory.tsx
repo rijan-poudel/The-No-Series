@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
+import { bankKindLabels, type BankKind } from "../data/banks";
 import { BankMonogram } from "./bank-avatar";
 import { moneyPath } from "./copy";
 import {
@@ -14,7 +15,7 @@ import {
 export type CoverageDirectoryRow = {
   id: string;
   name: string;
-  kind: "commercial" | "development";
+  kind: BankKind;
   savings: string;
   fixedDeposits: string;
   dollarCards: string;
@@ -46,9 +47,7 @@ function statusLabel(state: string): {
 
 export function CoverageDirectory({ rows }: { rows: CoverageDirectoryRow[] }) {
   const [query, setQuery] = useState("");
-  const [activeClass, setActiveClass] = useState<
-    "all" | "commercial" | "development"
-  >("all");
+  const [activeClass, setActiveClass] = useState<"all" | BankKind>("all");
   const [statusFilter, setStatusFilter] = useState<
     "all" | "verified" | "due-recheck" | "missing"
   >("all");
@@ -56,8 +55,16 @@ export function CoverageDirectory({ rows }: { rows: CoverageDirectoryRow[] }) {
   const [showAll, setShowAll] = useState(false);
 
   const home = moneyPath();
-  const commercialCount = rows.filter((r) => r.kind === "commercial").length;
-  const devCount = rows.filter((r) => r.kind === "development").length;
+  const counts = useMemo(() => {
+    const out: Record<BankKind, number> = {
+      commercial: 0,
+      development: 0,
+      finance: 0,
+      cooperative: 0,
+    };
+    for (const r of rows) out[r.kind]++;
+    return out;
+  }, [rows]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -96,46 +103,26 @@ export function CoverageDirectory({ rows }: { rows: CoverageDirectoryRow[] }) {
               setQuery(e.target.value);
               setShowAll(false);
             }}
-            placeholder="Search banks..."
+            placeholder="Search institutions..."
             aria-label="Search coverage matrix"
           />
         </div>
 
-        <div className="st-seg" role="group" aria-label="Bank class">
-          <button
-            type="button"
-            className={`st-seg-btn${activeClass === "all" ? " is-active" : ""}`}
-            aria-pressed={activeClass === "all"}
-            onClick={() => {
-              setActiveClass("all");
-              setShowAll(false);
-            }}
-          >
-            All {rows.length}
-          </button>
-          <button
-            type="button"
-            className={`st-seg-btn${activeClass === "commercial" ? " is-active" : ""}`}
-            aria-pressed={activeClass === "commercial"}
-            onClick={() => {
-              setActiveClass("commercial");
-              setShowAll(false);
-            }}
-          >
-            Commercial {commercialCount}
-          </button>
-          <button
-            type="button"
-            className={`st-seg-btn${activeClass === "development" ? " is-active" : ""}`}
-            aria-pressed={activeClass === "development"}
-            onClick={() => {
-              setActiveClass("development");
-              setShowAll(false);
-            }}
-          >
-            Development {devCount}
-          </button>
-        </div>
+        <select
+          className="st-select"
+          aria-label="Filter by institution type"
+          value={activeClass}
+          onChange={(e) => {
+            setActiveClass(e.target.value as "all" | BankKind);
+            setShowAll(false);
+          }}
+        >
+          <option value="all">All types ({rows.length})</option>
+          <option value="commercial">Class A ({counts.commercial})</option>
+          <option value="development">Class B ({counts.development})</option>
+          <option value="finance">Class C ({counts.finance})</option>
+          <option value="cooperative">Co-ops ({counts.cooperative})</option>
+        </select>
 
         <select
           className="st-select"
@@ -154,7 +141,7 @@ export function CoverageDirectory({ rows }: { rows: CoverageDirectoryRow[] }) {
 
         <select
           className="st-select"
-          aria-label="Sort banks"
+          aria-label="Sort institutions"
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
         >
@@ -164,7 +151,7 @@ export function CoverageDirectory({ rows }: { rows: CoverageDirectoryRow[] }) {
       </div>
 
       <div className="st-col-head st-cols-cov" aria-hidden="true">
-        <span>Bank</span>
+        <span>Institution</span>
         <span>Savings</span>
         <span>Fixed deposit</span>
         <span>Dollar card</span>
@@ -173,7 +160,7 @@ export function CoverageDirectory({ rows }: { rows: CoverageDirectoryRow[] }) {
 
       {visible.length === 0 ? (
         <StitchEmptyState
-          title="No banks match your filters"
+          title="No institutions match your filters"
           description="Try clearing your search or choosing another status."
         />
       ) : (
@@ -206,7 +193,7 @@ export function CoverageDirectory({ rows }: { rows: CoverageDirectoryRow[] }) {
                         {row.name}
                       </Link>
                       <span className="st-row-sub">
-                        {row.kind === "commercial" ? "Class A" : "Class B"}
+                        {bankKindLabels[row.kind]}
                         {row.freshness === "due-recheck" && (
                           <span className="st-tag st-tag-tangerine">
                             Due recheck
@@ -244,7 +231,7 @@ export function CoverageDirectory({ rows }: { rows: CoverageDirectoryRow[] }) {
 
       <div className="st-dir-bar-foot">
         <span>
-          Showing {visible.length} of {filtered.length} banks
+          Showing {visible.length} of {filtered.length} institutions
         </span>
         {query.trim().length === 0 && filtered.length > DEFAULT_VISIBLE && (
           <StitchButton

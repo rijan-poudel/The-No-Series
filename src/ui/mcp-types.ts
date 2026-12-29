@@ -1,3 +1,4 @@
+import type { BankKind } from "../data/banks";
 import type { Copy } from "../domain/model";
 import type { CoverageState } from "../data/market";
 
@@ -5,9 +6,11 @@ export type McpBankSummary = {
   id: string;
   name: string;
   aliases: string;
-  kind: "commercial" | "development";
+  kind: BankKind;
   office: Copy;
   area: Copy;
+  mobileApp?: string;
+  serviceCenterNote?: string;
   coverage: {
     savings: CoverageState;
     fixedDeposits: CoverageState;
@@ -36,7 +39,13 @@ export type McpStatusOutput = {
   };
   summary: {
     catalogVersion: string;
-    institutions: { total: number; commercial: number; development: number };
+    institutions: {
+      total: number;
+      commercial: number;
+      development: number;
+      finance: number;
+      cooperative: number;
+    };
     coverage: {
       savings: number;
       fixedDepositsObserved: number;

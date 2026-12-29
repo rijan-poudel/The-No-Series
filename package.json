@@ -30,7 +30,8 @@
     "review:tariffs": "node scripts/review-tariffs.ts",
     "mcp": "node scripts/mcp.ts",
     "mcp:demo": "node scripts/mcp.ts --demo",
-    "build:fd-observations": "node scripts/build-fd-observations.ts"
+    "build:fd-observations": "node scripts/build-fd-observations.ts",
+    "sync:auto": "node scripts/sync-market-data.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",

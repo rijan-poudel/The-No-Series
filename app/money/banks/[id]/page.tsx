@@ -12,7 +12,8 @@ import { savingsChecked } from "../../../../src/data/savings";
 import { readingCheckedOn } from "../../../../src/data/checked-on";
 import { verificationFreshness } from "../../../../src/domain/freshness";
 import { nepalDate } from "../../../../src/domain/model";
-import type { BankEntry } from "../../../../src/data/banks";
+import { bankKindLabels, type BankEntry } from "../../../../src/data/banks";
+import { locationsForBank } from "../../../../src/data/locations";
 import { bankMonogram } from "../../../../src/ui/bank-avatar";
 import { pageMetadata } from "../../../../src/ui/page-metadata";
 import { verificationDate } from "../../../../src/ui/verification-date";
@@ -106,8 +107,12 @@ export default async function BankPage({
     .filter((o) => o.status === "observed" && o.annualRate)
     .sort((a, b) => Number(b.annualRate) - Number(a.annualRate))[0];
   const monogram = bankMonogram(bank.id, bank.name);
-  const estYear = new Date(breakdown.bank.operationDate).getUTCFullYear();
-  const isClassA = bank.kind === "commercial";
+  const estYear = breakdown.bank.operationDate
+    ? new Date(breakdown.bank.operationDate).getUTCFullYear()
+    : null;
+  const kindLabel = bankKindLabels[bank.kind];
+  const locationChips = locationsForBank(bank.id);
+  const autoObs = breakdown.autoObservation;
 
   const formatState = (state: string) => {
     if (state === "not-captured") return "Not captured";
@@ -155,7 +160,7 @@ export default async function BankPage({
       <EditorialHeader
         headingId="bank-title"
         title={bank.name}
-        meta={`${monogram} · ${isClassA ? "Class A" : "Class B"} · Est. ${estYear} · ${bank.office} · ${numberText(bank.coverage.branches)} branches`}
+        meta={`${monogram} · ${kindLabel}${estYear ? ` · Est. ${estYear}` : ""} · ${bank.office}${bank.coverage.branches > 0 ? ` · ${numberText(bank.coverage.branches)} branches` : breakdown.bank.serviceCenterNote ? ` · ${breakdown.bank.serviceCenterNote}` : ""}${breakdown.bank.mobileApp ? ` · App: ${breakdown.bank.mobileApp}` : ""}`}
         right={
           <>
             <StitchLinkAction
@@ -534,10 +539,14 @@ export default async function BankPage({
                               : undefined,
                             value:
                               everydayUsage.tariff.debitAnnualNpr !== null
-                                ? Number(everydayUsage.tariff.debitAnnualNpr) === 0
+                                ? Number(
+                                    everydayUsage.tariff.debitAnnualNpr,
+                                  ) === 0
                                   ? "Free"
                                   : amountText(
-                                      String(everydayUsage.tariff.debitAnnualNpr),
+                                      String(
+                                        everydayUsage.tariff.debitAnnualNpr,
+                                      ),
                                     )
                                 : "See note",
                           },
@@ -554,10 +563,13 @@ export default async function BankPage({
                               : undefined,
                             value:
                               everydayUsage.tariff.ecomAnnualNpr !== null
-                                ? Number(everydayUsage.tariff.ecomAnnualNpr) === 0
+                                ? Number(everydayUsage.tariff.ecomAnnualNpr) ===
+                                  0
                                   ? "Free"
                                   : amountText(
-                                      String(everydayUsage.tariff.ecomAnnualNpr),
+                                      String(
+                                        everydayUsage.tariff.ecomAnnualNpr,
+                                      ),
                                     )
                                 : "See note",
                           },
@@ -624,26 +636,82 @@ export default async function BankPage({
         </div>
       )}
 
+      {/* Key locations & auto-sync observation strip */}
+      {(locationChips.length > 0 || autoObs?.fd12 || autoObs?.savings) && (
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: 8,
+            alignItems: "center",
+            fontSize: 13,
+            color: "var(--st-ink-muted, #525252)",
+            marginBottom: 4,
+          }}
+        >
+          {locationChips.length > 0 && (
+            <>
+              <span>Locations:</span>
+              {locationChips.map((loc) => (
+                <span key={loc.label} className="st-info-chip">
+                  {loc.label}
+                  {loc.count > 0 ? ` (${loc.count})` : ""}
+                </span>
+              ))}
+            </>
+          )}
+          {autoObs?.status === "auto-observed" && (
+            <span className="st-tag st-tag-blue">
+              Auto-checked {autoObs.checkedOn}
+              {autoObs.fd12 ? ` · 12m FD ${autoObs.fd12.value}%` : ""}
+              {autoObs.savings ? ` · Savings ${autoObs.savings.value}%` : ""}
+            </span>
+          )}
+          {autoObs?.latestMediaUrl && (
+            <a
+              href={autoObs.latestMediaUrl}
+              rel="noreferrer"
+              className="st-link-blue"
+            >
+              Latest notice (PDF/image)
+            </a>
+          )}
+        </div>
+      )}
+
       {/* Compact metadata footer */}
       <footer className="st-meta-foot">
         <span>{bank.area}</span>
-        <span>·</span>
-        <span>
-          Paid-up capital: NPR {numberText(breakdown.bank.paidUpCrore, 2)} crore
-        </span>
-        <span>·</span>
-        <Link href={`${home}/branches?bank=${bank.id}`}>
-          {numberText(bank.coverage.branches)} branches
-        </Link>
+        {breakdown.bank.paidUpCrore && (
+          <>
+            <span>·</span>
+            <span>
+              Paid-up capital: NPR {numberText(breakdown.bank.paidUpCrore, 2)}{" "}
+              crore
+            </span>
+          </>
+        )}
+        {bank.coverage.branches > 0 && (
+          <>
+            <span>·</span>
+            <Link href={`${home}/branches?bank=${bank.id}`}>
+              {numberText(bank.coverage.branches)} branches
+            </Link>
+          </>
+        )}
         <span>·</span>
         <span>
           {numberText(officialSources.length)} official{" "}
           {officialSources.length === 1 ? "source" : "sources"}
         </span>
-        <span>·</span>
-        <a href={registrySource} rel="noreferrer">
-          NRB registry
-        </a>
+        {(bank.kind === "commercial" || bank.kind === "development") && (
+          <>
+            <span>·</span>
+            <a href={registrySource} rel="noreferrer">
+              NRB registry
+            </a>
+          </>
+        )}
         {grievanceSource && (
           <>
             <span>·</span>

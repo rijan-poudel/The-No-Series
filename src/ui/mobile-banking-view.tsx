@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ChevronDown, Search } from "lucide-react";
 import { useMemo, useState } from "react";
+import { bankKindLabels, type BankKind } from "../data/banks";
 import type { TariffReading } from "../data/tariffs";
 import { everydayTariffs, type EverydayTariff } from "../data/everyday-tariffs";
 import { BankMonogram } from "./bank-avatar";
@@ -19,7 +20,8 @@ import {
 export type MobileDecodedBank = {
   id: string;
   name: string;
-  kind: "commercial" | "development";
+  kind: BankKind;
+  mobileApp?: string;
   reading: TariffReading;
 };
 
@@ -57,7 +59,8 @@ export function MobileBankingView({
   missingBanks: {
     id: string;
     name: string;
-    kind: "commercial" | "development";
+    kind: BankKind;
+    mobileApp?: string;
   }[];
   everydayInput: {
     atmRaw: string;
@@ -79,9 +82,7 @@ export function MobileBankingView({
   selectedBankId?: string;
   releaseKind: "public" | "demo";
 }) {
-  const [activeClass, setActiveClass] = useState<
-    "all" | "commercial" | "development"
-  >("all");
+  const [activeClass, setActiveClass] = useState<"all" | BankKind>("all");
   const [feeTier, setFeeTier] = useState<
     "all" | "free" | "low" | "higher" | "pending"
   >("all");
@@ -95,7 +96,8 @@ export function MobileBankingView({
   type MobileRow = {
     id: string;
     name: string;
-    kind: "commercial" | "development";
+    kind: BankKind;
+    mobileApp?: string;
     product: string;
     decoded: boolean;
     annual: number | null;
@@ -142,6 +144,7 @@ export function MobileBankingView({
         id: item.id,
         name: item.name,
         kind: item.kind,
+        mobileApp: item.mobileApp,
         product: item.reading.product,
         decoded: true,
         annual: annualCharge ? Number(annualCharge.value) : curatedAnnual,
@@ -156,7 +159,10 @@ export function MobileBankingView({
       id: m.id,
       name: m.name,
       kind: m.kind,
-      product: "Schedule not yet decoded",
+      mobileApp: m.mobileApp,
+      product: m.mobileApp
+        ? `${m.mobileApp} · schedule pending`
+        : "Schedule not yet decoded",
       decoded: false,
       annual: null,
       signup: null,
@@ -168,8 +174,12 @@ export function MobileBankingView({
     return [...decoded, ...missing];
   }, [decodedDetails, missingBanks]);
 
-  const commercialCount = allRows.filter((r) => r.kind === "commercial").length;
-  const devCount = allRows.filter((r) => r.kind === "development").length;
+  const counts: Record<BankKind, number> = {
+    commercial: allRows.filter((r) => r.kind === "commercial").length,
+    development: allRows.filter((r) => r.kind === "development").length,
+    finance: allRows.filter((r) => r.kind === "finance").length,
+    cooperative: allRows.filter((r) => r.kind === "cooperative").length,
+  };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -233,7 +243,7 @@ export function MobileBankingView({
     >
       <EditorialHeader
         title="Bank from my phone"
-        meta={`${decodedDetails.length} decoded · ${allRows.length} banks`}
+        meta={`${decodedDetails.length} decoded · ${allRows.length} institutions`}
         right={
           <p className="st-rule-note">IPS transfer: NPR 10 flat across banks</p>
         }
@@ -266,41 +276,21 @@ export function MobileBankingView({
             />
           </div>
 
-          <div className="st-seg" role="group" aria-label="Bank class">
-            <button
-              type="button"
-              className={`st-seg-btn${activeClass === "all" ? " is-active" : ""}`}
-              aria-pressed={activeClass === "all"}
-              onClick={() => {
-                setActiveClass("all");
-                setShowAll(false);
-              }}
-            >
-              All {allRows.length}
-            </button>
-            <button
-              type="button"
-              className={`st-seg-btn${activeClass === "commercial" ? " is-active" : ""}`}
-              aria-pressed={activeClass === "commercial"}
-              onClick={() => {
-                setActiveClass("commercial");
-                setShowAll(false);
-              }}
-            >
-              Commercial {commercialCount}
-            </button>
-            <button
-              type="button"
-              className={`st-seg-btn${activeClass === "development" ? " is-active" : ""}`}
-              aria-pressed={activeClass === "development"}
-              onClick={() => {
-                setActiveClass("development");
-                setShowAll(false);
-              }}
-            >
-              Development {devCount}
-            </button>
-          </div>
+          <select
+            className="st-select"
+            aria-label="Filter by institution type"
+            value={activeClass}
+            onChange={(e) => {
+              setActiveClass(e.target.value as "all" | BankKind);
+              setShowAll(false);
+            }}
+          >
+            <option value="all">All types ({allRows.length})</option>
+            <option value="commercial">Class A ({counts.commercial})</option>
+            <option value="development">Class B ({counts.development})</option>
+            <option value="finance">Class C ({counts.finance})</option>
+            <option value="cooperative">Co-ops ({counts.cooperative})</option>
+          </select>
 
           <select
             className="st-select"
@@ -368,7 +358,7 @@ export function MobileBankingView({
                         {item.name}
                       </Link>
                       <span className="st-row-sub">
-                        {item.product}
+                        {bankKindLabels[item.kind]} · {item.product}
                         {item.checkedOn && (
                           <RecheckNote
                             checkedOn={item.checkedOn}

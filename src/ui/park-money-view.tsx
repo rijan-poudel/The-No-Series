@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ChevronDown, Search } from "lucide-react";
 import { useMemo, useState } from "react";
+import { bankKindLabels, type BankKind } from "../data/banks";
 import type { Release } from "../domain/model";
 import type { depositTerms, editorialPicks } from "../domain/picks";
 import { BankMonogram } from "./bank-avatar";
@@ -38,7 +39,7 @@ export type LiveNoticeItem = {
 export type ParkDirectoryBank = {
   id: string;
   name: string;
-  kind: "commercial" | "development";
+  kind: BankKind;
   fdRate: string | null;
   fdMinNpr: string | null;
   fdPayout: "maturity" | "quarterly" | null;
@@ -55,7 +56,7 @@ export type ParkDirectoryBank = {
 export type ParkSavingsItem = {
   id: string;
   name: string;
-  kind: "commercial" | "development";
+  kind: BankKind;
   account: string;
   annualPercent: string;
   minimumNpr: string | null;
@@ -95,9 +96,7 @@ export function ParkMoneyView({
     initialTerm,
   );
   const [mode, setMode] = useState<"fd" | "sav">("fd");
-  const [activeClass, setActiveClass] = useState<
-    "all" | "commercial" | "development"
-  >("all");
+  const [activeClass, setActiveClass] = useState<"all" | BankKind>("all");
   const [payoutFilter, setPayoutFilter] = useState<
     "all" | "quarterly" | "maturity" | "unspecified"
   >("all");
@@ -131,11 +130,17 @@ export function ParkMoneyView({
   const devCount = activeDirectory.filter(
     (b) => b.kind === "development",
   ).length;
+  const financeCount = activeDirectory.filter(
+    (b) => b.kind === "finance",
+  ).length;
+  const coopCount = activeDirectory.filter(
+    (b) => b.kind === "cooperative",
+  ).length;
 
   type DisplayRow = {
     id: string;
     name: string;
-    kind: "commercial" | "development";
+    kind: BankKind;
     rate: number | null;
     rateStr: string | null;
     minNum: number | null;
@@ -198,7 +203,11 @@ export function ParkMoneyView({
       sub:
         b.kind === "commercial"
           ? "Class A · Commercial"
-          : "Class B · Development",
+          : b.kind === "development"
+            ? "Class B · Development"
+            : b.kind === "finance"
+              ? "Class C · Finance"
+              : `${bankKindLabels[b.kind]} · Cooperative`,
       status: b.fdStatus,
       source: b.fdSource,
     }));
@@ -319,47 +328,45 @@ export function ParkMoneyView({
             />
           </div>
 
-          <div className="st-seg" role="group" aria-label="Bank class">
-            <button
-              type="button"
-              className={`st-seg-btn${activeClass === "all" ? " is-active" : ""}`}
-              aria-pressed={activeClass === "all"}
-              onClick={() => {
-                setActiveClass("all");
-                setShowAll(false);
-              }}
-            >
-              All {rows.length}
-            </button>
-            <button
-              type="button"
-              className={`st-seg-btn${activeClass === "commercial" ? " is-active" : ""}`}
-              aria-pressed={activeClass === "commercial"}
-              onClick={() => {
-                setActiveClass("commercial");
-                setShowAll(false);
-              }}
-            >
-              Commercial{" "}
+          <select
+            className="st-select"
+            aria-label="Filter by institution type"
+            value={activeClass}
+            onChange={(e) => {
+              setActiveClass(e.target.value as "all" | BankKind);
+              setShowAll(false);
+            }}
+          >
+            <option value="all">All types ({rows.length})</option>
+            <option value="commercial">
+              Class A (
               {isSavings
                 ? savingsItems.filter((s) => s.kind === "commercial").length
                 : commercialCount}
-            </button>
-            <button
-              type="button"
-              className={`st-seg-btn${activeClass === "development" ? " is-active" : ""}`}
-              aria-pressed={activeClass === "development"}
-              onClick={() => {
-                setActiveClass("development");
-                setShowAll(false);
-              }}
-            >
-              Development{" "}
+              )
+            </option>
+            <option value="development">
+              Class B (
               {isSavings
                 ? savingsItems.filter((s) => s.kind === "development").length
                 : devCount}
-            </button>
-          </div>
+              )
+            </option>
+            <option value="finance">
+              Class C (
+              {isSavings
+                ? savingsItems.filter((s) => s.kind === "finance").length
+                : financeCount}
+              )
+            </option>
+            <option value="cooperative">
+              Co-ops (
+              {isSavings
+                ? savingsItems.filter((s) => s.kind === "cooperative").length
+                : coopCount}
+              )
+            </option>
+          </select>
 
           {!isSavings && (
             <select

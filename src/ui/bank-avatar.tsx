@@ -30,6 +30,28 @@ const SPECIAL_MONOGRAMS: Record<string, string> = {
   shine: "SRB",
   "shine-resunga": "SRB",
   lumbini: "LBB",
+  "kisan-coop": "KIS",
+  "vyccu-coop": "VYC",
+  "sahara-coop": "SAH",
+  "nmc-coop": "NMC",
+  "bindhyabasini-coop": "BIN",
+  "navajeevan-coop": "NVJ",
+  "mechi-coop": "MCH",
+  "icfc-finance": "ICF",
+  "manjushree-finance": "MFL",
+  "goodwill-finance": "GWF",
+  "pokhara-finance": "PFL",
+  "gurkhas-finance": "GFL",
+  "samriddhi-finance": "SFC",
+  "central-finance": "CFC",
+  "best-finance": "BFC",
+  "shree-finance": "SIF",
+  "guheshwori-finance": "GMF",
+  "reliance-finance": "RFL",
+  "progressive-finance": "PRF",
+  "janaki-finance": "JFL",
+  "multipurpose-finance": "MPF",
+  "nepal-finance": "NFL",
 };
 
 export function bankMonogram(id: string, name: string): string {
@@ -40,9 +62,24 @@ export function bankMonogram(id: string, name: string): string {
     .split(/\s+/)
     .filter(
       (w) =>
-        !["bank", "limited", "nepal", "development", "bikash", "bikas"].includes(
-          w.toLowerCase(),
-        ),
+        ![
+          "bank",
+          "limited",
+          "nepal",
+          "development",
+          "bikash",
+          "bikas",
+          "finance",
+          "company",
+          "cooperative",
+          "coop",
+          "co",
+          "op",
+          "saccos",
+          "sahakari",
+          "multipurpose",
+          "bahuuddeshiya",
+        ].includes(w.toLowerCase()),
     );
   if (words.length >= 2) {
     return (words[0][0] + words[1][0]).toUpperCase();

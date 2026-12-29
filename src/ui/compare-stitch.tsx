@@ -3,16 +3,14 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ChevronDown, ExternalLink } from "lucide-react";
+import type { BankKind } from "../data/banks";
 import { amountText, moneyPath, numberText, t } from "./copy";
-import {
-  StitchDemoBanner,
-  StitchPage,
-} from "./stitch-primitives";
+import { StitchDemoBanner, StitchPage } from "./stitch-primitives";
 
 export type CompareBankData = {
   id: string;
   name: string;
-  kind: "commercial" | "development";
+  kind: BankKind;
   office: string;
   area: string;
   officialUrl: string | null;
@@ -76,7 +74,11 @@ export function CompareBanksStitch({
       const next = new URLSearchParams(window.location.search);
       next.set("a", nextA);
       next.set("b", nextB);
-      window.history.replaceState(null, "", `${home}/compare?${next.toString()}`);
+      window.history.replaceState(
+        null,
+        "",
+        `${home}/compare?${next.toString()}`,
+      );
     }
   }
 
@@ -186,8 +188,10 @@ export function CompareBanksStitch({
       vb: fmtNpr(b.mobileYr),
       missA: a.mobileYr === null,
       missB: b.mobileYr === null,
-      winA: a.mobileYr !== null && b.mobileYr !== null && a.mobileYr < b.mobileYr,
-      winB: a.mobileYr !== null && b.mobileYr !== null && b.mobileYr < a.mobileYr,
+      winA:
+        a.mobileYr !== null && b.mobileYr !== null && a.mobileYr < b.mobileYr,
+      winB:
+        a.mobileYr !== null && b.mobileYr !== null && b.mobileYr < a.mobileYr,
     });
 
     rows.push({
@@ -254,7 +258,11 @@ export function CompareBanksStitch({
             onChange={(e) => updatePair(e.target.value, b?.id ?? "")}
           >
             {banks.map((item) => (
-              <option key={item.id} value={item.id} disabled={item.id === b?.id}>
+              <option
+                key={item.id}
+                value={item.id}
+                disabled={item.id === b?.id}
+              >
                 {item.name}
               </option>
             ))}
@@ -276,7 +284,11 @@ export function CompareBanksStitch({
             onChange={(e) => updatePair(a?.id ?? "", e.target.value)}
           >
             {banks.map((item) => (
-              <option key={item.id} value={item.id} disabled={item.id === a?.id}>
+              <option
+                key={item.id}
+                value={item.id}
+                disabled={item.id === a?.id}
+              >
                 {item.name}
               </option>
             ))}
@@ -441,8 +453,12 @@ export function CompareBanksStitch({
                           ))
                         ) : (
                           <tr>
-                            <td colSpan={3} style={{ color: "var(--ink-muted)" }}>
-                              No dollar card fees match this filter for both banks.
+                            <td
+                              colSpan={3}
+                              style={{ color: "var(--ink-muted)" }}
+                            >
+                              No dollar card fees match this filter for both
+                              banks.
                             </td>
                           </tr>
                         );
@@ -566,7 +582,10 @@ export function CompareBanksStitch({
                   <a
                     href={directCompareUrl
                       .replace(/([?&]a=)[^&]*/, `$1${encodeURIComponent(a.id)}`)
-                      .replace(/([?&]b=)[^&]*/, `$1${encodeURIComponent(b.id)}`)}
+                      .replace(
+                        /([?&]b=)[^&]*/,
+                        `$1${encodeURIComponent(b.id)}`,
+                      )}
                     className="st-link-blue"
                   >
                     Direct link to this comparison

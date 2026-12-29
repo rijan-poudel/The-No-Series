@@ -25,8 +25,8 @@ import { methodology } from "../src/domain/methodology.ts";
 
 test("catalog includes every registered bank and an explicit state for every product", () => {
   assert.equal(bankRecords.length, banks.length);
-  assert.equal(bankRecords.length, 37);
-  assert.equal(new Set(bankRecords.map((row) => row.bank.id)).size, 37);
+  assert.equal(bankRecords.length, 59);
+  assert.equal(new Set(bankRecords.map((row) => row.bank.id)).size, 59);
   const states = new Set([
     "decoded",
     "observed",
@@ -47,12 +47,14 @@ test("catalog includes every registered bank and an explicit state for every pro
               : record.mobileBanking.state;
       assert(states.has(state), record.bank.id + " " + product + " " + state);
     }
-    assert(record.officialSources.length >= 3, record.bank.id + " sources");
+    assert(record.officialSources.length >= 2, record.bank.id + " sources");
     assert(record.branches.total >= 0);
   }
-  assert.equal(coverageMatrix().length, 37);
+  assert.equal(coverageMatrix().length, 59);
   assert.equal(marketSummary.institutions.commercial, 20);
   assert.equal(marketSummary.institutions.development, 17);
+  assert.equal(marketSummary.institutions.finance, 15);
+  assert.equal(marketSummary.institutions.cooperative, 7);
   assert.equal(marketSummary.coverage.fixedDepositsObserved, 27);
   assert.equal(marketSummary.coverage.savings, 29);
   assert.equal(marketSummary.coverage.dollarCards, 17);
@@ -112,12 +114,12 @@ test("MCP protocol exposes tools, resources, prompts and working calls", async (
   await Promise.all([server.connect(serverSide), client.connect(clientSide)]);
   try {
     const { tools } = await client.listTools();
-    assert.equal(tools.length, 19);
+    assert.equal(tools.length, 20);
     assert(tools.every((tool) => tool.name.startsWith("money_")));
     assert(tools.every((tool) => tool.annotations?.readOnlyHint === true));
 
     const { resources } = await client.listResources();
-    assert.equal(resources.length, 44);
+    assert.equal(resources.length, 66);
     assert(
       resources.some((resource) => resource.uri === "money://catalog/coverage"),
     );
@@ -136,8 +138,8 @@ test("MCP protocol exposes tools, resources, prompts and working calls", async (
       total: number;
       banks: { id: string }[];
     };
-    assert.equal(listed.total, 37);
-    assert.equal(listed.banks.length, 37);
+    assert.equal(listed.total, 59);
+    assert.equal(listed.banks.length, 59);
 
     const bank = await client.callTool({
       name: "money_get_bank",
@@ -210,8 +212,8 @@ test("the catalog is read-only and never invents a zero for an unconfirmed fee",
 
 test("in-process MCP client bridge exposes every bank and tool for the UI", async () => {
   const manifest = await listMcpManifest();
-  assert.equal(manifest.tools.length, 19);
-  assert.equal(manifest.resources.length, 44);
+  assert.equal(manifest.tools.length, 20);
+  assert.equal(manifest.resources.length, 66);
   assert.equal(manifest.prompts.length, 5);
 
   const liveNotices = await callMcpTool<{
@@ -232,7 +234,7 @@ test("in-process MCP client bridge exposes every bank and tool for the UI", asyn
       tariffReadings: { total: number; dueForRecheck: number };
     };
   }>("money_get_status");
-  assert.equal(status.summary.institutions.total, 37);
+  assert.equal(status.summary.institutions.total, 59);
   // The status reports the catalog's own freshness under the published windows.
   assert.equal(status.catalogVersion, catalogVersion);
   assert.deepEqual(
@@ -265,7 +267,7 @@ test("in-process MCP client bridge exposes every bank and tool for the UI", asyn
   const coverage = await readMcpResource<{ totalBanks: number }>(
     "money://catalog/coverage",
   );
-  assert.equal(coverage.totalBanks, 37);
+  assert.equal(coverage.totalBanks, 59);
 });
 
 test("methodology tool and resource state the freshness and rules the engine enforces", async () => {

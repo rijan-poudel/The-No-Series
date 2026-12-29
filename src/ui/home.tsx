@@ -75,10 +75,7 @@ export function MoneyHome({
 
   const formatRate = (v: string | null) =>
     v ? `${numberText(v, 2)}%` : "Unconfirmed";
-  const formatMoney = (
-    v: string | null,
-    unit: "NPR" | "USD" = "NPR",
-  ) => {
+  const formatMoney = (v: string | null, unit: "NPR" | "USD" = "NPR") => {
     if (!v) return "Unconfirmed";
     const n = Number(v);
     if (n === 0) return "Free";
@@ -112,8 +109,8 @@ export function MoneyHome({
             </span>
           </h1>
           <p className="st-hub-sub">
-            {numberText(bankCount)} banks in Nepal. Official rates &amp; fees,
-            checked {verificationDate(checkedDate)}.
+            {numberText(bankCount)} banks, finance &amp; co-ops in Nepal.
+            Official rates &amp; fees, checked {verificationDate(checkedDate)}.
           </p>
         </section>
 
@@ -314,10 +311,7 @@ export function MoneyHome({
         </section>
 
         {/* Quiet single-row quick links */}
-        <nav
-          aria-label="More tools"
-          className="st-hub-links st-rise st-rise-3"
-        >
+        <nav aria-label="More tools" className="st-hub-links st-rise st-rise-3">
           <Link href={home + "/savings"}>Savings</Link>
           <Link href={home + "/branches"}>Branches</Link>
           <Link href={home + "/resolve"}>NRB Gunaso</Link>

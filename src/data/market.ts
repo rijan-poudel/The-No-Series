@@ -8,7 +8,19 @@ import {
   normalizeBankText,
   registrySource,
   type BankEntry,
+  type BankKind,
 } from "./banks.ts";
+import { institutionMeta } from "./institution-meta.ts";
+import autoObservationsJson from "./auto-observations.json" with { type: "json" };
+import autoSyncStatusJson from "./auto-sync-status.json" with { type: "json" };
+import type {
+  AutoBankObservation,
+  AutoObservationsFile,
+  AutoSyncStatus,
+} from "../editorial/auto-extract.ts";
+
+const autoObservationsData = autoObservationsJson as AutoObservationsFile;
+export const autoSyncStatus = autoSyncStatusJson as AutoSyncStatus;
 import { bankCardSources } from "./bank-card-sources.ts";
 import { bankPublishers } from "./bank-publishers.ts";
 import {
@@ -150,11 +162,16 @@ export type BankCoverage = {
 
 export type BankRecord = BankCoverage & {
   register: {
-    operationDate: string;
+    operationDate: string | null;
     jointOperation: boolean;
-    paidUpCrore: string;
+    paidUpCrore: string | null;
     branchUrl?: string;
   };
+  mobileApp?: string;
+  fonepayQr?: boolean;
+  serviceCenterNote?: string;
+  regulator?: string;
+  autoObservation?: AutoBankObservation;
   officialSources: readonly OfficialSource[];
   fees: readonly NormalizedFee[];
   otherTerms: readonly ServiceTerm[];
@@ -237,11 +254,18 @@ function bankFees(bank: BankEntry): NormalizedFee[] {
 function officialSources(bank: BankEntry): OfficialSource[] {
   const publisher = bankPublishers[bank.id];
   const sources: OfficialSource[] = [
-    {
-      kind: "register",
-      label: sourceCopy("Nepal Rastra Bank register", "नेपाल राष्ट्र बैंकको सूची"),
-      url: registrySource,
-    },
+    ...(bank.kind === "commercial" || bank.kind === "development"
+      ? [
+          {
+            kind: "register" as const,
+            label: sourceCopy(
+              "Nepal Rastra Bank register",
+              "नेपाल राष्ट्र बैंकको सूची",
+            ),
+            url: registrySource,
+          },
+        ]
+      : []),
     {
       kind: publisher.kind === "rates" ? "rates" : publisher.kind,
       label:
@@ -249,7 +273,7 @@ function officialSources(bank: BankEntry): OfficialSource[] {
           ? sourceCopy("Bank interest notices", "बैंकका ब्याजदर सूचना")
           : publisher.kind === "deposits"
             ? sourceCopy("Bank deposit products", "बैंकका निक्षेप योजना")
-            : sourceCopy("Bank website", "बैंकको वेबसाइट"),
+            : sourceCopy("Official website", "आधिकारिक वेबसाइट"),
       url: publisher.url,
     },
   ];
@@ -520,6 +544,8 @@ function coverageFor(bank: BankEntry): BankCoverage {
 
 const records: BankRecord[] = banks.map((bank) => {
   const coverage = coverageFor(bank);
+  const extra = institutionMeta[bank.id];
+  const autoObs = autoObservationsData.observations[bank.id];
   const decodedProducts = [
     coverage.savings.state === "decoded",
     coverage.dollarCards.state === "decoded",
@@ -536,6 +562,13 @@ const records: BankRecord[] = banks.map((bank) => {
         ? { branchUrl: registerDetails[bank.id].branchUrl! }
         : {}),
     },
+    ...(extra?.mobileApp ? { mobileApp: extra.mobileApp } : {}),
+    ...(extra?.fonepayQr ? { fonepayQr: extra.fonepayQr } : {}),
+    ...(extra?.serviceCenterNote
+      ? { serviceCenterNote: extra.serviceCenterNote }
+      : {}),
+    ...(extra?.regulator ? { regulator: extra.regulator } : {}),
+    ...(autoObs ? { autoObservation: autoObs } : {}),
     officialSources: officialSources(bank),
     fees: bankFees(bank),
     otherTerms: serviceTerms[bank.id] ?? [],
@@ -594,6 +627,9 @@ export const marketSummary = {
       .length,
     development: records.filter((record) => record.bank.kind === "development")
       .length,
+    finance: records.filter((record) => record.bank.kind === "finance").length,
+    cooperative: records.filter((record) => record.bank.kind === "cooperative")
+      .length,
   },
   coverage: {
     savings: records.filter((record) => record.savings.state === "decoded")
@@ -646,14 +682,19 @@ export type CostBreakdown = {
   bank: {
     id: string;
     name: string;
-    kind: BankEntry["kind"];
+    kind: BankKind;
     office: Copy;
     area: Copy;
     aliases: string;
-    operationDate: string;
+    operationDate: string | null;
     jointOperation: boolean;
-    paidUpCrore: string;
+    paidUpCrore: string | null;
+    mobileApp?: string;
+    fonepayQr?: boolean;
+    serviceCenterNote?: string;
+    regulator?: string;
   };
+  autoObservation?: AutoBankObservation;
   coverage: {
     savings: BankRecord["savings"];
     fixedDeposits: BankRecord["fixedDeposits"];
@@ -796,7 +837,16 @@ export function costBreakdown(bank: string): CostBreakdown | undefined {
       area: record.bank.area,
       aliases: record.bank.aliases,
       ...record.register,
+      ...(record.mobileApp ? { mobileApp: record.mobileApp } : {}),
+      ...(record.fonepayQr ? { fonepayQr: record.fonepayQr } : {}),
+      ...(record.serviceCenterNote
+        ? { serviceCenterNote: record.serviceCenterNote }
+        : {}),
+      ...(record.regulator ? { regulator: record.regulator } : {}),
     },
+    ...(record.autoObservation
+      ? { autoObservation: record.autoObservation }
+      : {}),
     coverage: {
       savings: record.savings,
       fixedDeposits: record.fixedDeposits,

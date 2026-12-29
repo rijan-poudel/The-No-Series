@@ -91,6 +91,7 @@ export default async function MobileBanking({
   ]);
 
   const kindById = new Map(listed.banks.map((b) => [b.id, b.kind]));
+  const appById = new Map(listed.banks.map((b) => [b.id, b.mobileApp]));
 
   // Each comparison row already carries the bank's readings
   const decodedDetails: MobileDecodedBank[] = data.rows.flatMap((row) => {
@@ -101,6 +102,7 @@ export default async function MobileBanking({
             id: row.id,
             name: row.name,
             kind: kindById.get(row.id) ?? "commercial",
+            mobileApp: appById.get(row.id),
             reading,
           },
         ]
@@ -113,6 +115,7 @@ export default async function MobileBanking({
       id: r.id,
       name: r.name,
       kind: kindById.get(r.id) ?? "development",
+      mobileApp: appById.get(r.id),
     }));
 
   // Everyday usage estimator params

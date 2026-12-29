@@ -49,6 +49,10 @@ export const intakeSources: Record<string, { name: string; url: string }> = {
     name: banks.find((b) => b.id === "rastriya-banijya")!.name,
     url: "https://www.rbb.com.np/storage/photos/14/interestRate/IR_20830801.jpg",
   },
+  narayani: {
+    name: banks.find((b) => b.id === "narayani")!.name,
+    url: "https://ndbl.com.np/product_category/savings/",
+  },
   excel: {
     name: "Excel Development Bank",
     url: "https://edb.com.np/wp-content/uploads/2026/11/Int.-Rate-Sheet-for-Mangsir2083-scaled.jpeg",

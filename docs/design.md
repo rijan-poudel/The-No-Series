@@ -1,6 +1,6 @@
 # Money design direction
 
-The site is an **English-only**, borderless editorial comparison utility for all 37 licensed banks in Nepal (20 Class A commercial banks, 17 Class B development banks) under `/money`.
+The site is an **English-only**, borderless editorial comparison utility for **59 institutions in Nepal** (20 Class A commercial banks, 17 Class B development banks, 15 Class C finance companies, and 7 multi-city cooperatives with mobile banking) under `/money`.
 
 ## Visual language ("Borderless Editorial, Zero Fluff")
 

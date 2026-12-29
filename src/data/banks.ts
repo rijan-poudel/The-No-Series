@@ -272,8 +272,195 @@ const development = [
   ],
 ] as const;
 
+const finance = [
+  [
+    "best-finance",
+    "Best Finance Company",
+    "BFC बेस्ट फाइनान्स",
+    "Kamaladi, Kathmandu",
+    "कमलादी, काठमाडौं",
+  ],
+  [
+    "central-finance",
+    "Central Finance",
+    "CFCL सेन्ट्रल फाइनान्स",
+    "Kupondole, Lalitpur",
+    "कुपण्डोल, ललितपुर",
+  ],
+  [
+    "goodwill-finance",
+    "Goodwill Finance",
+    "GFCL गुडविल फाइनान्स",
+    "Hattisar, Kathmandu",
+    "हात्तीसार, काठमाडौं",
+  ],
+  [
+    "guheshwori-finance",
+    "Guheshwori Merchant Banking & Finance",
+    "GMFIL गुहेश्वरी",
+    "Pulchowk, Lalitpur",
+    "पुल्चोक, ललितपुर",
+  ],
+  [
+    "gurkhas-finance",
+    "Gurkhas Finance",
+    "GUFL गोर्खाज फाइनान्स",
+    "Dillibazar, Kathmandu",
+    "डिल्लीबजार, काठमाडौं",
+  ],
+  [
+    "icfc-finance",
+    "ICFC Finance",
+    "ICFC आइसीएफसी फाइनान्स",
+    "Bhatbhateni, Kathmandu",
+    "भाटभटेनी, काठमाडौं",
+  ],
+  [
+    "janaki-finance",
+    "Janaki Finance",
+    "JFL जानकी फाइनान्स",
+    "Station Road, Janakpurdham, Dhanusha",
+    "जनकपुरधाम, धनुषा",
+    "Madhesh Province",
+    "मधेश प्रदेश",
+  ],
+  [
+    "manjushree-finance",
+    "Manjushree Finance",
+    "MFIL मञ्जुश्री फाइनान्स",
+    "Thapathali, Kathmandu",
+    "थापाथली, काठमाडौं",
+  ],
+  [
+    "multipurpose-finance",
+    "Multipurpose Finance",
+    "MPFL मल्टिपर्पस फाइनान्स",
+    "Vidyapati Chowk, Janakpurdham, Dhanusha",
+    "जनकपुरधाम, धनुषा",
+    "Madhesh Province",
+    "मधेश प्रदेश",
+  ],
+  [
+    "nepal-finance",
+    "Nepal Finance",
+    "NFS नेपाल फाइनान्स",
+    "Kamaladi, Kathmandu",
+    "कमलादी, काठमाडौं",
+  ],
+  [
+    "pokhara-finance",
+    "Pokhara Finance",
+    "PFL पोखरा फाइनान्स",
+    "Newroad, Pokhara, Kaski",
+    "न्युरोड, पोखरा, कास्की",
+  ],
+  [
+    "progressive-finance",
+    "Progressive Finance",
+    "PROFL प्रोग्रेसिभ फाइनान्स",
+    "Tinkune, Kathmandu",
+    "तीनकुने, काठमाडौं",
+  ],
+  [
+    "reliance-finance",
+    "Reliance Finance",
+    "RLFL रिलायन्स फाइनान्स",
+    "Kamaladi, Kathmandu",
+    "कमलादी, काठमाडौं",
+  ],
+  [
+    "samriddhi-finance",
+    "Samriddhi Finance",
+    "SFCL समृद्धि फाइनान्स",
+    "Hetauda, Makwanpur",
+    "हेटौंडा, मकवानपुर",
+  ],
+  [
+    "shree-finance",
+    "Shree Investment & Finance",
+    "SIFC श्री इन्भेस्टमेन्ट फाइनान्स",
+    "Dillibazar, Kathmandu",
+    "डिल्लीबजार, काठमाडौं",
+  ],
+] as const;
+
+const cooperatives = [
+  [
+    "kisan-coop",
+    "Kisan Bahuuddeshiya Sahakari",
+    "Kisan Sahakari Kisan Smart किसान बहुउद्देश्यीय सहकारी",
+    "Lamki, Kailali",
+    "लम्की, कैलाली",
+    "Kailali, Kanchanpur, Doti, Achham, Baitadi, Dadeldhura (Sudurpashchim)",
+    "सुदूरपश्चिम प्रदेश",
+  ],
+  [
+    "vyccu-coop",
+    "VYCCU Savings & Credit Co-op",
+    "Vijaya VYCCU Smart विकु बचत तथा ऋण सहकारी",
+    "Gaindakot, Nawalpur",
+    "गैंडाकोट, नवलपुर",
+    "Nawalpur (Gaindakot, Kawasoti, Devchuli, Madhyabindu)",
+    "नवलपुर",
+  ],
+  [
+    "sahara-coop",
+    "Sahara Nepal SACCOS",
+    "Sahara Smart सहारा नेपाल सहकारी",
+    "Birtamod, Jhapa",
+    "बिर्तामोड, झापा",
+    "Jhapa, Morang, Sunsari, Ilam, Panchthar, Udayapur, Siraha, Saptari",
+    "कोशी र मधेश प्रदेश",
+  ],
+  [
+    "nmc-coop",
+    "NMC Cooperative",
+    "Nepal Multipurpose NMC Smart एनएमसी सहकारी",
+    "Birtamod, Jhapa",
+    "बिर्तामोड, झापा",
+    "Jhapa, Morang, Ilam",
+    "झापा, मोरङ, इलाम",
+  ],
+  [
+    "bindhyabasini-coop",
+    "Bindhyabasini SACCOS",
+    "BISCOL Bindabasini Smart विन्ध्यवासिनी सहकारी",
+    "Banepa, Kavrepalanchowk",
+    "बनेपा, काभ्रेपलाञ्चोक",
+    "Kavrepalanchowk, Kathmandu, Bhaktapur, Lalitpur",
+    "काभ्रे, काठमाडौं उपत्यका",
+  ],
+  [
+    "navajeevan-coop",
+    "Navajeevan Co-operative",
+    "Navajeevan Smart नवजीवन सहकारी",
+    "Dhangadhi, Kailali",
+    "धनगढी, कैलाली",
+    "Kailali, Kanchanpur (Sudurpashchim)",
+    "सुदूरपश्चिम प्रदेश",
+  ],
+  [
+    "mechi-coop",
+    "Mechi Multipurpose Co-op",
+    "Mechi Bahuuddeshiya Mechi Smart मेची बहुउद्देश्यीय सहकारी",
+    "Damak, Jhapa",
+    "दमक, झापा",
+    "Jhapa, Morang, Ilam, Sunsari",
+    "झापा, मोरङ, इलाम, सुनसरी",
+  ],
+] as const;
+
+export type BankKind = "commercial" | "development" | "finance" | "cooperative";
+
+export const bankKindLabels: Record<BankKind, string> = {
+  commercial: "Class A",
+  development: "Class B",
+  finance: "Class C",
+  cooperative: "Co-op",
+};
+
 export const banks = [
-  ...commercial.map(([id, name, aliases, officeEn, officeNe]) => ({
+  ...commercial.map(([id, name, aliases, officeEn]) => ({
     id,
     name,
     aliases,
@@ -281,16 +468,30 @@ export const banks = [
     area: "Nationwide",
     kind: "commercial" as const,
   })),
-  ...development.map(
-    ([id, name, aliases, officeEn, officeNe, areaEn, areaNe]) => ({
-      id,
-      name,
-      aliases,
-      office: officeEn,
-      area: areaEn ?? "Nationwide",
-      kind: "development" as const,
-    }),
-  ),
+  ...development.map(([id, name, aliases, officeEn, , areaEn]) => ({
+    id,
+    name,
+    aliases,
+    office: officeEn,
+    area: areaEn ?? "Nationwide",
+    kind: "development" as const,
+  })),
+  ...finance.map(([id, name, aliases, officeEn, , areaEn]) => ({
+    id,
+    name,
+    aliases,
+    office: officeEn,
+    area: areaEn ?? "Nationwide",
+    kind: "finance" as const,
+  })),
+  ...cooperatives.map(([id, name, aliases, officeEn, , areaEn]) => ({
+    id,
+    name,
+    aliases,
+    office: officeEn,
+    area: areaEn,
+    kind: "cooperative" as const,
+  })),
 ].sort((a, b) => a.name.localeCompare(b.name, "en"));
 export type BankEntry = (typeof banks)[number];
 

@@ -1,0 +1,45 @@
+name: Automated market sync (free auto-deploy)
+on:
+  schedule:
+    # Runs daily at 03:45 UTC (09:30 Nepal time)
+    - cron: "45 3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: auto-market-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Install free PDF, OCR, and headless browser tools
+        run: |
+          sudo apt-get update && sudo apt-get install -y poppler-utils tesseract-ocr tesseract-ocr-eng tesseract-ocr-nep
+          npx --no-install playwright install --with-deps chromium
+      - name: Scan all Class A, B, C & cooperative official pages
+        env:
+          AUTO_SYNC_BROWSER: "1"
+        run: node scripts/sync-market-data.ts
+      - name: Verify data integrity and tests
+        run: npm run typecheck && npm test
+      - name: Commit validated updates (triggers Vercel auto-deploy)
+        run: |
+          if git diff --quiet src/data/auto-observations.json src/data/auto-sync-status.json; then
+            echo "No validated data changes detected."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/auto-observations.json src/data/auto-sync-status.json
+          git commit -m "chore(data): automated official source sync $(date -u +%Y-%m-%d)"
+          git push

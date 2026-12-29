@@ -94,3 +94,13 @@ The report’s `gaps` and job summary identify banks without any complete read c
 When Machhapuchchhre, NMB, Siddhartha or Garima appears in `gaps`, the runner checks Nepal Rastra Bank’s [commercial bank indicators](https://www.nrb.org.np/category/key-financial-indicators/?department=bsd) or [development bank highlights](https://www.nrb.org.np/category/key-financial-highlights/?department=fisd). It follows the first matching report in directory order and records the report link, resolved PDF, hash and unique bank row under `regulatory`. Check the reporting period in the PDF. The scan time is not the period end. A row change can reflect any column, including balance sheet totals.
 
 `missing` lists banks with neither a numeric candidate nor a regulator row. Keep the original `gaps` visible even when `missing` is empty. Regulator rows have separate snapshots and cannot establish customer rates, fees or waivers. A failed lookup retains the previous snapshot. The workflow retries the bank pages on every scheduled scan. Connection diagnostics in the job log describe the first configured page only.
+
+## Automated market sync (free GitHub + Vercel loop)
+
+`.github/workflows/auto-sync.yml` runs `scripts/sync-market-data.ts` daily at 03:45 UTC (09:30 Nepal time) on GitHub Actions' free runner using open-source tools only (bounded HTTPS fetch, Poppler `pdftoppm`/`pdftotext`, Tesseract `eng+nep`, and optional Playwright Chromium for JS-rendered pages). It scans all **59 registered institutions** (`20 Class A`, `17 Class B`, `15 Class C` finance companies, and `7` multi-city cooperatives with mobile banking).
+
+Extraction (`src/editorial/auto-extract.ts`) enforces strict origin allowlists, Devanagari digit normalization, row-level individual-deposit matching, conflict detection, and anti-regression jump guards (`> 3pp` FD or `> 2.5pp` savings swings are flagged `conflicted` rather than overwriting). Previous observations remain as `stale` on transient fetch/WAF failures.
+
+Validated changes are written to `src/data/auto-observations.json` and `src/data/auto-sync-status.json`. The workflow commits and pushes only when those files change, automatically triggering a Vercel hobby deployment with zero manual steps. Automated observations stay distinct from human-reviewed `Verified` data and approved offers (`release.ts` / `money_public`).
+
+Note on Class C exclusions: Capital Merchant Banking & Finance and Nepal Share Markets & Finance are intentionally excluded because NRB lists them as problematic.

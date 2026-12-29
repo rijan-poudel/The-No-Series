@@ -1,0 +1,181 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  analyzeDocumentLines,
+  extractEffectiveLabel,
+  extractFd12Candidate,
+  extractFromHtmlTables,
+  extractMobileAnnualFeeCandidate,
+  extractSavingsCandidate,
+  findLatestRateMediaUrl,
+  parseHtmlTables,
+  stripHtmlToLines,
+} from "../src/editorial/auto-extract.ts";
+
+test("stripHtmlToLines removes scripts and converts Nepali digits", () => {
+  const lines = stripHtmlToLines(
+    "<script>var x=99;</script><table><tr><td>Normal Saving</td><td>३.५०%</td></tr></table>",
+  );
+  assert.ok(lines.some((l) => l.includes("3.50%")));
+  assert.ok(!lines.some((l) => l.includes("var x")));
+});
+
+test("auto extractor parses unambiguous 12m FD, savings, and free mobile fee", () => {
+  const lines = [
+    "Interest Rates Effective from 1 Mangsir 2083",
+    "Normal Saving Account | 2.75%",
+    "Fixed Deposit - Individual",
+    "1 Year | 4.25%",
+    "Mobile Banking Annual Renewal | Free",
+  ];
+  assert.equal(extractEffectiveLabel(lines), "1 Mangsir 2083");
+  assert.equal(extractFd12Candidate(lines).metric?.value, "4.25");
+  assert.equal(extractSavingsCandidate(lines).metric?.value, "2.75");
+  assert.equal(extractMobileAnnualFeeCandidate(lines)?.value, "0");
+});
+
+test("auto extractor flags conflicts and rejects implausible jumps", () => {
+  const conflicted = extractFd12Candidate([
+    "Fixed Deposit Individual",
+    "1 Year | 4.25%",
+    "1 Year | 5.75%",
+  ]);
+  assert.equal(conflicted.metric, null);
+  assert.deepEqual(conflicted.conflictValues, ["4.25", "5.75"]);
+
+  const jumped = analyzeDocumentLines({
+    bankId: "test-bank",
+    sourceUrl: "https://example.com/rates",
+    checkedOn: "2026-12-29",
+    bytes: Buffer.from("test"),
+    reader: "html",
+    lines: ["Fixed Deposit Individual", "1 Year | 12.50%"],
+    previous: {
+      bankId: "test-bank",
+      sourceUrl: "https://example.com/rates",
+      checkedOn: "2026-12-28",
+      status: "auto-observed",
+      reader: "html",
+      fd12: {
+        value: "4.25",
+        unit: "%",
+        locator: "row",
+        excerpt: "1 Year | 4.25%",
+      },
+    },
+  });
+  assert.equal(jumped.status, "conflicted");
+  assert.equal(jumped.fd12, undefined);
+});
+
+test("auto extractor rejects real-world false positives and reads bare decimal cells", () => {
+  // Reject "3 Months to Below 1 Year" (NMB catch)
+  assert.equal(
+    extractFd12Candidate([
+      "Fixed Deposit Individual",
+      "| 3 Months to Below 1 Year | | 2.75% |",
+    ]).metric,
+    null,
+  );
+
+  // Reject marketing prose (Sahara catch)
+  assert.equal(
+    extractSavingsCandidate([
+      "Earn competitive interest on your regular savings with flexible deposit amounts, easy withdrawals, and free passbook. Rates up to 9% p.a.",
+    ]).metric,
+    null,
+  );
+
+  // Reject coupon/formula lines (Nepal Bank catch)
+  assert.equal(
+    extractFd12Candidate([
+      "Fixed Deposit Individual",
+      "| Coupon Rate + 1.00 or 1 year Fixed Deposit rate, whichever is higher | 5.00% |",
+    ]).metric,
+    null,
+  );
+
+  // Accept bare decimal rates inside pipe-delimited table rows (Nabil / Garima / Mach catch)
+  assert.equal(
+    extractSavingsCandidate([
+      "| 11 | | General Savings Account | | 500 | | 2.75 |",
+    ]).metric?.value,
+    "2.75",
+  );
+  assert.equal(
+    extractSavingsCandidate(["| Normal Saving | | 2.75 |"]).metric?.value,
+    "2.75",
+  );
+
+  // Strip leading colon from effective dates (Nabil catch)
+  assert.equal(
+    extractEffectiveLabel(["Effective From : 1st Poush 2083"]),
+    "1st Poush 2083",
+  );
+
+  // Ignore old archive/banner dates (Garima 2021 catch)
+  assert.equal(
+    extractEffectiveLabel([
+      "Published 11th Feb, 2021",
+      "Effective from Poush 01, 2083",
+    ]),
+    "Poush 01, 2083",
+  );
+  assert.equal(extractEffectiveLabel(["11th Feb, 2021"]), undefined);
+});
+
+test("column-aware HTML table parser picks Individual column over Remittance and Institutional", () => {
+  const html = `
+    <h2>Fixed Deposit Rates</h2>
+    <table>
+      <tr><th>Particulars</th><th>Individual</th><th>Individual (Remit)</th><th>Institutional</th></tr>
+      <tr><td>12 Months to Below 24 Months</td><td>3.50%</td><td>4.50%</td><td>2.80%</td></tr>
+    </table>
+    <table>
+      <tr><td>Normal Saving</td><td>2.75%</td></tr>
+    </table>
+  `;
+  const parsed = extractFromHtmlTables(parseHtmlTables(html), "Poush 01, 2083");
+  assert.equal(parsed.fd12.metric?.value, "3.50");
+  assert.equal(parsed.savings.metric?.value, "2.75");
+
+  // Ignore calendars, thumbnails, and old 2079 PDFs when picking latest media
+  assert.equal(
+    findLatestRateMediaUrl(
+      `<a href="/EBL-E-Calendar-2083.pdf">cal</a>
+       <a href="/interest-rate-poush-2079.pdf">old</a>
+       <img src="/uploads/2026/12/Interest-Rate-2083-Poush-683x1024.jpg">
+       <img src="/uploads/2026/12/Interest-Rate-2083-Poush.jpg">`,
+      "https://example.com.np/",
+    ),
+    "https://example.com.np/uploads/2026/12/Interest-Rate-2083-Poush.jpg",
+  );
+});
+
+test("excludes 'Above 1 Year' rows and handles preceding FCY notes (Sangrila / Nepal SBI / Reliance)", () => {
+  const sangrilaHtml = `
+    <h2>Fixed Deposit (Individual)</h2>
+    <table>
+      <tr><th>Saving Deposits</th><th>Interest Rate</th></tr>
+      <tr><td>Above 6 Months to 1 Year</td><td>3.00%</td></tr>
+      <tr><td>Above 1 Year to 3 Years</td><td>3.25%</td></tr>
+    </table>
+  `;
+  assert.equal(
+    extractFromHtmlTables(parseHtmlTables(sangrilaHtml)).fd12.metric?.value,
+    "3.00",
+  );
+
+  const sbiHtml = `
+    <p>FCY Interest Rate USD 1.50% EUR 0.25%</p>
+    <table>
+      <tr><th>Duration</th><th>Individuals</th><th>Institutions</th></tr>
+      <tr><td>≥ 6 months and &lt; 1 year</td><td>3.00%</td><td>2.75%</td></tr>
+      <tr><td>≥ 1 year and &lt; 2 years</td><td>3.20%</td><td>2.75%</td></tr>
+    </table>
+  `;
+  assert.equal(
+    extractFromHtmlTables(parseHtmlTables(sbiHtml)).fd12.metric?.value,
+    "3.20",
+  );
+});

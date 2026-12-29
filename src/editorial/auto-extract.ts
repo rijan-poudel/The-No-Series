@@ -1,0 +1,775 @@
+import { createHash } from "node:crypto";
+
+export type AutoStatus =
+  "auto-observed" | "conflicted" | "missing" | "unavailable" | "stale";
+
+export type AutoExtractedMetric = {
+  value: string;
+  unit: "%" | "NPR";
+  locator: string;
+  excerpt: string;
+  effectiveLabel?: string;
+};
+
+export type AutoBankObservation = {
+  bankId: string;
+  sourceUrl: string;
+  checkedOn: string;
+  contentHash?: string;
+  status: AutoStatus;
+  reader: "html" | "pdf" | "image" | "browser" | "none";
+  effectiveLabel?: string;
+  fd12?: AutoExtractedMetric | null;
+  savings?: AutoExtractedMetric | null;
+  mobileAnnualNpr?: AutoExtractedMetric | null;
+  latestMediaUrl?: string;
+  note?: string;
+  conflictValues?: string[];
+  previousFd12?: string;
+  previousSavings?: string;
+};
+
+export type AutoObservationsFile = {
+  schemaVersion: 1;
+  lastRunAt: string | null;
+  runner: string;
+  observations: Record<string, AutoBankObservation>;
+};
+
+export type AutoSyncStatus = {
+  schemaVersion: 1;
+  lastRunAt: string | null;
+  lastSuccessAt: string | null;
+  totalInstitutions: number;
+  scanned: number;
+  observed: number;
+  conflicted: number;
+  unavailable: number;
+  changesDetected: number;
+  freeStack: true;
+  note: string;
+};
+
+const DEVANAGARI_DIGITS = "०१२३४५६७८९";
+export function normalizeDigits(input: string): string {
+  return input.replace(/[०-९]/g, (ch) => String(DEVANAGARI_DIGITS.indexOf(ch)));
+}
+
+function decodeEntities(raw: string): string {
+  return raw
+    .replace(/&nbsp;|&#160;/gi, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&#x25;|&percnt;/gi, "%")
+    .replace(/&ge;|&#8805;/gi, "≥")
+    .replace(/&le;|&#8804;/gi, "≤")
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&quot;/gi, '"');
+}
+
+function stripTags(raw: string): string {
+  return normalizeDigits(
+    decodeEntities(raw.replace(/<[^>]+>/g, " "))
+      .replace(/\s+/g, " ")
+      .trim(),
+  );
+}
+
+export function stripHtmlToLines(html: string): string[] {
+  const cleaned = html
+    .replace(
+      /<!--[\s\S]*?-->|<(script|style|noscript|svg|template)\b[^>]*>[\s\S]*?<\/\1>/gi,
+      " ",
+    )
+    .replace(/<\/?(?:tr|p|div|li|br|h[1-6]|section|article)\b[^>]*>/gi, "\n")
+    .replace(/<\/?(?:td|th)\b[^>]*>/gi, " | ");
+
+  return normalizeDigits(decodeEntities(cleaned.replace(/<[^>]*>/g, " ")))
+    .split(/[\r\n\f]+/)
+    .map((line) =>
+      line
+        .replace(/\s+/g, " ")
+        .replace(/(?:\|\s*){2,}/g, "| ")
+        .replace(/^\|\s*|\s*\|$/g, "")
+        .trim(),
+    )
+    .filter((line) => line.length >= 4 && line.length <= 420);
+}
+
+export type ParsedTable = {
+  heading: string;
+  rows: string[][];
+};
+
+/**
+ * Parses HTML <table> blocks preserving exact row/column structure and nearby heading context.
+ */
+export function parseHtmlTables(html: string): ParsedTable[] {
+  const cleaned = html.replace(
+    /<!--[\s\S]*?-->|<(script|style|noscript|svg|template)\b[^>]*>[\s\S]*?<\/\1>/gi,
+    " ",
+  );
+  const tables: ParsedTable[] = [];
+  for (const match of cleaned.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/gi)) {
+    const start = match.index ?? 0;
+    const before = stripTags(cleaned.slice(Math.max(0, start - 500), start));
+    const heading = before.slice(-180);
+    const rows: string[][] = [];
+    for (const [, tr] of match[1].matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
+      const cells = [
+        ...tr.matchAll(/<(?:td|th)\b[^>]*>([\s\S]*?)<\/(?:td|th)>/gi),
+      ]
+        .map((m) => stripTags(m[1]))
+        .filter((cell) => cell.length > 0);
+      if (cells.length >= 2) rows.push(cells);
+    }
+    if (rows.length >= 1) tables.push({ heading, rows });
+  }
+  return tables;
+}
+
+const BS_MONTHS =
+  "(?:baisakh|baishakh|jestha|ashar|ashadh|shrawan|bhadra|asoj|ashoj|kartik|mangsir|mangshir|mansir|poush|paush|push|magh|falgun|chaitra)";
+const EN_MONTHS =
+  "(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)";
+
+const EFFECTIVE_DATE_PATTERNS = [
+  new RegExp(
+    `(?:effective|applicable|with effect from|w\\.e\\.f\\.?|revised on)\\s*(?:from|date)?\\s*[:\\-–]*\\s*([^|;,]{4,52}\\b(?:20\\d{2})\\b)`,
+    "i",
+  ),
+  new RegExp(
+    `\\b(?:\\d{1,2}(?:st|nd|rd|th)?\\s+)?${BS_MONTHS}\\s*(?:\\d{1,2},?\\s*)?208\\d\\b`,
+    "i",
+  ),
+  new RegExp(`\\b\\d{1,2}(?:st|nd|rd|th)?\\s+${EN_MONTHS},?\\s+202\\d\\b`, "i"),
+  new RegExp(`\\b${EN_MONTHS}\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+202\\d\\b`, "i"),
+];
+
+export function extractEffectiveLabel(
+  lines: readonly string[],
+): string | undefined {
+  const isRecentYear = (label: string) => {
+    const ad = label.match(/\b(20\d{2})\b/);
+    if (ad && Number(ad[1]) < 2025) return false;
+    const bs = label.match(/\b(20[78]\d)\b/);
+    if (bs && Number(bs[1]) < 2082) return false;
+    return true;
+  };
+  const cleanLabel = (raw: string) =>
+    raw
+      .replace(/^[:\s\-–,(]+/, "")
+      .replace(/\b(?:from|date)\b\s*/i, "")
+      .replace(/[()]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  for (const line of lines.slice(0, 220)) {
+    const explicit = line.match(EFFECTIVE_DATE_PATTERNS[0]);
+    if (explicit) {
+      const label = cleanLabel(explicit[1] ?? explicit[0]);
+      if (label.length >= 6 && label.length <= 60 && isRecentYear(label)) {
+        return label;
+      }
+    }
+  }
+  for (const line of lines.slice(0, 220)) {
+    if (
+      /\b(?:news|tender|vacancy|blog|post|published|established|since|copyright|©|base\s*rate)\b/i.test(
+        line,
+      )
+    ) {
+      continue;
+    }
+    for (const pattern of EFFECTIVE_DATE_PATTERNS.slice(1)) {
+      const match = line.match(pattern);
+      if (match) {
+        const label = cleanLabel(match[1] ?? match[0]);
+        if (label.length >= 6 && label.length <= 60 && isRecentYear(label)) {
+          return label;
+        }
+      }
+    }
+  }
+  return undefined;
+}
+
+const PERCENT_PATTERN = /\b(\d{1,2}(?:\.\d{1,2})?)\s*%/g;
+const EXCLUDE_RATE_LINE =
+  /loan|credit|overdraft|base\s*rate|spread|margin|staff|penalty|penal|late\s*fee|premium|discount|cash\s*back|tax|tds|vat|service\s*charge|commission|renewal|issuance|reload|usd|dollar|eur|gbp|aud|inr|jpy|cny|foreign|fc(?:y)?\b|coupon|whichever|\bplus\b|\+|recurring|corporate|remittance|remit\b|lumsum|lump\s*sum/i;
+const EXCLUDE_MARKETING =
+  /\b(?:earn|competitive|attractive|enjoy|flexible|starting\s*from|up\s*to|apply\s*now|open\s*now|free\s*passbook|easy\s*withdrawals?)\b/i;
+
+function validPercent(raw: string, min: number, max: number): number | null {
+  const num = Number(raw);
+  if (!Number.isFinite(num) || num < min || num > max) return null;
+  return num;
+}
+
+function parseCellRate(cell: string, min: number, max: number): number | null {
+  const trimmed = cell.replace(/p\.?a\.?/gi, "").trim();
+  const pct = trimmed.match(/^(\d{1,2}(?:\.\d{1,2})?)\s*%$/);
+  if (pct) return validPercent(pct[1], min, max);
+  if (/^\d{1,2}\.\d{1,2}$/.test(trimmed))
+    return validPercent(trimmed, min, max);
+  return null;
+}
+
+function uniqueSorted(values: number[]): number[] {
+  return [...new Set(values.map((v) => Number(v.toFixed(2))))].sort(
+    (a, b) => a - b,
+  );
+}
+
+function isBelowOneYear(text: string): boolean {
+  return /\b(?:below|less\s*than|under|before)\s*(?:1\s*year|one\s*year|12\s*months?)\b/i.test(
+    text,
+  );
+}
+
+function isAboveOneYear(text: string): boolean {
+  return /\b(?:above|over|more\s*than|exceeding)\s*(?:1\s*year|1\s*years|one\s*year|12\s*months?)\b/i.test(
+    text,
+  );
+}
+
+function matchesOneYearTerm(text: string): boolean {
+  if (isBelowOneYear(text) || isAboveOneYear(text)) return false;
+  return (
+    /≥\s*1\s*year\s*and\s*<\s*2\s*years?/i.test(text) ||
+    /\b(?:1\s*year\b|one\s*year\b|12\s*months?\b|12\s*m\b|upto\s*1\s*year|up\s*to\s*1\s*year|3\s*months?\s*(?:to|[-–]|upto|up\s*to)\s*(?:1\s*year|12\s*months?|below\s*2\s*years?|2\s*years?|3\s*years?|5\s*years?)|6\s*months?\s*(?:to|[-–]|upto|up\s*to)\s*(?:1\s*year|12\s*months?|below\s*2\s*years?|2\s*years?|3\s*years?)|above\s*6\s*months?\s*(?:to|[-–])\s*(?:1\s*year|12\s*months?)|1\s*year\s*(?:to|[-–]|upto|up\s*to)\s*(?:below\s*2|2\s*years?|3\s*years?|5\s*years?)|12\s*months?\s*(?:to|[-–])\s*(?:below\s*24|24\s*months?))/i.test(
+      text,
+    )
+  );
+}
+
+function extractRowRates(line: string, min: number, max: number): number[] {
+  const explicit = [...line.matchAll(PERCENT_PATTERN)]
+    .map((m) => validPercent(m[1], min, max))
+    .filter((n): n is number => n !== null);
+  if (explicit.length > 0) return explicit;
+  if (!line.includes("|")) return [];
+  return line
+    .split("|")
+    .map((c) => parseCellRate(c, min, max))
+    .filter((n): n is number => n !== null);
+}
+
+/**
+ * Column-aware extraction across parsed HTML <table> blocks!
+ * Reads header rows (`Individual`, `Institution`, `Remittance`, `Savings`) so multi-column
+ * Nepali bank tables resolve to the EXACT individual NPR rate column without guessing.
+ */
+export function extractFromHtmlTables(
+  tables: readonly ParsedTable[],
+  effectiveLabel?: string,
+): {
+  fd12: { metric: AutoExtractedMetric | null; conflictValues?: string[] };
+  savings: { metric: AutoExtractedMetric | null; conflictValues?: string[] };
+} {
+  const fdCandidates: { rate: number; excerpt: string; score: number }[] = [];
+  const savCandidates: { rate: number; excerpt: string; score: number }[] = [];
+
+  for (const table of tables) {
+    // Check the table's OWN first header row (not stray text from the previous table!)
+    // so Nepal SBI's NPR FD table (preceded by an FCY note) and Reliance's FD table
+    // (preceded by a "+1% remittance" footnote) are NOT wrongly discarded!
+    const firstRowText = table.rows[0]?.join(" | ") ?? "";
+    if (
+      /\bfcy\b|foreign\s*currency|\busd\b|\beur\b|\bgbp\b|\baud\b|loan\s*products?|credit\s*products?|emi\s*products?|base\s*rate|spread\s*rate|lending\s*interest/i.test(
+        firstRowText,
+      )
+    ) {
+      continue;
+    }
+    const tableContext = table.heading + " " + firstRowText;
+    // Skip tables whose heading is strictly loans/lending (and contains no deposit mention)
+    if (
+      /\b(?:loan\s*rates?|lending\s*interest|emi\s*product|credit\s*product)\b/i.test(
+        table.heading,
+      ) &&
+      !/deposit|saving/i.test(tableContext)
+    ) {
+      continue;
+    }
+
+    let individualCol = -1;
+    let institutionalOnlySection = false;
+    let individualSection = /individual|personal/i.test(tableContext);
+    let fdSection =
+      /fixed\s*deposit|term\s*deposit|मुद्दती|periodic\s*savings/i.test(
+        tableContext,
+      );
+    let remittanceSection = false;
+
+    for (const row of table.rows) {
+      const joined = row.join(" | ");
+      // Detect sub-headers inside multi-section tables (like Nepal Bank / ADBL / Nabil / NMB)
+      if (
+        /^[\d.]*\s*\|?\s*(?:institutional|institution)\b/i.test(joined) &&
+        !/individual/i.test(joined)
+      ) {
+        institutionalOnlySection = true;
+        individualSection = false;
+        continue;
+      }
+      if (
+        /remittance|remit\b/i.test(joined) &&
+        !/individual/i.test(joined) &&
+        !/\d\.\d{2}/.test(joined)
+      ) {
+        remittanceSection = true;
+        continue;
+      }
+      if (/fcy\s*fixed|foreign\s*currency/i.test(joined)) {
+        fdSection = false;
+        continue;
+      }
+      if (
+        /fixed\s*deposit|term\s*deposit|मुद्दती/i.test(joined) &&
+        row.length <= 4 &&
+        !/\d\.\d{2}/.test(joined)
+      ) {
+        fdSection = true;
+        institutionalOnlySection = false;
+        remittanceSection = false;
+      }
+
+      // Detect column header row: e.g. ["Duration", "Individuals", "Institutions"]
+      const hasRateInRow = row.some((c) => parseCellRate(c, 0.5, 18) !== null);
+      if (
+        !hasRateInRow &&
+        row.some((c) => /\bindividual/i.test(c) && !/remit/i.test(c))
+      ) {
+        const idx = row.findIndex(
+          (c) =>
+            /\bindividual/i.test(c) &&
+            !/remit|institutional|corporate/i.test(c),
+        );
+        if (idx >= 0) {
+          individualCol = idx;
+          individualSection = true;
+          institutionalOnlySection = false;
+          remittanceSection = false;
+        }
+        continue;
+      }
+
+      if (EXCLUDE_MARKETING.test(joined)) continue;
+
+      // 1. Savings detection (general / normal / ordinary savings)
+      // Exclude "call/remittance/fixed" rows, NOT whole tables just because a heading mentions them.
+      if (
+        !EXCLUDE_RATE_LINE.test(joined) &&
+        !/fixed\s*deposit|call\s*deposit|current\s*account/i.test(joined) &&
+        /\b(?:normal|general|ordinary|samanya)\s*(?:saving|savings|bachat)\b/i.test(
+          joined,
+        )
+      ) {
+        const rateCells = row
+          .map((c) => parseCellRate(c, 0.5, 12.0))
+          .filter((n): n is number => n !== null);
+        if (rateCells.length === 1) {
+          savCandidates.push({
+            rate: rateCells[0],
+            excerpt: joined.slice(0, 200),
+            score: /normal|general/i.test(joined) ? 2 : 1,
+          });
+        }
+      }
+
+      // 2. Fixed Deposit 12-month individual NPR detection
+      if (institutionalOnlySection || remittanceSection) continue;
+      if (/institutional/i.test(joined) && !/individual/i.test(joined))
+        continue;
+      if (
+        /loan|credit|overdraft|base\s*rate|spread|coupon|whichever|lumsum|lump\s*sum|remit/i.test(
+          joined,
+        )
+      ) {
+        continue;
+      }
+      if (/fcy\b|foreign\s*currency|usd|eur|gbp/i.test(joined)) continue;
+      if (
+        !fdSection &&
+        !/fixed\s*deposit|\bfd\b|periodic\s*savings|≥\s*1\s*year/i.test(joined)
+      ) {
+        continue;
+      }
+      if (!matchesOneYearTerm(joined)) continue;
+
+      let chosenRate: number | null = null;
+      let score = 1;
+
+      // Case A: Exact column index from table header (most reliable!)
+      if (individualCol >= 0 && individualCol < row.length) {
+        const colRate = parseCellRate(row[individualCol], 1.0, 18.0);
+        if (colRate !== null) {
+          chosenRate = colRate;
+          score = 4;
+        }
+      }
+
+      // Case B: Single unambiguous rate cell in row (skipping remittance rows)
+      if (chosenRate === null) {
+        const rates = row
+          .map((c) => parseCellRate(c, 1.0, 18.0))
+          .filter((n): n is number => n !== null);
+        if (rates.length === 1) {
+          chosenRate = rates[0];
+          const isExplicitInd = /individual/i.test(joined) || individualSection;
+          score = isExplicitInd ? 3 : 1;
+        }
+      }
+
+      if (chosenRate !== null) {
+        if (/\b1\s*year\b|\b12\s*month/i.test(joined)) score += 1;
+        if (/cumulative/i.test(joined)) score -= 1;
+        fdCandidates.push({
+          rate: chosenRate,
+          excerpt: joined.slice(0, 200),
+          score,
+        });
+      }
+    }
+  }
+
+  const pickBest = (
+    items: { rate: number; excerpt: string; score: number }[],
+    locator: string,
+  ): { metric: AutoExtractedMetric | null; conflictValues?: string[] } => {
+    if (!items.length) return { metric: null };
+    const top = Math.max(...items.map((x) => x.score));
+    const best = items.filter((x) => x.score === top);
+    const distinct = uniqueSorted(best.map((x) => x.rate));
+    if (distinct.length > 1) {
+      return {
+        metric: null,
+        conflictValues: distinct.map((v) => v.toFixed(2)),
+      };
+    }
+    return {
+      metric: {
+        value: distinct[0].toFixed(2),
+        unit: "%",
+        locator,
+        excerpt: best[0].excerpt,
+        ...(effectiveLabel ? { effectiveLabel } : {}),
+      },
+    };
+  };
+
+  return {
+    fd12: pickBest(
+      fdCandidates,
+      "Auto-extracted 12m individual NPR FD table row",
+    ),
+    savings: pickBest(
+      savCandidates,
+      "Auto-extracted general savings table row",
+    ),
+  };
+}
+
+export function extractFd12Candidate(
+  lines: readonly string[],
+  effectiveLabel?: string,
+): { metric: AutoExtractedMetric | null; conflictValues?: string[] } {
+  const matches: { rate: number; line: string; score: number }[] = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (EXCLUDE_RATE_LINE.test(line) || EXCLUDE_MARKETING.test(line)) continue;
+    if (!matchesOneYearTerm(line)) continue;
+
+    const context = lines.slice(Math.max(0, i - 8), i + 1).join(" ");
+    const hasFdContext =
+      /fixed\s*deposit|\bfd\b|term\s*deposit|मुद्दती|periodic\s*savings/i.test(
+        context,
+      );
+    if (!hasFdContext) continue;
+    const isIndividual = /individual|personal|general|normal/i.test(context);
+    if (/institutional/i.test(line) && !/individual/i.test(line)) continue;
+
+    const rates = extractRowRates(line, 1.0, 18.0);
+    if (rates.length !== 1) continue;
+
+    const score =
+      (isIndividual ? 2 : 1) +
+      (/\b1\s*year\b|\b12\s*month/i.test(line) ? 1 : 0) +
+      (line.includes("|") ? 1 : 0);
+    matches.push({ rate: rates[0], line, score });
+  }
+
+  if (!matches.length) return { metric: null };
+  const maxScore = Math.max(...matches.map((m) => m.score));
+  const best = matches.filter((m) => m.score === maxScore);
+  const distinct = uniqueSorted(best.map((m) => m.rate));
+
+  if (distinct.length > 1) {
+    return {
+      metric: null,
+      conflictValues: distinct.map((v) => v.toFixed(2)),
+    };
+  }
+
+  return {
+    metric: {
+      value: distinct[0].toFixed(2),
+      unit: "%",
+      locator: "Auto-extracted 12m individual NPR FD row",
+      excerpt: best[0].line.slice(0, 200),
+      ...(effectiveLabel ? { effectiveLabel } : {}),
+    },
+  };
+}
+
+export function extractSavingsCandidate(
+  lines: readonly string[],
+  effectiveLabel?: string,
+): { metric: AutoExtractedMetric | null; conflictValues?: string[] } {
+  const matches: { rate: number; line: string }[] = [];
+
+  for (const line of lines) {
+    if (EXCLUDE_RATE_LINE.test(line) || EXCLUDE_MARKETING.test(line)) continue;
+    if (/fixed\s*deposit|call\s*deposit|current\s*account/i.test(line))
+      continue;
+    const isGeneralSaving =
+      /\b(?:normal|general|ordinary|samanya|regular)\s*(?:saving|savings|bachat)\b/i.test(
+        line,
+      );
+    if (!isGeneralSaving) continue;
+
+    const rates = extractRowRates(line, 0.5, 12.0);
+    if (rates.length === 1) {
+      matches.push({ rate: rates[0], line });
+    }
+  }
+
+  if (!matches.length) return { metric: null };
+  const distinct = uniqueSorted(matches.map((m) => m.rate));
+  if (distinct.length > 1) {
+    return {
+      metric: null,
+      conflictValues: distinct.map((v) => v.toFixed(2)),
+    };
+  }
+  return {
+    metric: {
+      value: distinct[0].toFixed(2),
+      unit: "%",
+      locator: "Auto-extracted general savings row",
+      excerpt: matches[0].line.slice(0, 200),
+      ...(effectiveLabel ? { effectiveLabel } : {}),
+    },
+  };
+}
+
+export function extractMobileAnnualFeeCandidate(
+  lines: readonly string[],
+): AutoExtractedMetric | null {
+  for (const line of lines) {
+    if (EXCLUDE_MARKETING.test(line)) continue;
+    if (
+      !/mobile\s*banking|m[-\s]?banking|smart\s*banking|app\s*renewal/i.test(
+        line,
+      )
+    )
+      continue;
+    if (!/annual|per\s*year|\/yr|yearly|renewal|subscription/i.test(line))
+      continue;
+    if (/international|abroad|roaming|foreign|sms\s*only|corporate/i.test(line))
+      continue;
+
+    const nprMatches = [
+      ...line.matchAll(/(?:npr|rs\.?)\s*([0-9][0-9,]{0,4})\b/gi),
+    ];
+    if (nprMatches.length > 1) continue;
+
+    if (nprMatches.length === 0 && /\b(?:free|nil|zero)\b/i.test(line)) {
+      return {
+        value: "0",
+        unit: "NPR",
+        locator: "Auto-extracted mobile banking annual fee",
+        excerpt: line.slice(0, 200),
+      };
+    }
+
+    if (nprMatches.length === 1) {
+      const value = Number(nprMatches[0][1].replace(/,/g, ""));
+      if (Number.isInteger(value) && value >= 0 && value <= 5000) {
+        return {
+          value: String(value),
+          unit: "NPR",
+          locator: "Auto-extracted mobile banking annual fee",
+          excerpt: line.slice(0, 200),
+        };
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Finds the newest direct official interest-rate PDF/JPG/PNG URL referenced on a page.
+ */
+export function findLatestRateMediaUrl(
+  html: string,
+  baseUrl: string,
+): string | undefined {
+  const candidates = [
+    ...html.matchAll(
+      /(?:href|src)=["']([^"']*(?:poush|paush|mangsir|mangshir|2083|interest[\s_-]*rate|ir_2083)[^"']*\.(?:pdf|jpe?g|png))["']/gi,
+    ),
+  ]
+    .map((m) => m[1])
+    .filter(
+      (u) =>
+        !/(?:icon|header|banner|logo|3d|thumb|calendar|207\d|208[01]|-\d{2,4}x\d{2,4}\.)/i.test(
+          u,
+        ),
+    );
+  if (!candidates.length) return undefined;
+  const preferred =
+    candidates.find((u) => /poush|paush|20830901|2026\/12/i.test(u)) ??
+    candidates.find((u) => /mangsir|20830801|2026\/11/i.test(u)) ??
+    candidates[0];
+  try {
+    return new URL(preferred.replace(/&amp;/gi, "&"), baseUrl).href;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Anti-regression guard: flags implausible single-run jumps as conflicted
+ * instead of silently overwriting the last known observation.
+ */
+export function analyzeDocumentLines(input: {
+  bankId: string;
+  sourceUrl: string;
+  checkedOn: string;
+  bytes: Buffer;
+  lines: readonly string[];
+  rawHtml?: string;
+  reader: AutoBankObservation["reader"];
+  previous?: AutoBankObservation;
+}): AutoBankObservation {
+  const contentHash = createHash("sha256").update(input.bytes).digest("hex");
+  const effectiveLabel = extractEffectiveLabel(input.lines);
+  const latestMediaUrl = input.rawHtml
+    ? findLatestRateMediaUrl(input.rawHtml, input.sourceUrl)
+    : undefined;
+
+  // Prefer column-aware HTML <table> parser when rawHtml is available!
+  const tableRes = input.rawHtml
+    ? extractFromHtmlTables(parseHtmlTables(input.rawHtml), effectiveLabel)
+    : null;
+  const fd =
+    tableRes?.fd12.metric || tableRes?.fd12.conflictValues
+      ? tableRes.fd12
+      : extractFd12Candidate(input.lines, effectiveLabel);
+  const sav =
+    tableRes?.savings.metric || tableRes?.savings.conflictValues
+      ? tableRes.savings
+      : extractSavingsCandidate(input.lines, effectiveLabel);
+  const mobile = extractMobileAnnualFeeCandidate(input.lines);
+
+  const conflicts: string[] = [];
+  if (fd.conflictValues?.length) {
+    conflicts.push(
+      `12m FD candidates disagree: ${fd.conflictValues.join("%, ")}%`,
+    );
+  }
+  if (sav.conflictValues?.length) {
+    conflicts.push(
+      `Savings candidates disagree: ${sav.conflictValues.join("%, ")}%`,
+    );
+  }
+
+  let safeFd = fd.metric;
+  if (safeFd && input.previous?.fd12) {
+    const delta = Math.abs(
+      Number(safeFd.value) - Number(input.previous.fd12.value),
+    );
+    if (delta > 3.0) {
+      conflicts.push(
+        `12m FD jumped ${delta.toFixed(2)}pp (${input.previous.fd12.value}% -> ${safeFd.value}%)`,
+      );
+      safeFd = null;
+    }
+  }
+
+  let safeSav = sav.metric;
+  if (safeSav && input.previous?.savings) {
+    const delta = Math.abs(
+      Number(safeSav.value) - Number(input.previous.savings.value),
+    );
+    if (delta > 2.5) {
+      conflicts.push(
+        `Savings jumped ${delta.toFixed(2)}pp (${input.previous.savings.value}% -> ${safeSav.value}%)`,
+      );
+      safeSav = null;
+    }
+  }
+
+  if (conflicts.length > 0 && !safeFd && !safeSav && !mobile) {
+    return {
+      bankId: input.bankId,
+      sourceUrl: input.sourceUrl,
+      checkedOn: input.checkedOn,
+      contentHash,
+      status: "conflicted",
+      reader: input.reader,
+      effectiveLabel,
+      ...(latestMediaUrl ? { latestMediaUrl } : {}),
+      note: conflicts.join("; "),
+      conflictValues: conflicts,
+      previousFd12: input.previous?.fd12?.value,
+      previousSavings: input.previous?.savings?.value,
+    };
+  }
+
+  if (!safeFd && !safeSav && !mobile) {
+    return {
+      bankId: input.bankId,
+      sourceUrl: input.sourceUrl,
+      checkedOn: input.checkedOn,
+      contentHash,
+      status: "missing",
+      reader: input.reader,
+      effectiveLabel,
+      ...(latestMediaUrl ? { latestMediaUrl } : {}),
+      note: latestMediaUrl
+        ? "Latest rate sheet published as PDF/image; queued for OCR on GitHub Actions."
+        : "Page read cleanly, no unambiguous 12m FD, general savings, or mobile annual fee row found.",
+    };
+  }
+
+  return {
+    bankId: input.bankId,
+    sourceUrl: input.sourceUrl,
+    checkedOn: input.checkedOn,
+    contentHash,
+    status: conflicts.length > 0 ? "conflicted" : "auto-observed",
+    reader: input.reader,
+    effectiveLabel,
+    fd12: safeFd,
+    savings: safeSav,
+    mobileAnnualNpr: mobile,
+    ...(latestMediaUrl ? { latestMediaUrl } : {}),
+    ...(conflicts.length > 0
+      ? { note: conflicts.join("; "), conflictValues: conflicts }
+      : {}),
+    ...(input.previous?.fd12 &&
+    safeFd &&
+    input.previous.fd12.value !== safeFd.value
+      ? { previousFd12: input.previous.fd12.value }
+      : {}),
+    ...(input.previous?.savings &&
+    safeSav &&
+    input.previous.savings.value !== safeSav.value
+      ? { previousSavings: input.previous.savings.value }
+      : {}),
+  };
+}

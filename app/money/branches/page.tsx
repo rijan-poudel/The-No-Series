@@ -113,8 +113,8 @@ export default async function Branches({
   return (
     <StitchPage backHref={bank ? `${home}/banks/${bank.id}` : home}>
       <EditorialHeader
-        title="Branches & help"
-        meta={`Nationwide coverage unless noted · ${numberText(listed.banks.length)} licensed banks`}
+        title="Branches & locations"
+        meta={`Pick a city to match nearby options · ${numberText(listed.banks.length)} banks, finance & co-ops`}
         right={
           <StitchLinkAction
             href={`${home}/resolve`}
@@ -135,6 +135,8 @@ export default async function Branches({
             office: b.office,
             area: b.area,
             branches: b.coverage.branches,
+            mobileApp: b.mobileApp,
+            serviceCenterNote: b.serviceCenterNote,
           }))}
         />
       )}

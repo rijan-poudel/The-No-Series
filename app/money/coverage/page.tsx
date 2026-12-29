@@ -1,5 +1,6 @@
 import { callMcpTool } from "../../../src/mcp/client";
-import type { CoverageState } from "../../../src/data/market";
+import type { BankKind } from "../../../src/data/banks";
+import { autoSyncStatus, type CoverageState } from "../../../src/data/market";
 import { supplementalTariffs } from "../../../src/data/tariff-catalog";
 import { verificationFreshness } from "../../../src/domain/freshness";
 import { nepalDate } from "../../../src/domain/model";
@@ -27,7 +28,7 @@ export const dynamic = "force-dynamic";
 type CoverageMatrixRow = {
   id: string;
   name: string;
-  kind: "commercial" | "development";
+  kind: BankKind;
   savings: CoverageState;
   fixedDeposits: CoverageState;
   dollarCards: CoverageState;
@@ -99,7 +100,7 @@ export default async function Coverage() {
     >
       <EditorialHeader
         title="Data coverage"
-        meta={`Last full sweep: ${verificationDate(sweepDate)}`}
+        meta={`Last full sweep: ${verificationDate(sweepDate)} · ${numberText(totalBanks)} institutions (${numberText(summary.institutions.commercial)} A · ${numberText(summary.institutions.development)} B · ${numberText(summary.institutions.finance)} C · ${numberText(summary.institutions.cooperative)} Co-ops)${autoSyncStatus.lastRunAt ? ` · Auto-sync: ${autoSyncStatus.lastRunAt.slice(0, 10)}` : ""}`}
         right={
           <StitchLinkAction
             href="/money/methodology"

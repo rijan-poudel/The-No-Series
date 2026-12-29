@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ChevronDown, Search } from "lucide-react";
 import { useMemo, useState } from "react";
+import type { BankKind } from "../data/banks";
 import { minimumStatus } from "../domain/savings-balance";
 import { BankMonogram } from "./bank-avatar";
 import { amountText, moneyPath, numberText, t } from "./copy";
@@ -22,7 +23,7 @@ import { verificationDate } from "./verification-date";
 export type SavingsViewRow = {
   id: string;
   name: string;
-  kind?: "commercial" | "development";
+  kind?: BankKind;
   state: string;
   account?: string;
   annualPercent?: string;
@@ -57,9 +58,7 @@ export function SavingsView({
   releaseKind: "public" | "demo";
 }) {
   const [search, setSearch] = useState("");
-  const [activeClass, setActiveClass] = useState<
-    "all" | "commercial" | "development"
-  >("all");
+  const [activeClass, setActiveClass] = useState<"all" | BankKind>("all");
   const [zeroMinOnly, setZeroMinOnly] = useState(false);
   const [sortBy, setSortBy] = useState<"rate" | "min" | "name">("rate");
   const [showAll, setShowAll] = useState(false);
@@ -72,6 +71,8 @@ export function SavingsView({
   ).length;
   const commercialCount = rows.filter((r) => r.kind === "commercial").length;
   const devCount = rows.filter((r) => r.kind === "development").length;
+  const financeCount = rows.filter((r) => r.kind === "finance").length;
+  const coopCount = rows.filter((r) => r.kind === "cooperative").length;
 
   const filtered = useMemo(() => {
     const list = rows.filter((row) => {
@@ -165,41 +166,21 @@ export function SavingsView({
           </div>
 
           {!selectedBank && (
-            <div className="st-seg" role="group" aria-label="Bank class">
-              <button
-                type="button"
-                className={`st-seg-btn${activeClass === "all" ? " is-active" : ""}`}
-                aria-pressed={activeClass === "all"}
-                onClick={() => {
-                  setActiveClass("all");
-                  setShowAll(false);
-                }}
-              >
-                All {rows.length}
-              </button>
-              <button
-                type="button"
-                className={`st-seg-btn${activeClass === "commercial" ? " is-active" : ""}`}
-                aria-pressed={activeClass === "commercial"}
-                onClick={() => {
-                  setActiveClass("commercial");
-                  setShowAll(false);
-                }}
-              >
-                Commercial {commercialCount}
-              </button>
-              <button
-                type="button"
-                className={`st-seg-btn${activeClass === "development" ? " is-active" : ""}`}
-                aria-pressed={activeClass === "development"}
-                onClick={() => {
-                  setActiveClass("development");
-                  setShowAll(false);
-                }}
-              >
-                Development {devCount}
-              </button>
-            </div>
+            <select
+              className="st-select"
+              aria-label="Filter by institution type"
+              value={activeClass}
+              onChange={(e) => {
+                setActiveClass(e.target.value as "all" | BankKind);
+                setShowAll(false);
+              }}
+            >
+              <option value="all">All types ({rows.length})</option>
+              <option value="commercial">Class A ({commercialCount})</option>
+              <option value="development">Class B ({devCount})</option>
+              <option value="finance">Class C ({financeCount})</option>
+              <option value="cooperative">Co-ops ({coopCount})</option>
+            </select>
           )}
 
           <label className={`st-check-pill${zeroMinOnly ? " is-checked" : ""}`}>

@@ -37,6 +37,8 @@ import {
   nrbGunaso,
 } from "../data/bank-catches.ts";
 import { ipsSource, searchBranches } from "../data/branch-search.ts";
+import { matchInstitutionsByLocation } from "../data/locations.ts";
+import type { BankKind } from "../data/banks.ts";
 import { nrbBranchDirectory } from "../data/bank-register-details.ts";
 import { noticeBanks } from "../editorial/live-notices.ts";
 import {
@@ -103,6 +105,10 @@ function bankSummary(record: BankRecord) {
     kind: record.bank.kind,
     office: record.bank.office,
     area: record.bank.area,
+    ...(record.mobileApp ? { mobileApp: record.mobileApp } : {}),
+    ...(record.serviceCenterNote
+      ? { serviceCenterNote: record.serviceCenterNote }
+      : {}),
     coverage: {
       savings: record.savings.state,
       fixedDeposits: record.fixedDeposits.state,
@@ -118,7 +124,7 @@ function bankSummary(record: BankRecord) {
 export function listBanks(
   input: {
     query?: string;
-    kind?: "commercial" | "development";
+    kind?: BankKind;
     product?: CoverageProduct;
     hasData?: boolean;
     limit?: number;
@@ -715,6 +721,34 @@ export async function compareFixedDeposits(
     observed: input.includeObserved === false ? undefined : uniqueObserved,
     warning:
       "Reviewed rows are approved offers. Observed rows are dated official-notice readings that await independent review; never describe them as ranked winners.",
+  };
+}
+
+export function findByLocation(location: string) {
+  const result = matchInstitutionsByLocation(location);
+  return {
+    location: result.location
+      ? {
+          id: result.location.id,
+          label: result.location.label,
+          province: result.location.province,
+        }
+      : null,
+    query: result.query,
+    total: result.matches.length,
+    matches: result.matches.map((m) => ({
+      bankId: m.bank.id,
+      bankName: m.bank.name,
+      kind: m.bank.kind,
+      office: m.bank.office,
+      area: m.bank.area,
+      matchKind: m.matchKind,
+      ipsBranchCount: m.ipsBranchCount,
+      sampleBranches: m.sampleBranches,
+      mobileApp: m.mobileApp ?? null,
+      serviceCenterNote: m.serviceCenterNote ?? null,
+    })),
+    note: "Matches come from NCHL-IPS branch records, head offices, published cooperative/finance service cities, and licensed operating areas. Licensed area alone does not prove a nearby branch.",
   };
 }
 

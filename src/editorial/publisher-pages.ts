@@ -63,6 +63,22 @@ export const plans: Partial<Record<BankEntry["id"], PublisherPlan>> = {
     ],
     hosts: ["www.garimabank.com.np"],
   },
+  "global-ime": {
+    pages: ["https://www.globalimebank.com/interest-rates/"],
+    hosts: [
+      "globalimebank.com",
+      "gibl-assets.gibl.com.np",
+      "gibl-public-api.gibl.com.np",
+    ],
+  },
+  "nic-asia": {
+    pages: ["https://www.nicasiabank.com/interest-rates/"],
+    hosts: ["nicasiabank.com", "cms.nicasiabank.com"],
+  },
+  kumari: {
+    pages: ["https://www.kumaribank.com/en/interest-rate-deposits"],
+    hosts: ["kumaribank.com"],
+  },
 };
 
 let browser: Promise<Browser> | undefined;

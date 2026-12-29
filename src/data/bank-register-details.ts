@@ -224,12 +224,144 @@ export const registerDetails = {
     paidUpCrore: "83.43",
     branchUrl: null,
   },
+  "best-finance": {
+    operationDate: null,
+    jointOperation: false,
+    paidUpCrore: null,
+    branchUrl: "https://bestfinance.com.np/",
+  },
+  "central-finance": {
+    operationDate: null,
+    jointOperation: false,
+    paidUpCrore: null,
+    branchUrl: "https://centralfinance.com.np/",
+  },
+  "goodwill-finance": {
+    operationDate: null,
+    jointOperation: false,
+    paidUpCrore: null,
+    branchUrl: "https://goodwillfinance.com.np/",
+  },
+  "guheshwori-finance": {
+    operationDate: null,
+    jointOperation: false,
+    paidUpCrore: null,
+    branchUrl: "https://www.gmbf.com.np/",
+  },
+  "gurkhas-finance": {
+    operationDate: null,
+    jointOperation: false,
+    paidUpCrore: null,
+    branchUrl: "https://gurkhasfinance.com.np/",
+  },
+  "icfc-finance": {
+    operationDate: null,
+    jointOperation: false,
+    paidUpCrore: null,
+    branchUrl: "https://www.icfcbank.com/",
+  },
+  "janaki-finance": {
+    operationDate: null,
+    jointOperation: false,
+    paidUpCrore: null,
+    branchUrl: "https://www.jfcjanakpur.com.np/",
+  },
+  "manjushree-finance": {
+    operationDate: null,
+    jointOperation: false,
+    paidUpCrore: null,
+    branchUrl: "https://manjushreefinance.com.np/",
+  },
+  "multipurpose-finance": {
+    operationDate: null,
+    jointOperation: false,
+    paidUpCrore: null,
+    branchUrl: "https://multipurposefinance.com/",
+  },
+  "nepal-finance": {
+    operationDate: null,
+    jointOperation: false,
+    paidUpCrore: null,
+    branchUrl: "https://nepalfinance.com.np/",
+  },
+  "pokhara-finance": {
+    operationDate: null,
+    jointOperation: false,
+    paidUpCrore: null,
+    branchUrl: "https://www.pokharafinance.com.np/",
+  },
+  "progressive-finance": {
+    operationDate: null,
+    jointOperation: false,
+    paidUpCrore: null,
+    branchUrl: "https://www.pfltd.com.np/",
+  },
+  "reliance-finance": {
+    operationDate: null,
+    jointOperation: false,
+    paidUpCrore: null,
+    branchUrl: "https://rfl.com.np/",
+  },
+  "samriddhi-finance": {
+    operationDate: null,
+    jointOperation: false,
+    paidUpCrore: null,
+    branchUrl: "https://www.sfcl.com.np/",
+  },
+  "shree-finance": {
+    operationDate: null,
+    jointOperation: false,
+    paidUpCrore: null,
+    branchUrl: "https://www.shreefinance.com.np/",
+  },
+  "kisan-coop": {
+    operationDate: null,
+    jointOperation: false,
+    paidUpCrore: null,
+    branchUrl: "https://english.kisancoop.com/",
+  },
+  "vyccu-coop": {
+    operationDate: null,
+    jointOperation: false,
+    paidUpCrore: null,
+    branchUrl: "https://www.vyccu.org.np/",
+  },
+  "sahara-coop": {
+    operationDate: null,
+    jointOperation: false,
+    paidUpCrore: null,
+    branchUrl: "https://www.saharanepal.coop.np/",
+  },
+  "nmc-coop": {
+    operationDate: null,
+    jointOperation: false,
+    paidUpCrore: null,
+    branchUrl: "https://www.nmc.coop.np/",
+  },
+  "bindhyabasini-coop": {
+    operationDate: null,
+    jointOperation: false,
+    paidUpCrore: null,
+    branchUrl: "https://biscol.org.np/",
+  },
+  "navajeevan-coop": {
+    operationDate: null,
+    jointOperation: false,
+    paidUpCrore: null,
+    branchUrl: "https://www.navajeevancoop.com.np/",
+  },
+  "mechi-coop": {
+    operationDate: null,
+    jointOperation: false,
+    paidUpCrore: null,
+    branchUrl: "https://mechicoop.com/",
+  },
 } satisfies Record<
   BankEntry["id"],
   {
-    operationDate: string;
+    operationDate: string | null;
     jointOperation: boolean;
-    paidUpCrore: string;
+    paidUpCrore: string | null;
     branchUrl: string | null;
   }
 >;
