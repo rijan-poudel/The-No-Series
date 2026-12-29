@@ -66,17 +66,18 @@ export async function readDocument(bytes: Buffer, kind: "pdf" | "image") {
           );
           input = prefix + ".pgm";
         }
-        // Use auto layout segmentation (--psm 3) for rate-sheet images so multi-column
-        // deposit and loan tables stay separated; fall back to --psm 6 if sparse.
+        // Keep --psm 6 as the default for Nepali rate-sheet images (tested more accurate
+        // on Devanagari digits such as Shree Finance 3.80% vs 3.50% under --psm 3).
+        // Two-column merged loan lines are filtered by EXCLUDE_RATE_LINE.
         let { stdout } = await run(
           "tesseract",
-          [input, "stdout", "-l", "eng+nep", "--psm", kind === "image" ? "3" : "6"],
+          [input, "stdout", "-l", "eng+nep", "--psm", "6"],
           options,
         );
         if (kind === "image" && needsOcr(stdout)) {
           const retry = await run(
             "tesseract",
-            [input, "stdout", "-l", "eng+nep", "--psm", "6"],
+            [input, "stdout", "-l", "eng+nep", "--psm", "3"],
             options,
           );
           if (!needsOcr(retry.stdout) || retry.stdout.length > stdout.length) {

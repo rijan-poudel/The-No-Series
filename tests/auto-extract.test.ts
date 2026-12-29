@@ -308,4 +308,28 @@ test("handles two-column PDF layouts, Individual vs Institutional PDF sections, 
   ];
   assert.equal(extractSavingsCandidate(ndblLines).metric?.value, "2.75");
   assert.equal(extractFd12Candidate(ndblLines).metric?.value, "4.95");
+
+  // Narayani promo waiver: "Free subscription for first year" must NOT be reported as NPR 0 annual fee
+  assert.equal(
+    extractMobileAnnualFeeCandidate([
+      "**Free subscription for first year (one year) on mobile banking service.",
+    ]),
+    null,
+  );
+
+  // Kamana Sewa URL-encoded %20 and Nepal Finance "intrest-rate" spelling
+  assert.equal(
+    findLatestRateMediaUrl(
+      `<img src="https://backend.kamanasewabank.com/storage/photos/28/Interest%20rate%20for%20the%20month%20Poush083.jpg">`,
+      "https://kamanasewabank.com/interest-rate/",
+    ),
+    "https://backend.kamanasewabank.com/storage/photos/28/Interest%20rate%20for%20the%20month%20Poush083.jpg",
+  );
+  assert.equal(
+    findLatestRateMediaUrl(
+      `<a href="https://nepalfinance.com.np/files/downloads/intrest-ratewebpdf-1797308429.pdf">dl</a>`,
+      "https://nepalfinance.com.np/download/interest-rate",
+    ),
+    "https://nepalfinance.com.np/files/downloads/intrest-ratewebpdf-1797308429.pdf",
+  );
 });

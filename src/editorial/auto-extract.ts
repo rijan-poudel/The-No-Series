@@ -660,7 +660,11 @@ export function extractMobileAnnualFeeCandidate(
       continue;
     if (!/annual|per\s*year|\/yr|yearly|renewal|subscription/i.test(line))
       continue;
-    if (/international|abroad|roaming|foreign|sms\s*only|corporate/i.test(line))
+    if (
+      /international|abroad|roaming|foreign|sms\s*only|corporate|first\s*year|1st\s*year|initial\s*year|promotional|promo\b/i.test(
+        line,
+      )
+    )
       continue;
 
     const nprMatches = [
@@ -703,7 +707,7 @@ export function findLatestRateMediaUrl(
   // financial statements like "mangsir.jpg" (NMC Co-op) are not mistaken for rate sheets.
   const candidates = [
     ...html.matchAll(
-      /(?:href|src)=["']([^"']*(?:interest[\s_-]*rate|int[\s_-]*rate|rate[\s_-]*sheet|ir[\s_-]*208\d|rates?[-_/].*(?:poush|paush|mangsir|mangshir|2083)|(?:poush|paush|mangsir|mangshir|2083).*(?:rate|interest))[^"']*\.(?:pdf|jpe?g|png))["']/gi,
+      /(?:href|src)=["']([^"']*(?:intere?st(?:[\s_-]|%20)*rate|intrest(?:[\s_-]|%20)*rate|int(?:[\s_-]|%20)*rate|rate(?:[\s_-]|%20)*sheet|ir(?:[\s_-]|%20)*208\d|rates?[-_/].*(?:poush|paush|mangsir|mangshir|2083)|(?:poush|paush|mangsir|mangshir|2083).*(?:rate|interest))[^"']*\.(?:pdf|jpe?g|png))["']/gi,
     ),
   ]
     .map((m) => m[1])
