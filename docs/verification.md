@@ -291,7 +291,7 @@ Audited all 33 `missing` institutions from `811bde5` and fixed five concrete bug
 | `npm run review:demo` | Passed |
 | `npm run build` & `npm run test:production` | Passed after `npm ci --ignore-scripts` (6/6 production checks; `/money` 116.5 KiB, `/money/compare` 118.4 KiB, `/money/[product]` 125.1 KiB, `/money/mobile-banking` 128.2 KiB, `/money/savings` 133.0 KiB gzip) |
 | `npm run format:check` | Pre-existing formatting warnings in 33 files on `811bde5` |
-| Open rollout steps | Local checkout lacks Poppler (`pdftotext`) and `tesseract`, so PDF/image OCR verification for the queued rate sheets and `standard-chartered`'s PDF runs on GitHub Actions `auto-sync.yml`; savings minimum balances for Nabil General Savings and Global Normal Savings remain unconfirmed pending first-party product-page disclosures. |
+| Open rollout steps | Savings minimum balances for Nabil General Savings and Global Normal Savings still need first-party product-page disclosures. Local PDF/OCR dependencies were installed for the later full scan recorded below. |
 
 ### GitHub Actions verification runs (`55a399a` and `4a087b3`, 29 December 2026)
 
@@ -304,3 +304,58 @@ Audited all 33 `missing` institutions from `811bde5` and fixed five concrete bug
   - **OCR mode**: tested `--psm 3` vs `--psm 6` on GitHub Actions; `--psm 6` proved more accurate on Devanagari digits (`shree-finance` read `3.80%` with `--psm 6` vs `3.50%` with `--psm 3`), so `--psm 6` remains default with `--psm 3` fallback for sparse output and a 25s image timeout.
   - **Transient network & anti-bot handling**: added 1 retry for transient network / 502–504 errors plus Playwright fallback on non-4xx failures. **`nic-asia`** recovered cleanly (`fd12: 2.75%`, `reader: "browser"`). **`siddhartha`** returns an explicit F5 WAF `Request Rejected` page and stays honestly reported as `unavailable` (never bypassed).
   - **Verified final run (`ed8576a`)**: **`21` `auto-observed`** (up from `13` at `811bde5`), **`23` `missing`**, **`10` `unavailable`**, **`5` `stale`**, including **`nepal-finance`** picking its newer **Poush 01, 2083** PDF (`intrest-ratewebpdf-1797308429.pdf`, FD `4.00%`, savings `2.80%`), **`shree-finance`** (`3.80%`), **`standard-chartered`** (FD `2.75%`, savings `2.75%`), **`janaki-finance`** (FD `5.00%`, savings `3.25%`), and **`multipurpose-finance`** (FD `4.75%`, savings `3.00%`).
+
+## Customer-facing data states, 31 December 2026
+
+Fast-forwarded `main` from `267ffdd` to `7847eb2`, bringing in the 30 and 31 December upstream syncs. The current catalog still covers 59 institutions: 29 savings readings, 27 fixed-deposit observations, 18 dollar-card schedules, 28 mobile-banking schedules and 33 official fee-schedule links. These are product-specific counts, not full records for every institution.
+
+Customer pages now replace `Unconfirmed` and bare dash values with explicit source states (`No reading`, `No rate reading`, `Not checked`, `No matching row`, `Source unavailable`). Bank names still lead to profiles with their recorded official source links. Unknown data remains unknown; nothing is converted to zero or promoted from the automated observations.
+
+The local Node 24 OCR intake uses Poppler and English/Nepali Tesseract. The latest full run is recorded below; automated rows remain distinct from human-reviewed product readings.
+
+| Check | Result |
+| --- | --- |
+| `npm run format:check` | All changed files pass; 19 pre-existing formatting warnings remain in untouched files |
+| `npm run typecheck` | Passed |
+| `npm test` | Passed, 105 tests |
+| `npm run review:demo` | Passed |
+| `npm run build` | Passed |
+| `npm run test:production` | Passed, 6 checks |
+| `npm run test:e2e` | Passed, 1/1 default 11-screen Chromium suite |
+| Targeted public Chromium check | Passed at 390 px with dark system preference and reduced motion; checks 8 customer routes for the old word and bare dash markers |
+| Legacy-public Chromium suite | 2 passed and 6 failed; failing cases expect `/en` and `/ne` routes and older controls that no longer match the current English-only `/money` site |
+
+The missing-value labels are cleared from customer copy, but numeric product coverage is still incomplete. Filling more fields requires current first-party rows and the existing independent review path; the interface change does not claim that all 59 organizations now have every product term.
+
+## Coverage and source review, 31 December 2026
+
+The local Node 24 OCR intake with Chromium fallback (`AUTO_SYNC_BROWSER=1`) scanned 59/59 institutions. Its latest report (31 December 2026) has **25 auto-observed candidates**, 0 conflicted sources and 7 unavailable/stale sources, with 4 value changes against the previous automated baseline. These counts describe the automated rate-reading stream; they do not change the reviewed product totals above. Candidate readings with a source edition show that edition in bank profiles. Undated readings are withheld from customer-facing summaries.
+
+Reviewing Machhapuchchhre Bank's live tariff page exposed a parser scope bug: an institutional one-year row could be mistaken for an individual deposit. The extractor now requires an explicit individual/personal scope, preserves single-cell section headers, recognizes the individual/NRN column, and rejects institutional-only rows. The follow-up scan now records Machhapuchchhre at 2.80% for its individual FD row. Additional regressions prevent Nabil's individual-remittance rate (3.80%) from being mistaken for its ordinary individual rate (2.80%) and Nepal SBI's below-one-year row (3.00%) from being mistaken for its one-year row (3.20%). The final browser-enabled scan reports no conflicts and recovered Global IME (`2.76%` FD / `2.75%` savings, Poush 2083), Jyoti (`2.75%` FD, Poush 01 2083), NIMB (`3.00%` FD, 16 December 2026) and Nepal Finance's Poush PDF (`4.00%` FD / `2.80%` savings).
+
+Coverage presentation now uses compact, accessible status marks in the organization matrix and small product progress meters. Customer views use an icon for values absent from a reading, with the reason available to assistive technology. Missing amounts remain unknown and official source links remain available.
+
+Two rendering regressions found during verification were fixed: `verificationDate()` now receives the date portion of the auto-sync timestamp on `/money/coverage`, and the compact auto-read tag on bank profiles wraps cleanly inside 390 px instead of forcing a 16 px horizontal overflow.
+
+### Final extractor, publisher and verification pass, 31 December 2026
+
+The final browser-enabled full sweep (`AUTO_SYNC_BROWSER=1 fnm exec --using=24 npm run sync:auto`, recorded at `2026-12-31T17:14:08.471Z`) scanned **59/59** institutions with **28 auto-observed**, **0 conflicted**, **24 missing**, **2 stale** (`nic-asia` `2.75%` FD, `nmb` `2.75%` FD / `2.75%` savings) and **5 unavailable**, with 0 value changes. Reviewed catalog totals are unchanged: **29 savings**, **27 fixed-deposit observations**, **18 dollar cards**, **28 mobile banking**, **33 official fee-schedule links**.
+
+Extractor and publisher corrections in `src/editorial/auto-extract.ts`, `src/editorial/document-reader.ts`, `scripts/sync-market-data.ts`, `src/data/bank-publishers.ts`, `src/editorial/publisher-pages.ts` and `src/data/fd-bank-checks.json`:
+
+- Fixed extractor scope for Machhapuchchhre, Nabil and Nepal SBI, mixed deposit-and-lending titles, transposed Prabhu FD tables, plain named savings and in-person vs mobile-app FD columns (Kumari `2.75`/`2.75`, Corporate Development `2.85` savings), same-host HTTP→HTTPS rate-sheet upgrades (Karnali), vertical OCR savings pairing (Narayani `2.75%`, `Poush 01, 2083`), English OCR fallback with Nepali digit normalization, and stale observation preservation in browser and media-sheet paths.
+- Updated publisher entry points to `https://www.ctznbank.com/published-interest-rates/` (Citizens, media host `asset.ctznbank.com`) and `https://kdblnepal.com/disclosures/interest-rate` (Karnali), and regenerated `src/data/fd-bank-checks.json` from `scripts/fd-coverage.ts` so the dated intake snapshot matches.
+- Confirmed dated first-party readings include Global IME `2.76%` FD / `2.75%` savings, Prabhu `2.75`/`2.75`, Kumari `2.75`/`2.75`, NIC Asia `2.75%` FD (`1st Poush 2083`), Karnali `1.00%` general savings (`01 POUSH 2083`), and Narayani `2.75%` normal savings (`Poush 01, 2083`). Automated candidates remain labeled dated observations and are never promoted into verified rankings.
+
+| Check | Result |
+| --- | --- |
+| Changed-file Prettier | Passed |
+| `npm run typecheck` | Passed |
+| `npm test` | Passed, 109/109 (14 extraction regressions) |
+| `npm run review:demo` | Passed |
+| `npm run build` | Passed, Next.js 15.5.25 |
+| `npm run test:production` | Passed, 6/6 (`/money` 117.6 KiB gzip, `/money/compare` 118.2 KiB, `/money/savings` 132.9 KiB) |
+| `npm run test:e2e` | Passed, 1/1 default 11-screen Chromium suite |
+| 8-route public 390 px regression | Passed in dark mode with reduced motion; no `Unconfirmed` or bare dash markers and no horizontal overflow |
+
+Remaining gaps: `himalayan` (404), `muktinath` (404), `navajeevan-coop` (timeout), `samriddhi-finance` (fetch failed), `siddhartha` (anti-bot page) and `nmb` (transient fetch failure) are honestly reported as unavailable/stale. Image-only or scan sheets (`excel`, `rastriya-banijya`, `sindhu`, Citizens Poush 2083 PDF) produce garbled Nepali OCR or missing decimal points, and Narayani's FD boundary (`6 Months upto 12 Months 4.95%` vs `12 Months above 5.15%`) is ambiguous, so those cells stay empty rather than risking misinformation. The legacy-public Chromium suite still has stale expectations against the English-only `/money` site; the default `npm run test:e2e` suite passes.

@@ -4,11 +4,10 @@ import type { Product } from "../domain/model";
 const words = {
   allAccounts: "All accounts",
   balanceFilters: "Filter by minimum balance",
-  emptyBalanceGroup:
-    "No account in this group for your balance.",
+  emptyBalanceGroup: "No account in this group for your balance.",
   compareSavings: "Compare two savings accounts",
   fdMarket: "One-year deposit coverage",
-  termUnconfirmed: "One-year terms unconfirmed",
+  termNotRead: "One-year term not read",
   noticeUnavailable: "Dated notice unavailable",
   rbbBoundary:
     "The published bands overlap at exactly one year and quote different rates. This comparison awaits clarification.",
@@ -16,12 +15,12 @@ const words = {
   myBalance: "Planned balance in NPR (optional)",
   balanceFits: "Meets the listed minimum",
   balanceShort: "Below the listed minimum",
-  balanceUnknown: "Minimum unconfirmed",
+  balanceUnknown: "Minimum not read",
   balanceStatus: "Your balance",
   balanceInvalid:
     "Enter zero or a positive NPR amount with up to two decimal places.",
   oneYearDeposit: "Individual 12-month fixed deposit",
-  pendingReview: "From a dated notice · review pending",
+  pendingReview: "Dated notice · review needed",
   usageCost: "Estimate everyday fees",
   usageScope:
     "Estimate a year of cash withdrawals at other banks' ATMs in Nepal, with optional mobile banking renewal for one existing account. The subtotal covers only these selected charges.",
@@ -43,7 +42,7 @@ const words = {
   savingsMinimum: "Minimum balance",
   belowMinimumFee: "Fee below minimum",
   rateNotice: "Bank notice",
-  noSavingsReading: "Savings terms await verification.",
+  noSavingsReading: "No savings entry in this reading.",
   openingDocs: "Opening this account",
   nepalOpening:
     "Bring your National ID, another accepted ID and recent passport-size photos. The bank also lists additional KYC evidence and a nominee declaration with the nominee's ID and photo.",
@@ -56,8 +55,7 @@ const words = {
   allFeeRows: "All fees",
   bothFeeRows: "Listed by both banks",
   gapFeeRows: "Missing details",
-  noSharedFeeRows:
-    "No fee category here has published figures for both banks.",
+  noSharedFeeRows: "No fee category here has published figures for both banks.",
   noGapFeeRows:
     "Both banks have published figures in every fee category shown.",
   focusProduct: "What do you want to compare?",
@@ -108,7 +106,8 @@ const words = {
   methodDescription:
     "How we verify rates, compare fees and handle tied offers.",
   reviewTitle: "Source review walkthrough",
-  reviewDescription: "Follow a fictional bank notice through review and publication.",
+  reviewDescription:
+    "Follow a fictional bank notice through review and publication.",
   sourceDescription:
     "View the cited passage, publication details and verification date.",
   mobileSignupFee: "Sign-up",
@@ -117,7 +116,7 @@ const words = {
   feePerAccount: "per account",
   comparePinReset: "Compare PIN reset fees",
   pinResetChannelUnknown: "Per reset",
-  mobileFeeUnknown: "Unconfirmed",
+  mobileFeeNotRead: "No fee reading",
   mobileBankingFees: "Mobile banking fees",
   reload: "Reload",
   payment: "Payment",
@@ -137,24 +136,20 @@ const words = {
     "The No Series is an independent guide to fixed deposits, dollar cards and mobile banking in Nepal.",
   searchHint: "Choose a bank to see its available fee breakdowns.",
   searchExample: "Try NMB or Nabil",
-  independence:
-    "The No Series is independent of the banks it compares.",
-  rankedRateAge:
-    `Only rates verified within the past ${methodology.rateMaxDays} days qualify for a ranked pick.`,
+  independence: "The No Series is independent of the banks it compares.",
+  rankedRateAge: `Only rates verified within the past ${methodology.rateMaxDays} days qualify for a ranked pick.`,
   methodMobile: "Mobile banking fees",
   methodEditorialDepositText:
     "We order verified advertised annual rates for the selected term and payout schedule. Each option lists its eligible deposit range.",
-  methodFreshText:
-    `Rate verification is valid for up to ${methodology.rateMaxDays} days and tariff or term verification for up to ${methodology.tariffMaxDays} days. A change, dispute or earlier expiry can remove an offer sooner. Ties use stable institution and offer identifiers.`,
+  methodFreshText: `Rate verification is valid for up to ${methodology.rateMaxDays} days and tariff or term verification for up to ${methodology.tariffMaxDays} days. A change, dispute or earlier expiry can remove an offer sooner. Ties use stable institution and offer identifiers.`,
   methodPrivacyText:
     "Comparison inputs are kept in the current browser visit. We don't ask for account numbers or documents. The No Series is independent of the banks it compares.",
   methodMobileText:
-    "We show sign-up, annual and PIN reset charges separately. Each breakdown names the bank's fee schedule. An unconfirmed fee stays marked as such, even when another bank lists the same service as free.",
+    "We show sign-up, annual and PIN reset charges separately. Each breakdown names the bank's fee schedule. A fee without a source value stays separate from a published zero.",
   verifySource: "Check the source",
   matchChoice: "Match your choices",
   orderPicks: "Rank matching offers. Equal values share a place",
-  noBanksFound:
-    "No matching bank. Try its full name or acronym.",
+  noBanksFound: "No matching bank. Try its full name or acronym.",
   registry: "Nepal Rastra Bank register",
   commercialBank: "Commercial bank",
   developmentBank: "Development bank",
@@ -162,8 +157,7 @@ const words = {
   bankRates: "Check deposit rates",
   cardTerms: "Official dollar card terms",
   cardFees: "Check dollar card fees",
-  nmbPublishedFees:
-    "Bank FAQ lists NPR 500 to issue and NPR 500 per reload.",
+  nmbPublishedFees: "Bank FAQ lists NPR 500 to issue and NPR 500 per reload.",
   bankNotices: "Published bank notices",
   noticeScope:
     "Advertised rates for personal NPR deposits. Payout and withdrawal terms need separate confirmation.",
@@ -172,8 +166,7 @@ const words = {
   methodEditorialCard: "Dollar card picks",
   methodEditorialCardText:
     "We order the selected flat NPR fee for the same card type. Other fees and amount-dependent charges can affect the cost of using the card.",
-  depositCatchLead:
-    "Withdrawing early can reduce the interest you receive.",
+  depositCatchLead: "Withdrawing early can reduce the interest you receive.",
   chooseFee: "Fee to compare",
   appFee: "App reload fee",
   branchFee: "Branch reload fee",
@@ -254,7 +247,7 @@ const words = {
   future: "Future offer",
   changed: "Source changed",
   disputed: "Conflicting evidence",
-  pending: "Awaiting review",
+  pending: "Review needed",
   suppressed: "Withheld from comparison",
   overlap: "Overlapping offers",
   unavailable: "Verified offers aren't available yet.",
@@ -306,8 +299,7 @@ const words = {
   coverageOffline: "We couldn't load the current coverage.",
   approvedScope:
     "This release contains reviewed offers. Each comparison checks eligibility and source freshness.",
-  publicScope:
-    "This release has no independently approved bank offers.",
+  publicScope: "This release has no independently approved bank offers.",
   demoScope: "This local release uses a dated fictional dataset.",
   sourcePolicy:
     "We use official bank notices, tariffs and product terms for offer facts. The central bank register is used for institution identity.",
@@ -332,8 +324,7 @@ const words = {
   developmentFilter: "Development",
   withDataFilter: "With data",
   showingBanks: "banks shown",
-  noBankMatch:
-    "No bank matches that search. Try the full name or the acronym.",
+  noBankMatch: "No bank matches that search. Try the full name or the acronym.",
   branchesLabel: "branches",
   atAGlance: "At a glance",
   officialLinks: "Official links",
@@ -366,7 +357,7 @@ const words = {
   navBranches: "Branches",
   atmOffUsFee: "Other bank ATM fee",
   perWithdrawal: "per withdrawal",
-  observedRatesTitle: "Dated notice observations (pending review)",
+  observedRatesTitle: "Dated notice observations",
   observedRatesNote:
     "Read from dated official bank notices and awaiting independent review. Do not treat these rows as ranked winners.",
   playgroundTitle: "Live MCP tool preview",
@@ -381,8 +372,7 @@ const words = {
   everydayUsageTitle: "Everyday ATM & renewal",
   allBanksPrefix: "All",
   allCategoriesStart: "All",
-  allCategoriesRest:
-    "retail categories have a schedule or notice on file.",
+  allCategoriesRest: "retail categories have a schedule or notice on file.",
   gapsRecorded: "Explicit coverage gaps",
   quickPresets: "Quick comparisons",
   includeDebit: "Include debit card annual fee or installment",
@@ -393,10 +383,8 @@ const words = {
   ecomAnnualFee: "E-com annual",
   indiaAtmLabel: "India ATM",
   branchPinLabel: "PIN reset",
-  indiaAtmError:
-    "Enter a whole number from 0 to 50 for India ATM withdrawals.",
-  pinResetError:
-    "Enter a whole number from 0 to 10 for PIN resets.",
+  indiaAtmError: "Enter a whole number from 0 to 50 for India ATM withdrawals.",
+  pinResetError: "Enter a whole number from 0 to 10 for PIN resets.",
   cardScenarioTitle: "Estimate your yearly dollar card cost",
   cardScenarioIntro:
     "Issuance, reloads and per-payment charges vary sharply across banks. Enter your expected pattern to compare Year 1 fees in native NPR and USD without guessing FX rates.",
@@ -575,10 +563,7 @@ export const productPath = (product: Product) => "/money/" + product;
 function displayDigits(value: string) {
   return value;
 }
-export function numberText(
-  value: string | number,
-  decimals = 0,
-) {
+export function numberText(value: string | number, decimals = 0) {
   const formatted = new Intl.NumberFormat("en-IN", {
     minimumFractionDigits: decimals,
     maximumFractionDigits: Math.max(decimals, 2),
@@ -592,7 +577,5 @@ export function amountText(value: string, currency = "NPR") {
     new Intl.NumberFormat("en-IN").format(BigInt(whole)),
   );
   const sign = whole === "-0" ? "-" : "";
-  return (
-    currency + " " + sign + grouped + "." + fractionText
-  );
+  return currency + " " + sign + grouped + "." + fractionText;
 }

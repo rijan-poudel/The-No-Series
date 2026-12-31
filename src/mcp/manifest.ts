@@ -10,7 +10,7 @@ export const mcpInstructions = `No. 01 — Money is a read-only catalog of Nepal
 Start with money_get_status, then use money_list_banks or money_get_bank. Every registered bank is present, including banks with no decoded schedule. A missing product is a coverage gap, never a zero.
 
 Rules for answering:
-1. Never invent or infer an amount. If a field is null, absent, marked "unconfirmed" or covered by a gap, say so.
+1. Never invent or infer an amount. If a field is null, absent or covered by a gap, say so.
 2. Separate three evidence states:
    - "decoded": a published bank schedule has been read into line items.
    - "observed" (fixed deposits only): a dated official notice row has been captured but has not passed independent review; it is not a ranked offer.
@@ -155,7 +155,7 @@ export const toolCatalog: readonly ToolCatalogEntry[] = [
     title: "Estimate a year of everyday fees",
     category: "compare",
     description:
-      "Estimate annual domestic off-us ATM withdrawal fees and optional mobile banking renewal. A null subtotal means an applicable fee is unconfirmed.",
+      "Estimate annual domestic off-us ATM withdrawal fees and optional mobile banking renewal. A null subtotal means the source reading has no usable amount.",
     inputs: "bank, withdrawals? (0–365), includeMobileRenewal?",
     returns: "atm, renewal, total, source, scope, warning",
     example:

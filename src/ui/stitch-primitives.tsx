@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronDown, ExternalLink } from "lucide-react";
+import { CircleDashed, ChevronDown, ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
 import { t } from "./copy";
 import { StitchBackRow } from "./shell";
@@ -140,6 +140,20 @@ export function StitchStatus({
     <span className={textCls}>
       <span className={`st-dot ${dot}`} aria-hidden="true" />
       <span>{children}</span>
+    </span>
+  );
+}
+
+export function StitchMissing({ label = "No reading" }: { label?: string }) {
+  return (
+    <span
+      className="st-missing-value"
+      role="img"
+      aria-label={label}
+      title={label}
+    >
+      <CircleDashed size={15} strokeWidth={2} aria-hidden="true" />
+      <span className="visually-hidden">{label}</span>
     </span>
   );
 }

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ChevronDown, Search } from "lucide-react";
+import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { bankKindLabels, type BankKind } from "../data/banks";
 import type { Release } from "../domain/model";
@@ -13,6 +14,7 @@ import {
   StitchButton,
   StitchDemoBanner,
   StitchEmptyState,
+  StitchMissing,
   StitchPage,
 } from "./stitch-primitives";
 
@@ -144,8 +146,8 @@ export function ParkMoneyView({
     rate: number | null;
     rateStr: string | null;
     minNum: number | null;
-    minText: string;
-    detailText: string;
+    minText: ReactNode;
+    detailText: ReactNode;
     payoutKey: "quarterly" | "maturity" | "unspecified";
     sub: string;
     status: "observed" | "missing" | "unavailable";
@@ -162,11 +164,13 @@ export function ParkMoneyView({
         rateStr: s.annualPercent,
         minNum: s.minimumNpr !== null ? Number(s.minimumNpr) : null,
         minText:
-          s.minimumNpr === null
-            ? "Unconfirmed"
-            : Number(s.minimumNpr) === 0
-              ? "NPR 0"
-              : amountText(s.minimumNpr),
+          s.minimumNpr === null ? (
+            <StitchMissing label="Minimum balance not in this reading" />
+          ) : Number(s.minimumNpr) === 0 ? (
+            "NPR 0"
+          ) : (
+            amountText(s.minimumNpr)
+          ),
         detailText: s.edition,
         payoutKey: "unspecified" as const,
         sub: s.account,
@@ -182,23 +186,31 @@ export function ParkMoneyView({
       rateStr: b.fdRate,
       minNum: b.fdMinNpr !== null ? Number(b.fdMinNpr) : null,
       minText:
-        b.fdMinNpr !== null
-          ? Number(b.fdMinNpr) === 0
-            ? "NPR 0"
-            : amountText(b.fdMinNpr)
-          : b.fdStatus === "observed"
-            ? "See bank"
-            : "—",
+        b.fdMinNpr !== null ? (
+          Number(b.fdMinNpr) === 0 ? (
+            "NPR 0"
+          ) : (
+            amountText(b.fdMinNpr)
+          )
+        ) : b.fdStatus === "observed" ? (
+          <StitchMissing label="Minimum balance not in this reading" />
+        ) : b.fdStatus === "unavailable" ? (
+          <StitchMissing label="Rate source unavailable" />
+        ) : (
+          <StitchMissing label="Minimum balance not in this reading" />
+        ),
       detailText:
-        b.fdPayout === "quarterly"
-          ? "Quarterly"
-          : b.fdPayout === "maturity"
-            ? "At maturity"
-            : b.fdStatus === "observed"
-              ? "Payout not listed"
-              : b.fdStatus === "unavailable"
-                ? "Unavailable"
-                : "Unconfirmed",
+        b.fdPayout === "quarterly" ? (
+          "Quarterly"
+        ) : b.fdPayout === "maturity" ? (
+          "At maturity"
+        ) : b.fdStatus === "observed" ? (
+          <StitchMissing label="Payout not listed in this reading" />
+        ) : b.fdStatus === "unavailable" ? (
+          <StitchMissing label="Rate source unavailable" />
+        ) : (
+          <StitchMissing label="Payout not read" />
+        ),
       payoutKey: b.fdPayout ?? "unspecified",
       sub:
         b.kind === "commercial"
@@ -431,11 +443,13 @@ export function ParkMoneyView({
                     </div>
                   </div>
                   <span className="st-row-mobile-val">
-                    {item.rateStr !== null
-                      ? `${numberText(item.rateStr, 2)}%`
-                      : item.status === "unavailable"
-                        ? "Unavailable"
-                        : "Unconfirmed"}
+                    {item.rateStr !== null ? (
+                      `${numberText(item.rateStr, 2)}%`
+                    ) : item.status === "unavailable" ? (
+                      <StitchMissing label="Rate source unavailable" />
+                    ) : (
+                      <StitchMissing label="No rate reading" />
+                    )}
                   </span>
                 </div>
 
@@ -466,9 +480,11 @@ export function ParkMoneyView({
                     </span>
                   ) : (
                     <span className="st-val-muted">
-                      {item.status === "unavailable"
-                        ? "Unavailable"
-                        : "Unconfirmed"}
+                      {item.status === "unavailable" ? (
+                        <StitchMissing label="Rate source unavailable" />
+                      ) : (
+                        <StitchMissing label="No rate reading" />
+                      )}
                     </span>
                   )}
                 </div>

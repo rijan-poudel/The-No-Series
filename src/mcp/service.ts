@@ -395,7 +395,7 @@ function compareColumn(
               ? {
                   key: "minimum-balance",
                   label: "Minimum balance",
-                  value: "unconfirmed",
+                  value: "Not in this reading",
                 }
               : {
                   key: "minimum-balance",
@@ -811,7 +811,7 @@ export function estimateUsage(input: {
         scope:
           "Everyday account fees: Nepal off-us ATM, India ATM, mobile banking renewal, debit annual installment, e-commerce annual fee, and branch PIN resets.",
         warning:
-          "A null subtotal means an applicable fee is unconfirmed. It is not zero.",
+          "A null subtotal means the source reading has no usable amount. It is not zero.",
       };
     }
     const result = usageCost(
@@ -831,7 +831,7 @@ export function estimateUsage(input: {
       scope:
         "Domestic debit-card withdrawals at another bank's ATM in Nepal. Renewal is one annual mobile banking charge when decoded.",
       warning:
-        "A null subtotal means an applicable fee is unconfirmed. It is not zero.",
+        "A null subtotal means the source reading has no usable amount. It is not zero.",
     };
   } catch (error) {
     return {
@@ -1165,7 +1165,7 @@ export async function status(options: { demo?: boolean } = {}) {
     },
     warnings: [
       "This server is read-only.",
-      "Unconfirmed values are null or marked, never zero.",
+      "Missing values remain null or explicitly marked, never zero.",
       "Observed fixed-deposit rows await independent review and are not ranked offers.",
     ],
   };

@@ -3,6 +3,7 @@ import { promisify } from "node:util";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { normalizeDigits } from "./auto-extract.ts";
 import { readTariffPdf } from "./tariff-pdf.ts";
 import { rows } from "./watch.ts";
 
@@ -10,6 +11,11 @@ const run = promisify(execFile);
 const maxOcrPages = 12;
 export function needsOcr(text: string) {
   return text.replace(/[^\p{L}\p{N}]/gu, "").length < 45;
+}
+export function cleanRateLineCount(text: string) {
+  return normalizeDigits(text)
+    .split(/[\r\n]+/)
+    .filter((line) => /\b\d{1,2}\.\d{2}\s*%?\b/.test(line)).length;
 }
 export function fileKind(bytes: Buffer) {
   if (bytes.subarray(0, 5).toString() === "%PDF-") return "pdf";
@@ -81,6 +87,19 @@ export async function readDocument(bytes: Buffer, kind: "pdf" | "image") {
             options,
           );
           if (!needsOcr(retry.stdout) || retry.stdout.length > stdout.length) {
+            stdout = retry.stdout;
+          }
+        }
+        // Nepali+English OCR mangles mixed Devanagari rate tables. When it finds
+        // almost no clean decimal rate lines, retry in English layout mode and
+        // keep it only if it actually recovers readable numeric columns.
+        if (cleanRateLineCount(stdout) < 3) {
+          const retry = await run(
+            "tesseract",
+            [input, "stdout", "-l", "eng", "--psm", "3"],
+            options,
+          );
+          if (cleanRateLineCount(retry.stdout) >= 3) {
             stdout = retry.stdout;
           }
         }

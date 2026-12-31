@@ -37,8 +37,14 @@ async function checkCleanCopy(page: Page, route: string) {
   expect(text, `No placeholder 7.10% on ${route}`).not.toContain("7.10%");
   expect(text, `No Devanagari on ${route}`).not.toMatch(/[\u0900-\u097F]/);
   expect(text, `No raw Unicode arrows on ${route}`).not.toMatch(/[→←↔↗]/);
-  await expect(page.locator("header.site-header"), `No navbar on ${route}`).toHaveCount(0);
-  await expect(page.locator("footer.st-footer"), `No site footer on ${route}`).toHaveCount(0);
+  await expect(
+    page.locator("header.site-header"),
+    `No navbar on ${route}`,
+  ).toHaveCount(0);
+  await expect(
+    page.locator("footer.st-footer"),
+    `No site footer on ${route}`,
+  ).toHaveCount(0);
 }
 
 test("Borderless editorial 11-screen suite: 100vh hub, zero fluff, filters, a11y & mobile", async ({
@@ -59,16 +65,20 @@ test("Borderless editorial 11-screen suite: 100vh hub, zero fluff, filters, a11y
       scrollW: document.documentElement.scrollWidth,
       innerW: window.innerWidth,
     }));
-    expect(dims.scrollH, `vertical scroll at ${width}x${height}`).toBeLessThanOrEqual(dims.innerH + 1);
-    expect(dims.scrollW, `horizontal scroll at ${width}x${height}`).toBeLessThanOrEqual(dims.innerW + 1);
+    expect(
+      dims.scrollH,
+      `vertical scroll at ${width}x${height}`,
+    ).toBeLessThanOrEqual(dims.innerH + 1);
+    expect(
+      dims.scrollW,
+      `horizontal scroll at ${width}x${height}`,
+    ).toBeLessThanOrEqual(dims.innerW + 1);
   }
 
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/money");
   await page.evaluate(() => document.fonts.ready);
-  await expect(
-    page.getByRole("heading", { name: /No\s*Money/ }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: /No\s*Money/ })).toBeVisible();
   await expect(page.locator("body")).not.toContainText(
     "What do you need to do with your money?",
   );
@@ -89,7 +99,9 @@ test("Borderless editorial 11-screen suite: 100vh hub, zero fluff, filters, a11y
   await page.emulateMedia({ colorScheme: "dark" });
   await page.reload();
   await page.evaluate(() => document.fonts.ready);
-  const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const bg = await page.evaluate(
+    () => getComputedStyle(document.body).backgroundColor,
+  );
   expect(bg).toBe("rgb(242, 242, 244)");
   await page.emulateMedia({ colorScheme: "light" });
 
@@ -111,7 +123,10 @@ test("Borderless editorial 11-screen suite: 100vh hub, zero fluff, filters, a11y
   for (const [slug, shot] of routes) {
     await page.goto(`/money${slug}`);
     await page.evaluate(() => document.fonts.ready);
-    await expect(page.locator(".st-back-row"), `back row on ${slug}`).toBeVisible();
+    await expect(
+      page.locator(".st-back-row"),
+      `back row on ${slug}`,
+    ).toBeVisible();
     await expect(page.locator("h1")).toBeVisible();
     await checkCleanCopy(page, `/money${slug}`);
     await checkA11y(page);
@@ -122,19 +137,33 @@ test("Borderless editorial 11-screen suite: 100vh hub, zero fluff, filters, a11y
   await page.goto("/money/fixed-deposits?term=12&payout=maturity");
   const startTerm = Date.now();
   await page.getByRole("button", { name: "6m FD" }).click();
-  await expect(page.locator(".st-ed-meta")).toContainText("6m observed notices");
+  await expect(page.getByRole("button", { name: "6m FD" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect(page).toHaveURL(/term=6/);
   await page.getByRole("button", { name: "3m FD" }).click();
-  await expect(page.locator(".st-ed-meta")).toContainText("3m observed notices");
+  await expect(page.getByRole("button", { name: "3m FD" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect(page).toHaveURL(/term=3/);
   await page.getByRole("button", { name: "12m FD" }).click();
-  await expect(page.locator(".st-ed-meta")).toContainText("12m observed notices");
+  await expect(page.getByRole("button", { name: "12m FD" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect(page).toHaveURL(/term=12/);
-  expect(Date.now() - startTerm, "term switches should be instant client-side").toBeLessThan(2000);
+  expect(
+    Date.now() - startTerm,
+    "term switches should be instant client-side",
+  ).toBeLessThan(2000);
   await page.getByRole("button", { name: "Savings" }).click();
   await expect(page.locator(".st-dir-bar-foot")).toContainText("Showing 12 of");
   await page.getByRole("button", { name: /Show all/ }).click();
-  await expect(page.locator(".st-dir-bar-foot")).toContainText("Showing 29 of 29");
+  await expect(page.locator(".st-dir-bar-foot")).toContainText(
+    "Showing 29 of 29",
+  );
 
   await page.goto("/money/dollar-cards?fee=issuance&form=virtual");
   await page.getByLabel("Issuance fee tier").selectOption("500");
@@ -181,10 +210,16 @@ test("Borderless editorial 11-screen suite: 100vh hub, zero fluff, filters, a11y
     );
     expect(overflow, `/money${slug} mobile overflow`).toBeLessThanOrEqual(1);
     if (slug === "") {
-      await page.screenshot({ path: info.outputPath("13-hub-mobile.png"), fullPage: true });
+      await page.screenshot({
+        path: info.outputPath("13-hub-mobile.png"),
+        fullPage: true,
+      });
     }
     if (slug === "/compare?a=everest&b=nepal-sbi") {
-      await page.screenshot({ path: info.outputPath("14-compare-mobile.png"), fullPage: true });
+      await page.screenshot({
+        path: info.outputPath("14-compare-mobile.png"),
+        fullPage: true,
+      });
     }
   }
 });

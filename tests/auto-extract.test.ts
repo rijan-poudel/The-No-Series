@@ -152,6 +152,104 @@ test("column-aware HTML table parser picks Individual column over Remittance and
   );
 });
 
+test("HTML FD candidates require an individual or personal scope", () => {
+  const html = `
+    <h2>Fixed Deposit Rates</h2>
+    <table>
+      <tr><th>Tenure</th><th>Institutional</th></tr>
+      <tr><td>6 months upto 2 years</td><td>2.90%</td></tr>
+    </table>
+    <table>
+      <tr><th>Tenure</th><th>Individual</th></tr>
+      <tr><td>6 months upto 3 years</td><td>3.10%</td></tr>
+    </table>
+  `;
+  const parsed = extractFromHtmlTables(parseHtmlTables(html));
+  assert.equal(parsed.fd12.metric?.value, "3.10");
+  assert.equal(parsed.fd12.metric?.excerpt, "6 months upto 3 years | 3.10%");
+
+  const institutionalOnly = `
+    <h2>Fixed Deposit Rates</h2>
+    <table>
+      <tr><th>Tenure</th><th>Institutional</th></tr>
+      <tr><td>6 months upto 2 years</td><td>2.90%</td></tr>
+    </table>
+  `;
+  assert.equal(
+    extractFromHtmlTables(parseHtmlTables(institutionalOnly)).fd12.metric,
+    null,
+  );
+
+  const personalThenInstitutional = `
+    <h2>Interest Rates</h2>
+    <table>
+      <tr><td>FIXED DEPOSITS LCY</td></tr>
+      <tr><th>Tenure</th><th>Individual/NRN</th><th>Remittance</th></tr>
+      <tr><td>6 months to below 3 years</td><td>3.10%</td><td>4.10%</td></tr>
+      <tr><td>FIXED DEPOSITS LCY</td></tr>
+      <tr><th>Tenure</th><th>Institutional</th></tr>
+      <tr><td>6 months upto 2 years</td><td>2.90%</td></tr>
+    </table>
+  `;
+  assert.equal(
+    extractFromHtmlTables(parseHtmlTables(personalThenInstitutional)).fd12
+      .metric?.value,
+    "3.10",
+  );
+  const reviewed = analyzeDocumentLines({
+    bankId: "fixture-bank",
+    sourceUrl: "https://example.com/rates",
+    checkedOn: "2026-12-31",
+    bytes: Buffer.from(personalThenInstitutional),
+    lines: stripHtmlToLines(personalThenInstitutional),
+    rawHtml: personalThenInstitutional,
+    reader: "html",
+  });
+  assert.equal(reviewed.status, "auto-observed");
+  assert.equal(reviewed.fd12?.value, "3.10");
+
+  const institutionOnly = analyzeDocumentLines({
+    bankId: "fixture-bank",
+    sourceUrl: "https://example.com/rates",
+    checkedOn: "2026-12-31",
+    bytes: Buffer.from(institutionalOnly),
+    lines: stripHtmlToLines(institutionalOnly),
+    rawHtml: institutionalOnly,
+    reader: "html",
+  });
+  assert.equal(institutionOnly.status, "missing");
+  assert.equal(institutionOnly.fd12, undefined);
+});
+
+test("HTML FD extraction excludes remittance sections and sub-year bands", () => {
+  const nabilStyle = `
+    <h2>Fixed Deposit - NPR</h2>
+    <table>
+      <tr><td>Individual-Normal</td></tr>
+      <tr><td>3 months to 5 years</td><td>2.80%</td></tr>
+      <tr><td>Individual-Remittance</td></tr>
+      <tr><td>3 months to 5 years</td><td>3.80%</td></tr>
+      <tr><td>Institutional</td></tr>
+      <tr><td>6 months and above</td><td>2.75%</td></tr>
+    </table>
+  `;
+  const nabilParsed = extractFromHtmlTables(parseHtmlTables(nabilStyle));
+  assert.equal(nabilParsed.fd12.metric?.value, "2.80");
+  assert.equal(nabilParsed.fd12.conflictValues, undefined);
+
+  const sbiStyle = `
+    <h2>Fixed Deposit Interest Rates</h2>
+    <table>
+      <tr><th>Duration</th><th>Individuals</th><th>Institutions</th></tr>
+      <tr><td>≥ 6 months and &lt; 1 year</td><td>3.00%</td><td>2.75%</td></tr>
+      <tr><td>≥ 1 year and &lt; 2 years</td><td>3.20%</td><td>2.75%</td></tr>
+    </table>
+  `;
+  const sbiParsed = extractFromHtmlTables(parseHtmlTables(sbiStyle));
+  assert.equal(sbiParsed.fd12.metric?.value, "3.20");
+  assert.equal(sbiParsed.fd12.conflictValues, undefined);
+});
+
 test("excludes 'Above 1 Year' rows and handles preceding FCY notes (Sangrila / Nepal SBI / Reliance)", () => {
   const sangrilaHtml = `
     <h2>Fixed Deposit (Individual)</h2>
@@ -331,5 +429,139 @@ test("handles two-column PDF layouts, Individual vs Institutional PDF sections, 
       "https://nepalfinance.com.np/download/interest-rate",
     ),
     "https://nepalfinance.com.np/files/downloads/intrest-ratewebpdf-1797308429.pdf",
+  );
+});
+
+test("reads retail rows from mixed deposit-and-lending titles and transposed FD tables (Prabhu)", () => {
+  const html = `
+    <table>
+      <tr><td>Deposit and Lending Interest Rates with effect from December 16, 2026 (Poush 01, 2083)</td></tr>
+      <tr><td>Product Rate</td><td>Saving Deposit</td><td>Interest Rate(% p.a)</td><td>Min. Balance</td></tr>
+      <tr><td>Prabhu Foreign Unnati Savings (Remittance)</td><td>4.00%</td><td>-</td></tr>
+      <tr><td>{{normal-saving}}-{{2.750;2.750;NRs. 1000;Quarterly}}-{{yes}}</td><td>Prabhu Normal Savings</td><td>2.75%</td><td>100.00</td></tr>
+    </table>
+    <table>
+      <tr><td>LCY Fixed Deposit Rates</td><td>6 months to 1 years</td><td>Above 1 years to 3 years</td><td>Above 3 years to 10 years</td></tr>
+      <tr><td>Institutional</td><td>2.75%</td><td>2.75%</td><td>2.75%</td></tr>
+      <tr><td>Individual</td><td>2.75%</td><td>3.10%</td><td>3.75%</td></tr>
+      <tr><td>Prabhu Unnati Muddati* (Remittance)</td><td>4.00%</td><td>4.00%</td><td>4.00%</td></tr>
+    </table>
+    <table>
+      <tr><td>FCY Deposits</td></tr>
+      <tr><td>Currencies</td><td>Saving Deposit</td><td>Fixed Deposit 3 months and above (Individual)</td></tr>
+      <tr><td>US Dollar (USD)</td><td>2.70%</td><td>3.60%</td></tr>
+    </table>
+  `;
+  const res = extractFromHtmlTables(parseHtmlTables(html), "Poush 01, 2083");
+  assert.equal(res.savings.metric?.value, "2.75");
+  assert.equal(res.fd12.metric?.value, "2.75");
+  assert.equal(res.fd12.metric?.excerpt, "Individual | 2.75% | 3.10% | 3.75%");
+
+  // Transposed table with a non-retail Institutional-only 12m column must not be read as retail.
+  const institutionalOnly = `
+    <table>
+      <tr><td>Fixed Deposit Rates</td><td>6 months to 1 year</td><td>Above 1 year to 3 years</td></tr>
+      <tr><td>Institutional</td><td>2.50%</td><td>2.60%</td></tr>
+    </table>
+  `;
+  assert.equal(
+    extractFromHtmlTables(parseHtmlTables(institutionalOnly)).fd12.metric,
+    null,
+  );
+});
+
+test("reads plain named savings and in-person vs mobile-app FD columns (Kumari / Corporate Development)", () => {
+  const html = `
+    <table>
+      <tr><td>Interest Rate Deposits Effective From: 01 Poush, 2083</td></tr>
+      <tr><td>SAVINGS DEPOSIT (% Per annum)</td></tr>
+      <tr><td>Minimum Balance (NPR)</td><td>% Per Annum</td></tr>
+      <tr><td>Hereko Herai Remit Bachat Khata</td><td>25,000.00</td><td>4.01</td></tr>
+      <tr><td>Kumari Saving Account</td><td>1,000.00</td><td>2.75</td></tr>
+      <tr><td>Other Saving Account</td><td>-</td><td>2.75</td></tr>
+      <tr><td>LCY Individual Fixed Deposit</td></tr>
+      <tr><td>% per annum (In person)</td><td>% per Annum through Kumari Smart (Mobile App)</td></tr>
+      <tr><td>3 months to below 2 years</td><td>2.75</td><td>2.80</td></tr>
+      <tr><td>2 years and above</td><td>3.27</td><td>3.57</td></tr>
+      <tr><td>LCY Institutional Fixed Deposit</td></tr>
+      <tr><td>% per annum</td></tr>
+      <tr><td>6 months and above</td><td>2.75</td></tr>
+    </table>
+  `;
+  const res = extractFromHtmlTables(parseHtmlTables(html), "01 Poush, 2083");
+  assert.equal(res.savings.metric?.value, "2.75");
+  assert.equal(res.fd12.metric?.value, "2.75");
+  assert.equal(
+    res.fd12.metric?.locator,
+    "Auto-extracted 12m individual NPR in-person FD rate",
+  );
+
+  const corporateHtml = `
+    <table>
+      <tr><td>Interest Rates Effective From 1st of Poush 2083</td></tr>
+      <tr><td>Account Types</td><td>Minimum Balance</td><td>Interest Rate</td></tr>
+      <tr><td>CORPORATE SAVING A/C</td><td>NPR 100</td><td>2.85%</td></tr>
+      <tr><td>SUPER CORPORATE SAVING</td><td>NPR 1,00,000</td><td>3.75%</td></tr>
+    </table>
+  `;
+  assert.equal(
+    extractFromHtmlTables(parseHtmlTables(corporateHtml), "1st of Poush 2083")
+      .savings.metric?.value,
+    "2.85",
+  );
+
+  // A brand name containing "Corporate" must not unlock institutional/specialty rates.
+  const corporateOnly = `
+    <table>
+      <tr><td>Account Types</td><td>Minimum Balance</td><td>Interest Rate</td></tr>
+      <tr><td>SUPER CORPORATE SAVING</td><td>NPR 1,00,000</td><td>3.75%</td></tr>
+    </table>
+  `;
+  assert.equal(
+    extractFromHtmlTables(parseHtmlTables(corporateOnly)).savings.metric,
+    null,
+  );
+});
+
+test("pairs vertical OCR savings labels with a lone trailing decimal rate", () => {
+  const vertical = [
+    "Normal Saving Deposit",
+    "100",
+    "2.75%",
+    "Balbachat Saving Account",
+    "100",
+    "2.75%",
+    "Fixed Deposit Accounts",
+    "12 Months above",
+    "5.15%",
+  ];
+  assert.equal(extractSavingsCandidate(vertical).metric?.value, "2.75");
+  assert.equal(
+    extractSavingsCandidate(vertical).metric?.excerpt,
+    "Normal Saving Deposit | 2.75%",
+  );
+
+  // Multi-column OCR rows with several consecutive rates must stay unresolved.
+  assert.equal(
+    extractSavingsCandidate(["Normal Saving Deposit", "100", "2.75%", "3.00%"])
+      .metric,
+    null,
+  );
+});
+
+test("upgrades same-host HTTP rate-sheet links to HTTPS for bounded fetching", () => {
+  assert.equal(
+    findLatestRateMediaUrl(
+      `<a href="http://kdblnepal.com/image/data/Interest_Rate/Disclosure/POUSH083.pdf">Poush</a>`,
+      "https://kdblnepal.com/disclosures/interest-rate",
+    ),
+    "https://kdblnepal.com/image/data/Interest_Rate/Disclosure/POUSH083.pdf",
+  );
+  assert.equal(
+    findLatestRateMediaUrl(
+      `<a href="http://other.example.com/interest-rate-2083.pdf">Poush</a>`,
+      "https://kdblnepal.com/disclosures/interest-rate",
+    ),
+    "http://other.example.com/interest-rate-2083.pdf",
   );
 });

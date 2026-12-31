@@ -83,6 +83,13 @@ export const plans: Partial<Record<BankEntry["id"], PublisherPlan>> = {
     pages: ["https://kamanasewabank.com/interest-rate/"],
     hosts: ["backend.kamanasewabank.com"],
   },
+  citizens: {
+    pages: ["https://www.ctznbank.com/published-interest-rates/"],
+    hosts: ["asset.ctznbank.com"],
+  },
+  karnali: {
+    pages: ["https://kdblnepal.com/disclosures/interest-rate"],
+  },
   "standard-chartered": {
     pages: [
       "https://av.sc.com/np/content/docs/np-interest-rate.pdf",

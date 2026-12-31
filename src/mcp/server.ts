@@ -427,7 +427,7 @@ export function createMoneyServer(options: { demo?: boolean } = {}) {
   tool(
     "money_estimate_usage_cost",
     "Estimate a year of everyday fees",
-    "Estimate annual domestic off-us ATM withdrawal fees and optional mobile banking renewal for one bank. A null subtotal means an applicable fee is unconfirmed, not zero.",
+    "Estimate annual domestic off-us ATM withdrawal fees and optional mobile banking renewal for one bank. A null subtotal means the source reading has no usable amount, not zero.",
     {
       bank: bankArg,
       withdrawals: z.number().int().min(0).max(365).optional(),
@@ -733,7 +733,7 @@ export function createMoneyServer(options: { demo?: boolean } = {}) {
           role: "user",
           content: {
             type: "text",
-            text: `Call money_compare_savings${balance ? ` with balance "${balance}"` : ""}. Explain that rates are point-in-time notice readings. Separate accounts whose minimum balance fits from those that do not and from minimums that are unconfirmed. Cite the bank rate and account-term sources. Do not call the highest rate a recommendation.`,
+            text: `Call money_compare_savings${balance ? ` with balance "${balance}"` : ""}. Explain that rates are point-in-time notice readings. Separate accounts whose minimum balance fits from those that do not and from minimums not shown in the current source reading. Cite the bank rate and account-term sources. Do not call the highest rate a recommendation.`,
           },
         },
       ],

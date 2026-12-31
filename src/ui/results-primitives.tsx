@@ -8,6 +8,7 @@ import { BankAvatar } from "./bank-avatar";
 import { moneyPath, numberText, t } from "./copy";
 import { RecheckNote } from "./freshness";
 import { InfoTip } from "./info-tip";
+import { StitchMissing } from "./stitch-primitives";
 
 /** A demo build must say so above its first result */
 export function DemoNotice() {
@@ -54,10 +55,7 @@ export function CategorySwitcherBar({
   ] as const;
 
   return (
-    <nav
-      className="category-switcher"
-      aria-label="Categories"
-    >
+    <nav className="category-switcher" aria-label="Categories">
       {items.map((item) => (
         <Link
           key={item.key}
@@ -138,10 +136,7 @@ export function HeadlineAnswerCard({
           </span>
         )}
         {recheck && (
-          <RecheckNote
-            checkedOn={recheck.checkedOn}
-            kind={recheck.kind}
-          />
+          <RecheckNote checkedOn={recheck.checkedOn} kind={recheck.kind} />
         )}
       </div>
 
@@ -162,8 +157,7 @@ export function HeadlineAnswerCard({
 
       {catchText && (
         <p className="headline-catch-line">
-          <span className="headline-catch-label">{t("catch")}</span>{" "}
-          {catchText}
+          <span className="headline-catch-label">{t("catch")}</span> {catchText}
         </p>
       )}
 
@@ -340,11 +334,13 @@ export function RankedResultRow({
         <div className="rank-row-left">
           <span
             className={`rank-num tabular${isBest ? " rank-num-best" : ""}`}
-            aria-label={
-              rank !== null ? `Rank ${rank}` : undefined
-            }
+            aria-label={rank !== null ? `Rank ${rank}` : undefined}
           >
-            {rank !== null ? `#${numberText(rank)}` : "—"}
+            {rank !== null ? (
+              `#${numberText(rank)}`
+            ) : (
+              <StitchMissing label="Not ranked" />
+            )}
           </span>
           <BankAvatar
             id={bankId}
@@ -421,8 +417,7 @@ export function PaginationBar({
   return (
     <div className="pagination-bar">
       <span className="pagination-status tabular">
-        {t("showingCountOf")} {numberText(shown)} /{" "}
-        {numberText(total)}
+        {t("showingCountOf")} {numberText(shown)} / {numberText(total)}
       </span>
       <button type="button" className="btn btn-secondary" onClick={onShowMore}>
         {t("showMoreRows")}

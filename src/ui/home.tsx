@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, X } from "lucide-react";
 import { moneyPath, numberText } from "./copy";
+import { StitchMissing } from "./stitch-primitives";
 import { verificationDate } from "./verification-date";
 
 export type HubDuelBank = {
@@ -74,9 +75,9 @@ export function MoneyHome({
   }
 
   const formatRate = (v: string | null) =>
-    v ? `${numberText(v, 2)}%` : "Unconfirmed";
+    v ? `${numberText(v, 2)}%` : <StitchMissing label="No rate reading" />;
   const formatMoney = (v: string | null, unit: "NPR" | "USD" = "NPR") => {
-    if (!v) return "Unconfirmed";
+    if (!v) return <StitchMissing label="No fee reading" />;
     const n = Number(v);
     if (n === 0) return "Free";
     if (unit === "USD") return `USD ${numberText(n, 2)}`;
@@ -87,7 +88,12 @@ export function MoneyHome({
     kind: "rate" | "npr",
     unit: "NPR" | "USD" = "NPR",
   ) => {
-    if (!v) return "—";
+    if (!v)
+      return (
+        <StitchMissing
+          label={kind === "rate" ? "No comparable rate" : "No comparable fee"}
+        />
+      );
     if (kind === "rate") return `vs ${numberText(v, 2)}%`;
     const n = Number(v);
     if (n === 0) return "vs Free";

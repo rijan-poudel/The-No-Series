@@ -15,13 +15,13 @@ Expand decoded coverage from the official archive. The mobile-banking feature no
 
 Compare archive runs to prioritize changes in amounts or conditions. A failed fetch or parser mismatch should trigger review without altering the public fee.
 
-The mobile banking guide keeps the annual-fee comparison folded. Account-specific billing and unconfirmed annual amounts stay visible when the comparison opens. The weekly GitHub tariff scan saves a review report, with the checked-in index as its baseline.
+The mobile banking guide keeps the annual-fee comparison folded. Account-specific billing and fee gaps stay visible when the comparison opens. The weekly GitHub tariff scan saves a review report, with the checked-in index as its baseline.
 
-The mobile banking comparison now puts sign-up and annual charges side by side inside one disclosure. The data tags the exact published fee event and billing basis. Missing charges remain unconfirmed, and a published zero is shown explicitly.
+The mobile banking comparison now puts sign-up and annual charges side by side inside one disclosure. The data tags the exact published fee event and billing basis. A missing fee keeps its source state, and a published zero is shown explicitly.
 
 Verification covered the production build and both Chromium suites, including keyboard opening, English fee states, and the Nepali table at 360 pixels with reduced motion.
 
-The mobile banking guide also offers a collapsed PIN reset comparison. It preserves separate self-service and branch charges where the tariff names them, distinguishes an unspecified method from an unconfirmed charge, and reuses the published bank breakdown.
+The mobile banking guide also offers a collapsed PIN reset comparison. It preserves separate self-service and branch charges where the tariff names them, distinguishes an unspecified method from a fee without a source reading, and reuses the published bank breakdown.
 
 The PIN reset comparison passed the production checks and both Chromium suites, including keyboard operation and the Nepali reduced-motion layout at 360 pixels.
 
@@ -41,13 +41,13 @@ Savings-account notices and account-term pages have their own bounded source mon
 
 The savings journey does not open with a table of institutions. A reader can name a bank they already use, or enter a planned balance and choose one explicit minimum-balance group. The page then reveals only that group; it does not turn a balance into a best-bank ranking.
 
-Savings extraction uses narrow, bank-specific adapters. Everest General Savings, NMB Go-Green and Laxmi Sunrise Savings have strict tested wording for a minimum balance. A parser mismatch produces an unconfirmed candidate, not a guessed value or a new public term.
+Savings extraction uses narrow, bank-specific adapters. Everest General Savings, NMB Go-Green and Laxmi Sunrise Savings have strict tested wording for a minimum balance. A parser mismatch produces a review candidate, not a guessed value or a new public term.
 
 Keep a required minimum balance separate from the charge for falling below it. Nepal Bank’s Normal Saving row now carries both: NPR 500 required balance and a separately sourced NPR 0 insufficient-minimum-balance fee. Do not infer either fact from the other.
 
 User research across `r/Nepal`, `r/technepal`, `r/NepalSocial` (1,658 collected Reddit submissions; 763 title-matched banking posts), 22 Google Play app reviews (`docs/user-research/raw/app-reviews.json`), and NRB Gunaso guidance identified seven recurring problem clusters documented in [bank-user-problems.md](user-research/bank-user-problems.md). In response:
 
-- Everyday account costs (`/usage-cost`) cover 14 verified banks (`nepal`, `everest`, `nepal-sbi`, `nic-asia`, `global-ime`, `siddhartha`, `laxmi-sunrise`, `nmb`, `sanima`, `citizens`, `adbl`, `prabhu`, `sangrila`, `saptakoshi`) with inline tariff notes across domestic off-us ATM withdrawals, India ATM withdrawals, mobile banking/SMS annual charges, debit card annual/installment fees, e-commerce annual fees and branch PIN resets, while keeping unconfirmed or amount-dependent charges visibly incomplete.
+- Everyday account costs (`/usage-cost`) cover 14 verified banks (`nepal`, `everest`, `nepal-sbi`, `nic-asia`, `global-ime`, `siddhartha`, `laxmi-sunrise`, `nmb`, `sanima`, `citizens`, `adbl`, `prabhu`, `sangrila`, `saptakoshi`) with inline tariff notes across domestic off-us ATM withdrawals, India ATM withdrawals, mobile banking/SMS annual charges, debit card annual/installment fees, e-commerce annual fees and branch PIN resets, with explicit source states for charges without a usable amount.
 - The dollar-card guide (`/dollar-cards`) adds a multi-event Year 1 cost estimator across 10 decoded schedules in native NPR and USD alongside NRB's one-card-per-PAN, switching and >USD 500 education-transfer rules.
 - A bilingual Problems & NRB Gunaso guide (`/resolve`) pairs seven practical checklists (ATM no-cash debits, stuck wallet/connectIPS loads, unexpected fees, Cyber/KYC freezes, overseas OTP/SIM roaming, cheque bounces/minor cheques, and inward SWIFT SHA/BEN Nostro / 5% TDS) with verified premature FD, inward remittance, cheque-return/account-closure, credit-card, and loan administration/prepayment/swap/valuation catch tables (up to 14 banks), interactive minimum-due vs fixed payoff, custom-admin loan-swap break-even, and ADBL-tier upfront valuation calculators (`src/domain/debt-math.ts`), plus verified Grievance Officer / dispute links across 14 banks (also linked on `/banks/[id]`).
 
@@ -58,3 +58,11 @@ The bilingual index puts bank lookup next to four product links. The receipt sel
 ## Directory cleanup, 28 December 2026
 
 Product directories lead with one searchable, filterable list and remove separate Top 3 strips that repeated the same banks and figures. The dollar-card guide switches between issuance, reload and renewal views, grouping banks under shared fee amounts. Payment-fee estimates remain available below. Preserve each event's billing basis and native currency. Bank coverage links describe licensed coverage areas only; they do not claim that a bank has a nearby branch.
+
+## Customer-facing data states, 31 December 2026
+
+Do not render `Unconfirmed` or a dash as a fee or rate value. Fill each unavailable value cell with a concise, specific source state such as `No rate reading`, `Not checked`, `No matching row`, or `Source unavailable`. Keep unknown values unknown in the data model, preserve links to the bank's official source, and never infer zero from a missing row.
+
+The coverage overview uses four small progress meters and an all-institution matrix. Compact icons keep each product state visible without repeating long labels; every marker exposes its exact state to assistive technology and on hover. Profile and comparison summaries use the same compact missing-value marker. Dated automated readings show their source edition; readings without an edition stay out of customer-facing amount summaries. The Chromium-enabled source sweep (`AUTO_SYNC_BROWSER=1`) reached 28 dated automated candidates across the 59 institutions (0 conflicted, 24 missing, 2 stale, 5 unavailable) without promoting them to verified rankings.
+
+Keep automated observations separate from reviewed product terms and preserve prior readings when a source goes stale or a fetch fails. Only unambiguous dated first-party rows with an individual/personal scope may be extracted; garbled OCR, ambiguous term boundaries and anti-bot pages stay explicit gaps. Publisher URL changes must be reflected in the dated intake snapshot (`scripts/fd-coverage.ts` → `src/data/fd-bank-checks.json`) so tests and public source links agree.

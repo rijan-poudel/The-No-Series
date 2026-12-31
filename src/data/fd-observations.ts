@@ -327,7 +327,7 @@ export const fixedDepositObservations: Readonly<
       maximumMonths: 12,
       annualRate: "2.80",
       locator:
-        "Individual fixed deposits / 12-month scenario only; lower term limit unconfirmed",
+        "Individual fixed deposits / 12-month scenario only; the source does not state a lower term limit",
       excerpt: "Upto 1 year | Individual | 2.80%",
     },
   ],

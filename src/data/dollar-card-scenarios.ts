@@ -161,7 +161,7 @@ export const dollarCardScenarioTariffs: readonly DollarCardScenarioTariff[] = [
     payment: {
       percent: null,
     },
-    note: "Valid 5 years; NPR 250 reload fee applies from the second load onwards. Per-payment fee is unconfirmed in this schedule.",
+    note: "Valid 5 years; NPR 250 reload fee applies from the second load onwards. This schedule lists no per-payment amount.",
   },
   {
     bankId: "sanima",

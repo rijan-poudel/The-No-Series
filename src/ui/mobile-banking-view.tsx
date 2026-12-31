@@ -14,6 +14,7 @@ import {
   StitchButton,
   StitchDemoBanner,
   StitchEmptyState,
+  StitchMissing,
   StitchPage,
 } from "./stitch-primitives";
 
@@ -139,7 +140,7 @@ export function MobileBankingView({
               return amt;
             })
             .join(" · ")
-        : "Unconfirmed";
+        : "No PIN-reset fee reading";
       return {
         id: item.id,
         name: item.name,
@@ -160,13 +161,11 @@ export function MobileBankingView({
       name: m.name,
       kind: m.kind,
       mobileApp: m.mobileApp,
-      product: m.mobileApp
-        ? `${m.mobileApp} · schedule pending`
-        : "Schedule not yet decoded",
+      product: m.mobileApp ?? "Mobile banking",
       decoded: false,
       annual: null,
       signup: null,
-      pinResetText: "—",
+      pinResetText: "No PIN-reset fee reading",
       edition: null,
       checkedOn: undefined,
     }));
@@ -305,7 +304,7 @@ export function MobileBankingView({
             <option value="free">Free</option>
             <option value="low">Up to NPR 250/yr</option>
             <option value="higher">Over NPR 250/yr</option>
-            <option value="pending">Unconfirmed</option>
+            <option value="pending">No annual-fee reading</option>
           </select>
 
           <select
@@ -359,6 +358,9 @@ export function MobileBankingView({
                       </Link>
                       <span className="st-row-sub">
                         {bankKindLabels[item.kind]} · {item.product}
+                        {!item.decoded && (
+                          <StitchMissing label="Mobile tariff schedule not read" />
+                        )}
                         {item.checkedOn && (
                           <RecheckNote
                             checkedOn={item.checkedOn}
@@ -369,28 +371,38 @@ export function MobileBankingView({
                     </div>
                   </div>
                   <span className="st-row-mobile-val">
-                    {item.annual === 0
-                      ? "Free"
-                      : item.annual !== null
-                        ? `${numberText(item.annual)}/yr`
-                        : "—"}
+                    {item.annual === 0 ? (
+                      "Free"
+                    ) : item.annual !== null ? (
+                      `${numberText(item.annual)}/yr`
+                    ) : (
+                      <StitchMissing label="No annual mobile fee reading" />
+                    )}
                   </span>
                 </div>
 
                 <div className="st-row-kv">
                   <span className="st-row-mobile-label">Sign-up</span>
                   <span>
-                    {item.signup === 0
-                      ? "Free"
-                      : item.signup !== null
-                        ? amountText(String(item.signup), "NPR")
-                        : "—"}
+                    {item.signup === 0 ? (
+                      "Free"
+                    ) : item.signup !== null ? (
+                      amountText(String(item.signup), "NPR")
+                    ) : (
+                      <StitchMissing label="No mobile sign-up fee reading" />
+                    )}
                   </span>
                 </div>
 
                 <div className="st-row-kv">
                   <span className="st-row-mobile-label">PIN reset</span>
-                  <span>{item.pinResetText}</span>
+                  <span>
+                    {item.pinResetText.startsWith("No ") ? (
+                      <StitchMissing label={item.pinResetText} />
+                    ) : (
+                      item.pinResetText
+                    )}
+                  </span>
                 </div>
 
                 <div className="st-only-desktop st-text-right">
@@ -405,9 +417,13 @@ export function MobileBankingView({
                       {numberText(item.annual)}/yr
                     </span>
                   ) : (
-                    <span className="st-val-muted">
-                      {item.decoded ? "Unconfirmed" : "Pending"}
-                    </span>
+                    <StitchMissing
+                      label={
+                        item.decoded
+                          ? "No annual mobile fee reading"
+                          : "Mobile tariff schedule not read"
+                      }
+                    />
                   )}
                 </div>
               </div>
@@ -555,9 +571,11 @@ export function MobileBankingView({
                     </Link>
                   </dt>
                   <dd>
-                    {item.estimate.total !== null
-                      ? amountText(String(item.estimate.total), "NPR")
-                      : t("mobileFeeUnknown")}
+                    {item.estimate.total !== null ? (
+                      amountText(String(item.estimate.total), "NPR")
+                    ) : (
+                      <StitchMissing label={t("mobileFeeNotRead")} />
+                    )}
                   </dd>
                 </div>
               ))}

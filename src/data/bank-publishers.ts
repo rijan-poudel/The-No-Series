@@ -22,9 +22,7 @@ export const bankPublishers = {
   ),
   kumari: rates("https://www.kumaribank.com/en/interest-rate-deposits"),
   "laxmi-sunrise": rates("https://www.laxmisunrise.com/rates/interest-rates/"),
-  citizens: rates(
-    "https://www.ctznbank.com/interest-rate/published-interest-rates",
-  ),
+  citizens: rates("https://www.ctznbank.com/published-interest-rates/"),
   prime: deposits(
     "https://www.primebank.com.np/service-details/prime-individual-fixed-deposit",
   ),
@@ -37,7 +35,7 @@ export const bankPublishers = {
   siddhartha: rates("https://www.siddharthabank.com/interest-rates"),
   "rastriya-banijya": rates("https://www.rbb.com.np/content/rate-of-interest"),
   narayani: rates("https://ndbl.com.np/rates-charges/"),
-  karnali: rates("https://kdblnepal.com/reports/interest_rate"),
+  karnali: rates("https://kdblnepal.com/disclosures/interest-rate"),
   excel: rates("https://edb.com.np/interest-rate/"),
   miteri: website("https://www.miteribank.com.np/"),
   muktinath: rates("https://www.muktinathbank.com.np/interest-rates"),
@@ -61,7 +59,9 @@ export const bankPublishers = {
   "central-finance": rates(
     "https://centralfinance.com.np/latest-interest-rate/",
   ),
-  "goodwill-finance": rates("https://goodwillfinance.com.np/rates/interest-rate"),
+  "goodwill-finance": rates(
+    "https://goodwillfinance.com.np/rates/interest-rate",
+  ),
   "guheshwori-finance": website("https://www.gmbf.com.np/"),
   "gurkhas-finance": rates("https://gurkhasfinance.com.np/interest-rates"),
   "icfc-finance": website("https://www.icfcbank.com/"),

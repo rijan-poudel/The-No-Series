@@ -19,7 +19,7 @@ test("production ignores the demo flag, preserves redirects, and stays private",
   await expect(page).toHaveURL(/\/en\/money\/fixed-deposits$/);
   await expect(
     page.getByRole("heading", {
-      name: "Dated notice observations (pending review)",
+      name: "Dated notice observations",
     }),
   ).toBeVisible({ timeout: 10000 });
   await expect(page.getByText(/fictional data|alder example/i)).toHaveCount(0);
@@ -127,9 +127,7 @@ test("production ignores the demo flag, preserves redirects, and stays private",
     390,
   );
 
-  const sample = await request.get(
-    "/money/fixed-deposits/sources/alder-rate",
-  );
+  const sample = await request.get("/money/fixed-deposits/sources/alder-rate");
   expect(sample.status()).toBe(404);
   const invalid = await request.post("/api/v1/compare/fixed-deposits", {
     data: { amount: "100000" },
@@ -180,7 +178,7 @@ test("bank comparison preserves source scope, missing fees, and works via search
   await expect(
     page
       .getByRole("table", { name: "Compare banks" })
-      .getByText("Unconfirmed")
+      .getByText("No reading")
       .first(),
   ).toBeVisible();
 
@@ -191,6 +189,39 @@ test("bank comparison preserves source scope, missing fees, and works via search
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     390,
   );
+});
+
+test("customer pages describe source gaps without unconfirmed or dash placeholders", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  const routes = [
+    "/money",
+    "/money/fixed-deposits?term=12&payout=maturity",
+    "/money/savings",
+    "/money/dollar-cards?fee=issuance&form=virtual",
+    "/money/mobile-banking",
+    "/money/coverage",
+    "/money/banks/nepal-sbi",
+    "/money/compare?a=nepal-sbi&b=everest",
+  ];
+
+  for (const route of routes) {
+    await page.goto(route);
+    await expect(page.getByText(/unconfirmed/i)).toHaveCount(0);
+    await expect(page.getByText("—", { exact: true })).toHaveCount(0);
+    if (route === "/money/coverage") {
+      await expect(page.getByRole("progressbar")).toHaveCount(4);
+      await expect(page.locator(".st-row .coverage-mark")).toHaveCount(48);
+      await expect(
+        page.getByRole("img", { name: "Savings: Verified" }).first(),
+      ).toBeVisible();
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(390);
+  }
 });
 
 test("reader can reopen the same filtered comparison from its copied link", async ({

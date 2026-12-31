@@ -2,10 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import type { BankKind } from "../data/banks";
 import { amountText, moneyPath, numberText, t } from "./copy";
-import { StitchDemoBanner, StitchPage } from "./stitch-primitives";
+import {
+  StitchDemoBanner,
+  StitchMissing,
+  StitchPage,
+} from "./stitch-primitives";
 
 export type CompareBankData = {
   id: string;
@@ -86,12 +91,12 @@ export function CompareBanksStitch({
     if (a && b) updatePair(b.id, a.id);
   }
 
-  const missing = "Unconfirmed";
+  const missing = <StitchMissing label="No reading" />;
 
   type MatrixRow = {
     label: string;
-    va: string;
-    vb: string;
+    va: ReactNode;
+    vb: ReactNode;
     missA: boolean;
     missB: boolean;
     winA: boolean;
@@ -369,37 +374,37 @@ export function CompareBanksStitch({
                           <td>
                             {a.sav !== null
                               ? `${numberText(a.sav, 2)}%`
-                              : "Unconfirmed"}
+                              : missing}
                           </td>
                           <td>
                             {b.sav !== null
                               ? `${numberText(b.sav, 2)}%`
-                              : "Unconfirmed"}
+                              : missing}
                           </td>
                         </tr>
                         <tr>
                           <td>Savings minimum</td>
                           <td>
-                            {a.savMinNpr
-                              ? amountText(a.savMinNpr, "NPR")
-                              : "Unconfirmed"}
+                            {a.savMinNpr !== null ? (
+                              amountText(a.savMinNpr, "NPR")
+                            ) : (
+                              <StitchMissing label="Minimum balance not in this reading" />
+                            )}
                             {a.savBalanceStatus === "fits" &&
                               " · Meets the listed minimum"}
                             {a.savBalanceStatus === "short" &&
                               " · Below the listed minimum"}
-                            {a.savBalanceStatus === "unknown" &&
-                              " · Minimum unconfirmed"}
                           </td>
                           <td>
-                            {b.savMinNpr
-                              ? amountText(b.savMinNpr, "NPR")
-                              : "Unconfirmed"}
+                            {b.savMinNpr !== null ? (
+                              amountText(b.savMinNpr, "NPR")
+                            ) : (
+                              <StitchMissing label="Minimum balance not in this reading" />
+                            )}
                             {b.savBalanceStatus === "fits" &&
                               " · Meets the listed minimum"}
                             {b.savBalanceStatus === "short" &&
                               " · Below the listed minimum"}
-                            {b.savBalanceStatus === "unknown" &&
-                              " · Minimum unconfirmed"}
                           </td>
                         </tr>
                       </>
@@ -409,7 +414,7 @@ export function CompareBanksStitch({
                           v: number | null,
                           unit: "NPR" | "USD" | "percent" | null,
                         ) => {
-                          if (v === null || unit === null) return "Unconfirmed";
+                          if (v === null || unit === null) return missing;
                           if (v === 0 && unit !== "percent") return "Free";
                           if (unit === "percent") return `${numberText(v)}%`;
                           if (unit === "USD") return `USD ${numberText(v, 2)}`;
@@ -486,26 +491,26 @@ export function CompareBanksStitch({
                         <tr>
                           <td>Savings minimum</td>
                           <td>
-                            {a.savMinNpr
-                              ? amountText(a.savMinNpr, "NPR")
-                              : "Unconfirmed"}
+                            {a.savMinNpr !== null ? (
+                              amountText(a.savMinNpr, "NPR")
+                            ) : (
+                              <StitchMissing label="Minimum balance not in this reading" />
+                            )}
                             {a.savBalanceStatus === "fits" &&
                               " · Meets the listed minimum"}
                             {a.savBalanceStatus === "short" &&
                               " · Below the listed minimum"}
-                            {a.savBalanceStatus === "unknown" &&
-                              " · Minimum unconfirmed"}
                           </td>
                           <td>
-                            {b.savMinNpr
-                              ? amountText(b.savMinNpr, "NPR")
-                              : "Unconfirmed"}
+                            {b.savMinNpr !== null ? (
+                              amountText(b.savMinNpr, "NPR")
+                            ) : (
+                              <StitchMissing label="Minimum balance not in this reading" />
+                            )}
                             {b.savBalanceStatus === "fits" &&
                               " · Meets the listed minimum"}
                             {b.savBalanceStatus === "short" &&
                               " · Below the listed minimum"}
-                            {b.savBalanceStatus === "unknown" &&
-                              " · Minimum unconfirmed"}
                           </td>
                         </tr>
                         {allChannels.map((ch) => {
@@ -529,14 +534,14 @@ export function CompareBanksStitch({
                                   ? entryA.value === 0
                                     ? "Free"
                                     : amountText(entryA.value.toFixed(2), "NPR")
-                                  : "Unconfirmed"}
+                                  : missing}
                               </td>
                               <td>
                                 {entryB
                                   ? entryB.value === 0
                                     ? "Free"
                                     : amountText(entryB.value.toFixed(2), "NPR")
-                                  : "Unconfirmed"}
+                                  : missing}
                               </td>
                             </tr>
                           );

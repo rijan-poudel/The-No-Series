@@ -844,7 +844,7 @@ export function costBreakdown(bank: string): CostBreakdown | undefined {
         : {}),
       ...(record.regulator ? { regulator: record.regulator } : {}),
     },
-    ...(record.autoObservation
+    ...(record.autoObservation?.effectiveLabel
       ? { autoObservation: record.autoObservation }
       : {}),
     coverage: {

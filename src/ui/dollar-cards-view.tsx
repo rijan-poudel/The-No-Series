@@ -197,10 +197,10 @@ export function DollarCardsView({
             ? card.reloadUnit
             : card.renewalUnit;
       const key =
-        value === null || unit === null ? "unconfirmed" : unit + ":" + value;
+        value === null || unit === null ? "no-reading" : unit + ":" + value;
       const label =
         value === null || unit === null
-          ? "Unconfirmed"
+          ? "No fee reading"
           : value === 0 && unit !== "percent"
             ? "Free"
             : unit === "percent"
@@ -281,10 +281,10 @@ export function DollarCardsView({
     if (!parts.length) {
       if (res.totalNpr === 0) return amountText("0", "NPR");
       if (res.totalUsd === 0) return amountText("0", "USD");
-      return "Unconfirmed";
+      return "No complete estimate";
     }
     return res.incomplete
-      ? `${parts.join(" + ")} (payment fee unconfirmed)`
+      ? `${parts.join(" + ")} (payment fee has no reading)`
       : parts.join(" + ");
   }
 
@@ -341,7 +341,7 @@ export function DollarCardsView({
             <option value="500">NPR 500</option>
             <option value="750">NPR 750</option>
             <option value="1000+">NPR 1,000+</option>
-            <option value="other">USD / unconfirmed</option>
+            <option value="other">USD / other</option>
           </select>
 
           <label

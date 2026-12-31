@@ -149,11 +149,20 @@ test("built English-only pages render through Next's server without a listening 
     ["/en/savings", /^\/money\/savings$/],
     ["/money/banks?q=NMB", /\/money\/coverage\?q=NMB/],
     ["/money/best-for", /\/money\/fixed-deposits\?term=12&payout=maturity/],
-    ["/money/usage-cost?atm=12&mobile=yes&bank=nepal-sbi", /\/money\/mobile-banking\?view=everyday/],
-    ["/money/banks/compare?a=everest&b=nepal-sbi", /\/money\/compare\?a=everest&b=nepal-sbi/],
+    [
+      "/money/usage-cost?atm=12&mobile=yes&bank=nepal-sbi",
+      /\/money\/mobile-banking\?view=everyday/,
+    ],
+    [
+      "/money/banks/compare?a=everest&b=nepal-sbi",
+      /\/money\/compare\?a=everest&b=nepal-sbi/,
+    ],
   ]) {
     const res = await render(from);
-    assert.ok(res.status === 307 || res.status === 308, `${from} status ${res.status}`);
+    assert.ok(
+      res.status === 307 || res.status === 308,
+      `${from} status ${res.status}`,
+    );
     assert.match(String(res.location ?? ""), pattern, from);
   }
 
@@ -166,10 +175,15 @@ test("built English-only pages render through Next's server without a listening 
   assert.doesNotMatch(hub.html, /7\.10%|Alder Example|Fictional data/);
 
   // Park Money (zero traditional navbar and zero bottom site footer)
-  const fdDefault = await render("/money/fixed-deposits?term=12&payout=maturity");
+  const fdDefault = await render(
+    "/money/fixed-deposits?term=12&payout=maturity",
+  );
   assert.equal(fdDefault.status, 200);
   assert.match(fdDefault.html, /Park money/);
-  assert.match(fdDefault.html, /We haven(?:'|&#x27;|’)t verified an option for this choice yet/);
+  assert.match(
+    fdDefault.html,
+    /We haven(?:'|&#x27;|’)t verified an option for this choice yet/,
+  );
   assert.doesNotMatch(fdDefault.html, /Alder Example/);
   assert.doesNotMatch(fdDefault.html, /class="site-header/);
   assert.doesNotMatch(fdDefault.html, /<footer class="st-footer"/);
@@ -184,7 +198,9 @@ test("built English-only pages render through Next's server without a listening 
   assert.match(cardScenario.html, /NPR 1,900\.00/);
 
   // Mobile Banking
-  const invalidCost = await render("/money/mobile-banking?view=everyday&atm=-1");
+  const invalidCost = await render(
+    "/money/mobile-banking?view=everyday&atm=-1",
+  );
   assert.equal(invalidCost.status, 200);
   assert.match(invalidCost.html, /Enter a whole number/);
 
@@ -201,7 +217,8 @@ test("built English-only pages render through Next's server without a listening 
   assert.match(pair.html, /NPR 200/);
   assert.match(pair.html, /Reset your PIN at a branch/);
   assert.match(pair.html, /NPR 75\.00/);
-  assert.match(pair.html, /Unconfirmed/);
+  assert.match(pair.html, /No fee reading|No reading/);
+  assert.doesNotMatch(pair.html, /Unconfirmed/);
   assert.doesNotMatch(pair.html, /NPR NaN/);
 
   const savingsPair = await render(
@@ -223,7 +240,9 @@ test("built English-only pages render through Next's server without a listening 
   assert.ok(
     separateSources.html
       .replaceAll("\\u0026", "&")
-      .includes("a=everest&b=nepal-sbi&product=savingsAccounts&term=12&balance=500#results"),
+      .includes(
+        "a=everest&b=nepal-sbi&product=savingsAccounts&term=12&balance=500#results",
+      ),
   );
 
   for (const [filter, expected, excluded] of [
@@ -253,9 +272,9 @@ test("built English-only pages render through Next's server without a listening 
   const short = await render("/money/savings?bank=nepal&balance=499");
   assert.match(short.html, /Below the listed minimum/);
   const unknown = await render("/money/savings?bank=adbl&balance=500");
-  assert.match(unknown.html, /Minimum unconfirmed/);
+  assert.match(unknown.html, /Minimum not read/);
   const emptySavings = await render("/money/savings?bank=karnali");
-  assert.match(emptySavings.html, /Savings terms await verification/);
+  assert.match(emptySavings.html, /No savings entry in this reading/);
 
   const coverage = await render("/money/coverage");
   assert.equal(coverage.status, 200);
@@ -280,10 +299,15 @@ test("built English-only pages render through Next's server without a listening 
   }
 
   // Fixture sources & review lab stay empty in public build
-  const fixtureEvidence = await render("/money/fixed-deposits/sources/alder-rate");
+  const fixtureEvidence = await render(
+    "/money/fixed-deposits/sources/alder-rate",
+  );
   assert.doesNotMatch(fixtureEvidence.html, /Alder Example|6\.00% per year/);
   const lab = await render("/money/review-lab");
-  assert.doesNotMatch(lab.html, /Fictional rate notice|Simulate first review|6\.35%/);
+  assert.doesNotMatch(
+    lab.html,
+    /Fictional rate notice|Simulate first review|6\.35%/,
+  );
 
   await server.close();
 });

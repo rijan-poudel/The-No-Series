@@ -7,7 +7,7 @@
   "citizens": {
     "date": "2026-11-26",
     "status": "missing",
-    "url": "https://www.ctznbank.com/interest-rate/published-interest-rates"
+    "url": "https://www.ctznbank.com/published-interest-rates/"
   },
   "corporate-development": {
     "date": "2026-11-26",
@@ -57,7 +57,7 @@
   "karnali": {
     "date": "2026-11-26",
     "status": "unavailable",
-    "url": "https://kdblnepal.com/reports/interest_rate"
+    "url": "https://kdblnepal.com/disclosures/interest-rate"
   },
   "kumari": {
     "date": "2026-11-25",

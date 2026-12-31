@@ -167,6 +167,143 @@ body {
   color: var(--no-blue);
 }
 
+.coverage-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.coverage-metric {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--surface-lowest);
+  box-shadow: var(--st-shadow-card);
+  color: var(--ink-primary);
+  text-decoration: none;
+}
+
+.coverage-metric:hover {
+  background: var(--surface-low);
+}
+
+.coverage-metric:focus-visible {
+  outline: 2px solid var(--no-blue);
+  outline-offset: 2px;
+}
+
+.coverage-metric-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.coverage-metric-head strong {
+  flex-shrink: 0;
+  font-family: var(--font-headline);
+  font-size: 20px;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.coverage-metric-head small {
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.coverage-meter {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-high);
+}
+
+.coverage-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--no-blue);
+}
+
+.coverage-metric-mint .coverage-meter > span {
+  background: var(--mint-ink);
+}
+
+@media (min-width: 760px) {
+  .coverage-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.coverage-mark {
+  display: inline-grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 999px;
+}
+
+.coverage-mark-mint {
+  background: var(--mint-surface);
+  color: var(--mint-ink);
+}
+
+.coverage-mark-blue {
+  background: var(--no-blue-tint);
+  color: var(--no-blue);
+}
+
+.coverage-mark-tangerine {
+  background: var(--tangerine-surface);
+  color: var(--tangerine-ink);
+}
+
+.coverage-mark-neutral {
+  background: var(--surface-low);
+  color: var(--ink-muted);
+}
+
+.coverage-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 0 20px 14px;
+}
+
+.coverage-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.coverage-legend-item .coverage-mark {
+  width: 22px;
+  height: 22px;
+}
+
+.st-missing-value {
+  display: inline-grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--surface-low);
+  color: var(--ink-muted);
+  vertical-align: middle;
+}
+
 /* Subtle inline semantic label (rounded-md, never decorative pill) */
 .st-tag {
   display: inline-flex;
@@ -177,7 +314,8 @@ body {
   font-size: 12px;
   line-height: 16px;
   font-weight: 600;
-  white-space: nowrap;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   background: var(--surface-low);
   color: var(--ink-muted);
 }
@@ -252,7 +390,9 @@ body {
   font-weight: 600;
   text-decoration: none;
   box-shadow: var(--st-shadow-sm);
-  transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
+  transition:
+    background var(--dur-hover) var(--ease-out),
+    color var(--dur-hover) var(--ease-out);
 }
 
 .st-back-btn:hover {
@@ -341,7 +481,9 @@ body {
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
-  transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
+  transition:
+    background var(--dur-hover) var(--ease-out),
+    color var(--dur-hover) var(--ease-out);
 }
 
 .st-btn-sm {
@@ -418,7 +560,9 @@ body {
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
-  transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
+  transition:
+    background var(--dur-hover) var(--ease-out),
+    color var(--dur-hover) var(--ease-out);
 }
 
 .st-tab:hover {
@@ -460,7 +604,9 @@ body {
   cursor: pointer;
   white-space: nowrap;
   font-variant-numeric: tabular-nums lining-nums;
-  transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
+  transition:
+    background var(--dur-hover) var(--ease-out),
+    color var(--dur-hover) var(--ease-out);
 }
 
 .st-seg-btn:hover {
@@ -602,7 +748,9 @@ body {
 }
 
 .st-duel-dock-hero {
-  box-shadow: 0 8px 28px rgba(10, 10, 10, 0.08), 0 1px 3px rgba(10, 10, 10, 0.04);
+  box-shadow:
+    0 8px 28px rgba(10, 10, 10, 0.08),
+    0 1px 3px rgba(10, 10, 10, 0.04);
   padding: 7px;
   border-radius: 12px;
 }
@@ -641,12 +789,16 @@ body {
   text-decoration: none;
   color: inherit;
   box-shadow: var(--st-shadow-card);
-  transition: transform 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+  transition:
+    transform 180ms var(--ease-out),
+    box-shadow 180ms var(--ease-out);
 }
 
 .st-task-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 12px 32px rgba(10, 10, 10, 0.08), 0 2px 6px rgba(10, 10, 10, 0.04);
+  box-shadow:
+    0 12px 32px rgba(10, 10, 10, 0.08),
+    0 2px 6px rgba(10, 10, 10, 0.04);
 }
 
 .st-task-media {
@@ -719,7 +871,9 @@ body {
   font-weight: 600;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
+  transition:
+    background var(--dur-hover) var(--ease-out),
+    color var(--dur-hover) var(--ease-out);
 }
 
 .st-task-card:hover .st-task-cta-pill {
@@ -760,7 +914,9 @@ body {
   background: var(--surface-low);
   color: var(--ink-primary);
   flex-shrink: 0;
-  transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
+  transition:
+    background var(--dur-hover) var(--ease-out),
+    color var(--dur-hover) var(--ease-out);
 }
 
 .st-task-card:hover .st-task-arrow {
@@ -837,7 +993,9 @@ body {
   letter-spacing: 0.01em;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background var(--dur-hover) var(--ease-out), transform var(--dur-hover) var(--ease-out);
+  transition:
+    background var(--dur-hover) var(--ease-out),
+    transform var(--dur-hover) var(--ease-out);
 }
 
 .st-duel-vs:hover {
@@ -879,7 +1037,9 @@ body {
   color: var(--ink-muted);
   cursor: pointer;
   flex-shrink: 0;
-  transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
+  transition:
+    background var(--dur-hover) var(--ease-out),
+    color var(--dur-hover) var(--ease-out);
 }
 
 .st-duel-info:hover {
@@ -1307,19 +1467,29 @@ body {
 
 @media (min-width: 640px) {
   .st-cols-fd {
-    grid-template-columns: minmax(0, 1.8fr) minmax(0, 0.85fr) minmax(0, 0.85fr) minmax(0, 0.7fr);
+    grid-template-columns:
+      minmax(0, 1.8fr) minmax(0, 0.85fr) minmax(0, 0.85fr)
+      minmax(0, 0.7fr);
   }
   .st-cols-sav {
-    grid-template-columns: minmax(0, 1.9fr) minmax(0, 0.85fr) minmax(0, 0.85fr) minmax(0, 0.65fr);
+    grid-template-columns:
+      minmax(0, 1.9fr) minmax(0, 0.85fr) minmax(0, 0.85fr)
+      minmax(0, 0.65fr);
   }
   .st-cols-card {
-    grid-template-columns: minmax(0, 1.8fr) minmax(0, 0.75fr) minmax(0, 0.75fr) minmax(0, 0.75fr);
+    grid-template-columns:
+      minmax(0, 1.8fr) minmax(0, 0.75fr) minmax(0, 0.75fr)
+      minmax(0, 0.75fr);
   }
   .st-cols-mob {
-    grid-template-columns: minmax(0, 1.8fr) minmax(0, 0.9fr) minmax(0, 0.75fr) minmax(0, 0.7fr);
+    grid-template-columns:
+      minmax(0, 1.8fr) minmax(0, 0.9fr) minmax(0, 0.75fr)
+      minmax(0, 0.7fr);
   }
   .st-cols-branch {
-    grid-template-columns: minmax(0, 1.8fr) minmax(0, 0.7fr) minmax(0, 0.85fr) auto;
+    grid-template-columns:
+      minmax(0, 1.8fr) minmax(0, 0.7fr) minmax(0, 0.85fr)
+      auto;
   }
   .st-cols-cov {
     grid-template-columns: minmax(0, 1.6fr) repeat(4, minmax(0, 0.72fr));
@@ -1514,7 +1684,9 @@ body {
   font-weight: 600;
   color: var(--ink-muted);
   text-decoration: none;
-  transition: opacity var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
+  transition:
+    opacity var(--dur-hover) var(--ease-out),
+    color var(--dur-hover) var(--ease-out);
 }
 
 @media (hover: hover) and (min-width: 640px) {
@@ -1714,6 +1886,7 @@ body {
    Generic Borderless Surfaces, Key Strips, Disclosures, Tables, Grids
    ========================================================================== */
 .st-card {
+  min-width: 0;
   background: var(--surface-lowest);
   border-radius: 16px;
   padding: 22px 24px;

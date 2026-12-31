@@ -16,6 +16,7 @@ import {
   StitchEmptyState,
   StitchKvList,
   StitchLinkAction,
+  StitchMissing,
   StitchPage,
 } from "./stitch-primitives";
 import { verificationDate } from "./verification-date";
@@ -268,7 +269,7 @@ export function SavingsView({
                                 </a>
                               </>
                             ) : (
-                              t("noSavingsReading")
+                              <StitchMissing label={t("noSavingsReading")} />
                             )}
                             {statusKey === "balanceFits" && (
                               <span className="st-tag st-tag-mint">
@@ -281,39 +282,43 @@ export function SavingsView({
                               </span>
                             )}
                             {statusKey === "balanceUnknown" && (
-                              <span className="st-tag">
-                                Minimum unconfirmed
-                              </span>
+                              <StitchMissing label="Minimum balance not in this reading" />
                             )}
                           </span>
                         </div>
                       </div>
                       <span className="st-row-mobile-val">
-                        {decoded
-                          ? `${numberText(row.annualPercent!, 2)}%`
-                          : "—"}
+                        {decoded ? (
+                          `${numberText(row.annualPercent!, 2)}%`
+                        ) : (
+                          <StitchMissing label="No rate reading" />
+                        )}
                       </span>
                     </div>
 
                     <div className="st-row-kv">
                       <span className="st-row-mobile-label">Min balance</span>
                       <span>
-                        {row.minimumNpr === null
-                          ? "Unconfirmed"
-                          : Number(row.minimumNpr) === 0
-                            ? "NPR 0"
-                            : amountText(row.minimumNpr)}
+                        {row.minimumNpr === null ? (
+                          <StitchMissing label="Minimum balance not in this reading" />
+                        ) : Number(row.minimumNpr) === 0 ? (
+                          "NPR 0"
+                        ) : (
+                          amountText(row.minimumNpr)
+                        )}
                       </span>
                     </div>
 
                     <div className="st-row-kv">
                       <span className="st-row-mobile-label">Below-min fee</span>
                       <span>
-                        {row.belowMinimumFeeNpr === undefined
-                          ? "Unconfirmed"
-                          : Number(row.belowMinimumFeeNpr) === 0
-                            ? "Free"
-                            : amountText(row.belowMinimumFeeNpr)}
+                        {row.belowMinimumFeeNpr === undefined ? (
+                          <StitchMissing label="No below-minimum fee reading" />
+                        ) : Number(row.belowMinimumFeeNpr) === 0 ? (
+                          "Free"
+                        ) : (
+                          amountText(row.belowMinimumFeeNpr)
+                        )}
                       </span>
                     </div>
 
@@ -323,7 +328,7 @@ export function SavingsView({
                           {numberText(row.annualPercent!, 2)}%
                         </span>
                       ) : (
-                        <span className="st-val-muted">Pending</span>
+                        <StitchMissing label="No rate reading" />
                       )}
                     </div>
                   </div>
@@ -354,11 +359,13 @@ export function SavingsView({
                               key: "min",
                               label: t("savingsMinimum"),
                               value:
-                                row.minimumNpr === null
-                                  ? t("balanceUnknown")
-                                  : Number(row.minimumNpr) === 0
-                                    ? "NPR 0"
-                                    : amountText(row.minimumNpr),
+                                row.minimumNpr === null ? (
+                                  <StitchMissing label={t("balanceUnknown")} />
+                                ) : Number(row.minimumNpr) === 0 ? (
+                                  "NPR 0"
+                                ) : (
+                                  amountText(row.minimumNpr)
+                                ),
                             },
                             ...(row.belowMinimumFeeNpr !== undefined
                               ? [

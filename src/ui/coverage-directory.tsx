@@ -1,16 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { Search } from "lucide-react";
+import {
+  CircleAlert,
+  CircleDashed,
+  CircleMinus,
+  Check,
+  Eye,
+  Search,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { bankKindLabels, type BankKind } from "../data/banks";
 import { BankMonogram } from "./bank-avatar";
 import { moneyPath } from "./copy";
-import {
-  StitchButton,
-  StitchEmptyState,
-  StitchStatus,
-} from "./stitch-primitives";
+import { StitchButton, StitchEmptyState } from "./stitch-primitives";
 
 export type CoverageDirectoryRow = {
   id: string;
@@ -29,20 +32,40 @@ const DEFAULT_VISIBLE = 12;
 function statusLabel(state: string): {
   label: string;
   tone: "mint" | "blue" | "tangerine" | "neutral";
+  icon: typeof Check;
 } {
   if (state === "decoded" || state === "listed") {
-    return { label: "Verified", tone: "mint" };
+    return { label: "Verified", tone: "mint", icon: Check };
   }
   if (state === "observed") {
-    return { label: "Observed", tone: "blue" };
+    return { label: "Observed", tone: "blue", icon: Eye };
   }
   if (state === "unavailable") {
-    return { label: "Unavailable", tone: "tangerine" };
+    return {
+      label: "Source unavailable",
+      tone: "tangerine",
+      icon: CircleAlert,
+    };
   }
   if (state === "not-captured") {
-    return { label: "Not captured", tone: "neutral" };
+    return { label: "Not checked", tone: "neutral", icon: CircleDashed };
   }
-  return { label: "Missing", tone: "neutral" };
+  return { label: "No matching row", tone: "neutral", icon: CircleMinus };
+}
+
+function CoverageMark({ product, state }: { product: string; state: string }) {
+  const status = statusLabel(state);
+  const Icon = status.icon;
+  return (
+    <span
+      className={`coverage-mark coverage-mark-${status.tone}`}
+      role="img"
+      aria-label={`${product}: ${status.label}`}
+      title={`${product}: ${status.label}`}
+    >
+      <Icon size={15} strokeWidth={2.1} aria-hidden="true" />
+    </span>
+  );
 }
 
 export function CoverageDirectory({ rows }: { rows: CoverageDirectoryRow[] }) {
@@ -150,6 +173,21 @@ export function CoverageDirectory({ rows }: { rows: CoverageDirectoryRow[] }) {
         </select>
       </div>
 
+      <div className="coverage-legend" aria-label="Coverage status key">
+        {[
+          ["decoded", "Verified"],
+          ["observed", "Observed"],
+          ["not-captured", "Not checked"],
+          ["missing", "No row"],
+          ["unavailable", "Source unavailable"],
+        ].map(([state, label]) => (
+          <span className="coverage-legend-item" key={state}>
+            <CoverageMark product="Coverage status" state={state} />
+            <span>{label}</span>
+          </span>
+        ))}
+      </div>
+
       <div className="st-col-head st-cols-cov" aria-hidden="true">
         <span>Institution</span>
         <span>Savings</span>
@@ -166,10 +204,6 @@ export function CoverageDirectory({ rows }: { rows: CoverageDirectoryRow[] }) {
       ) : (
         <div>
           {visible.map((row) => {
-            const sav = statusLabel(row.savings);
-            const fd = statusLabel(row.fixedDeposits);
-            const card = statusLabel(row.dollarCards);
-            const mob = statusLabel(row.mobileBanking);
             return (
               <div className="st-row st-cols-cov" key={row.id}>
                 <div className="st-row-bank-cell">
@@ -206,22 +240,25 @@ export function CoverageDirectory({ rows }: { rows: CoverageDirectoryRow[] }) {
 
                 <div className="st-row-kv">
                   <span className="st-row-mobile-label">Savings</span>
-                  <StitchStatus tone={sav.tone}>{sav.label}</StitchStatus>
+                  <CoverageMark product="Savings" state={row.savings} />
                 </div>
 
                 <div className="st-row-kv">
                   <span className="st-row-mobile-label">Fixed deposit</span>
-                  <StitchStatus tone={fd.tone}>{fd.label}</StitchStatus>
+                  <CoverageMark
+                    product="Fixed deposit"
+                    state={row.fixedDeposits}
+                  />
                 </div>
 
                 <div className="st-row-kv">
                   <span className="st-row-mobile-label">Dollar card</span>
-                  <StitchStatus tone={card.tone}>{card.label}</StitchStatus>
+                  <CoverageMark product="Dollar card" state={row.dollarCards} />
                 </div>
 
                 <div className="st-row-kv">
                   <span className="st-row-mobile-label">Mobile</span>
-                  <StitchStatus tone={mob.tone}>{mob.label}</StitchStatus>
+                  <CoverageMark product="Mobile" state={row.mobileBanking} />
                 </div>
               </div>
             );

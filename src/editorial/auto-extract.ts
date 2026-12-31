@@ -122,7 +122,7 @@ export function parseHtmlTables(html: string): ParsedTable[] {
       ]
         .map((m) => stripTags(m[1]))
         .filter((cell) => cell.length > 0);
-      if (cells.length >= 2) rows.push(cells);
+      if (cells.length > 0) rows.push(cells);
     }
     if (rows.length >= 1) tables.push({ heading, rows });
   }
@@ -210,8 +210,7 @@ function parseCellRate(cell: string, min: number, max: number): number | null {
   const trimmed = cell.replace(/p\.?a\.?/gi, "").trim();
   const pct = trimmed.match(/^(\d{1,2}(?:\.\d{1,2})?)\s*%$/);
   if (pct) return validPercent(pct[1], min, max);
-  if (/^\d{1,2}\.\d{2}$/.test(trimmed))
-    return validPercent(trimmed, min, max);
+  if (/^\d{1,2}\.\d{2}$/.test(trimmed)) return validPercent(trimmed, min, max);
   return null;
 }
 
@@ -222,7 +221,7 @@ function uniqueSorted(values: number[]): number[] {
 }
 
 function isBelowOneYear(text: string): boolean {
-  return /\b(?:below|less\s*than|under|before)\s*(?:1\s*year|one\s*year|12\s*months?)\b/i.test(
+  return /(?:<\s*|\b(?:below|less\s*than|under|before)\s*)(?:1\s*year|one\s*year|12\s*months?)\b/i.test(
     text,
   );
 }
@@ -237,7 +236,7 @@ function matchesOneYearTerm(text: string): boolean {
   if (isBelowOneYear(text) || isAboveOneYear(text)) return false;
   return (
     /≥\s*1\s*year\s*and\s*<\s*2\s*years?/i.test(text) ||
-    /\b(?:1\s*year\b|one\s*year\b|12\s*months?\b|12\s*m\b|upto\s*1\s*year|up\s*to\s*1\s*year|3\s*months?\s*(?:to|[-–]|upto|up\s*to)\s*(?:1\s*year|12\s*months?|below\s*2\s*years?|2\s*years?|3\s*years?|5\s*years?)|6\s*months?\s*(?:to|[-–]|upto|up\s*to)\s*(?:1\s*year|12\s*months?|below\s*2\s*years?|2\s*years?|3\s*years?|5\s*years?)|above\s*6\s*months?\s*(?:to|[-–])\s*(?:1\s*year|12\s*months?)|1\s*year\s*(?:to|[-–]|upto|up\s*to)\s*(?:below\s*2|2\s*years?|3\s*years?|5\s*years?)|12\s*months?\s*(?:to|[-–])\s*(?:below\s*24|24\s*months?))/i.test(
+    /\b(?:1\s*year\b|one\s*year\b|12\s*months?\b|12\s*m\b|upto\s*1\s*year|up\s*to\s*1\s*year|3\s*months?\s*(?:to|[-–]|upto|up\s*to)\s*(?:1\s*year|12\s*months?|below\s*2\s*years?|below\s*3\s*years?|2\s*years?|3\s*years?|5\s*years?)|6\s*months?\s*(?:to|[-–]|upto|up\s*to)\s*(?:1\s*year|12\s*months?|below\s*2\s*years?|below\s*3\s*years?|2\s*years?|3\s*years?|5\s*years?)|above\s*6\s*months?\s*(?:to|[-–])\s*(?:1\s*year|12\s*months?)|1\s*year\s*(?:to|[-–]|upto|up\s*to)\s*(?:below\s*2|2\s*years?|3\s*years?|5\s*years?)|12\s*months?\s*(?:to|[-–])\s*(?:below\s*24|24\s*months?))/i.test(
       text,
     ) ||
     /1\s*वर्ष\s*(?:देखि|देखी|वा\s*सो\s*भन्दा\s*माथि)/.test(text)
@@ -250,7 +249,10 @@ function matchesOneYearTerm(text: string): boolean {
  * Trim to the left-hand column before applying loan/base-rate exclusions.
  */
 function leftPdfColumn(line: string): string {
-  const parts = line.split(/\s{3,}/).map((p) => p.trim()).filter(Boolean);
+  const parts = line
+    .split(/\s{3,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
   if (parts.length < 2) return line;
   const loanIdx = parts.findIndex((p) =>
     /\b(?:base\s*rate|cash\s*credit|short\s*term\s*loan|term\s*loan|home\s*loan|personal\s*loan|auto\s*loan|working\s*capital|small\s*business\s*loan|import\s*loan|export\s*loan|overdraft)\b/i.test(
@@ -282,6 +284,181 @@ function extractRowRates(line: string, min: number, max: number): number[] {
 }
 
 /**
+ * Some bank pages put term bands in column headers and the customer scope
+ * ("Individual", "Institutional") in the first cell of each row. Read only
+ * the exact one-year column on an explicit individual/NPR row.
+ */
+function extractTransposedFdCandidates(
+  tables: readonly ParsedTable[],
+  effectiveLabel?: string,
+): { metric: AutoExtractedMetric | null; conflictValues?: string[] } {
+  const matches: { rate: number; excerpt: string }[] = [];
+  for (const table of tables) {
+    const firstRowText = table.rows[0]?.join(" | ") ?? "";
+    if (
+      /\bfcy\b|foreign\s*currency|\busd\b|\beur\b|\bgbp\b|\baud\b|loan|credit|base\s*rate/i.test(
+        firstRowText,
+      )
+    ) {
+      continue;
+    }
+    const headerIdx = table.rows.findIndex(
+      (row) =>
+        row.length >= 3 &&
+        !row.some((c) => parseCellRate(c, 0.5, 18) !== null) &&
+        row.filter((c) => matchesOneYearTerm(c)).length >= 1,
+    );
+    if (headerIdx < 0) continue;
+    const header = table.rows[headerIdx];
+    const termCols = header
+      .map((c, idx) => (matchesOneYearTerm(c) ? idx : -1))
+      .filter((idx) => idx >= 0);
+    if (!termCols.length) continue;
+    const tableScope =
+      table.heading + " " + firstRowText + " " + header.join(" | ");
+    if (!/fixed\s*deposit|term\s*deposit|मुद्दती/i.test(tableScope)) continue;
+    if (
+      /\bfcy\b|foreign\s*currency|\busd\b|\beur\b|\bgbp\b|\baud\b/i.test(
+        tableScope,
+      )
+    ) {
+      continue;
+    }
+
+    for (const row of table.rows.slice(headerIdx + 1)) {
+      const label = row[0] ?? "";
+      if (
+        !/^\s*(?:\(?[a-z0-9]+\)?\s*)?(?:individual|personal|व्यक्तिगत)\b/i.test(
+          label,
+        ) ||
+        /institutional|non[-\s]?individual|remit|संस्थागत/i.test(row.join(" | "))
+      ) {
+        continue;
+      }
+      const rates = uniqueSorted(
+        termCols
+          .map((col) => parseCellRate(row[col] ?? "", 1.0, 18.0))
+          .filter((n): n is number => n !== null),
+      );
+      if (rates.length === 1) {
+        matches.push({
+          rate: rates[0],
+          excerpt: row.join(" | ").slice(0, 200),
+        });
+      } else if (rates.length > 1) {
+        return {
+          metric: null,
+          conflictValues: rates.map((v) => v.toFixed(2)),
+        };
+      }
+    }
+  }
+  if (!matches.length) return { metric: null };
+  const distinct = uniqueSorted(matches.map((m) => m.rate));
+  if (distinct.length > 1) {
+    return {
+      metric: null,
+      conflictValues: distinct.map((v) => v.toFixed(2)),
+    };
+  }
+  return {
+    metric: {
+      value: distinct[0].toFixed(2),
+      unit: "%",
+      locator: "Auto-extracted 12m individual NPR FD table column",
+      excerpt: matches[0].excerpt,
+      ...(effectiveLabel ? { effectiveLabel } : {}),
+    },
+  };
+}
+
+/**
+ * Some retail FD tables list two NPR rate columns for the same term band:
+ * "In person" and "Mobile App". Only the in-person column is the ordinary
+ * counter rate; the app column is a channel-specific uplift.
+ */
+function extractInPersonFdCandidates(
+  tables: readonly ParsedTable[],
+  effectiveLabel?: string,
+): { metric: AutoExtractedMetric | null; conflictValues?: string[] } {
+  const matches: { rate: number; excerpt: string }[] = [];
+  for (const table of tables) {
+    const headerIdx = table.rows.findIndex(
+      (row) =>
+        row.length >= 2 &&
+        !row.some((c) => parseCellRate(c, 0.5, 18) !== null) &&
+        row.some(
+          (c) => /in[-\s]?person/i.test(c) && /%|per\s*annum/i.test(c),
+        ) &&
+        row.some((c) => /mobile|app\b/i.test(c) && /%|per\s*annum/i.test(c)),
+    );
+    if (headerIdx < 0) continue;
+    const header = table.rows[headerIdx];
+    // When the term column has no header cell, rate headers start at column 0
+    // while data rows start with the term band at column 0.
+    const shift = /%|per\s*annum/i.test(header[0] ?? "") ? 1 : 0;
+    const inPersonCol =
+      header.findIndex((c) => /in[-\s]?person/i.test(c)) + shift;
+    const rateCols = header
+      .map((c, idx) =>
+        /%|per\s*annum/i.test(c) && idx + shift !== inPersonCol
+          ? idx + shift
+          : -1,
+      )
+      .filter((idx) => idx >= 0);
+    if (!rateCols.length) continue;
+    // Only the immediately preceding section heading scopes these rate columns;
+    // earlier rows in the same table may be unrelated remittance savings products.
+    const precedingContext = table.rows
+      .slice(Math.max(0, headerIdx - 3), headerIdx)
+      .map((row) => row.join(" | "))
+      .filter((text) => !/\d\.\d{2}/.test(text))
+      .join(" ");
+    if (
+      !/individual/i.test(precedingContext) ||
+      !/fixed\s*deposit|term\s*deposit/i.test(precedingContext) ||
+      /institutional|fcy\b|foreign\s*currency|remit/i.test(precedingContext)
+    ) {
+      continue;
+    }
+
+    for (const row of table.rows.slice(headerIdx + 1)) {
+      const joined = row.join(" | ");
+      if (
+        /institutional|fcy\b|foreign\s*currency|remit|loan|usd|eur|gbp/i.test(
+          joined,
+        )
+      ) {
+        break;
+      }
+      if (!matchesOneYearTerm(row[0] ?? "")) continue;
+      const rates = [inPersonCol, ...rateCols].map((col) =>
+        parseCellRate(row[col] ?? "", 1.0, 18.0),
+      );
+      if (rates.some((r) => r === null)) continue;
+      matches.push({
+        rate: rates[0] as number,
+        excerpt: joined.slice(0, 200),
+      });
+    }
+  }
+  if (!matches.length) return { metric: null };
+  const distinct = uniqueSorted(matches.map((m) => m.rate));
+  if (distinct.length > 1) {
+    return { metric: null, conflictValues: distinct.map((v) => v.toFixed(2)) };
+  }
+  return {
+    metric: {
+      value: distinct[0].toFixed(2),
+      unit: "%",
+      locator: "Auto-extracted 12m individual NPR in-person FD rate",
+      excerpt: matches[0].excerpt,
+      ...(effectiveLabel ? { effectiveLabel } : {}),
+    },
+  };
+}
+
+/**
  * Column-aware extraction across parsed HTML <table> blocks!
  * Reads header rows (`Individual`, `Institution`, `Remittance`, `Savings`) so multi-column
  * Nepali bank tables resolve to the EXACT individual NPR rate column without guessing.
@@ -292,20 +469,27 @@ export function extractFromHtmlTables(
 ): {
   fd12: { metric: AutoExtractedMetric | null; conflictValues?: string[] };
   savings: { metric: AutoExtractedMetric | null; conflictValues?: string[] };
+  hasOneYearFdRow: boolean;
 } {
   const fdCandidates: { rate: number; excerpt: string; score: number }[] = [];
   const savCandidates: { rate: number; excerpt: string; score: number }[] = [];
+  let hasOneYearFdRow = false;
 
   for (const table of tables) {
     // Check the table's OWN first header row (not stray text from the previous table!)
     // so Nepal SBI's NPR FD table (preceded by an FCY note) and Reliance's FD table
     // (preceded by a "+1% remittance" footnote) are NOT wrongly discarded!
     const firstRowText = table.rows[0]?.join(" | ") ?? "";
-    if (
-      /\bfcy\b|foreign\s*currency|\busd\b|\beur\b|\bgbp\b|\baud\b|loan\s*products?|credit\s*products?|emi\s*products?|base\s*rate|spread\s*rate|lending\s*interest/i.test(
+    // "Deposit and Lending Interest Rates" is a mixed page title above a retail
+    // savings table. Only skip lending when no deposit/saving scope appears in it.
+    const hardSkip =
+      /\bfcy\b|foreign\s*currency|\busd\b|\beur\b|\bgbp\b|\baud\b|loan\s*products?|credit\s*products?|emi\s*products?|base\s*rate|spread\s*rate/i.test(
         firstRowText,
-      )
-    ) {
+      );
+    const lendingOnly =
+      /lending\s*interest/i.test(firstRowText) &&
+      !/deposit|saving/i.test(firstRowText);
+    if (hardSkip || lendingOnly) {
       continue;
     }
     const tableContext = table.heading + " " + firstRowText;
@@ -314,7 +498,7 @@ export function extractFromHtmlTables(
       /\b(?:loan\s*rates?|lending\s*interest|emi\s*product|credit\s*product)\b/i.test(
         table.heading,
       ) &&
-      !/deposit|saving/i.test(tableContext)
+      !/deposit|saving/i.test(table.heading)
     ) {
       continue;
     }
@@ -356,9 +540,28 @@ export function extractFromHtmlTables(
         continue;
       }
 
+      // A single-cell "Individual-Remittance" section heading is not a retail
+      // individual-rate scope. End the previous individual section before its
+      // higher remittance rows so they cannot conflict with the ordinary rate.
+      const hasNonRemittanceIndividualHeader = row.some(
+        (cell) =>
+          /\b(?:individuals?|personal)\b/i.test(cell) && !/remit/i.test(cell),
+      );
+      if (
+        !hasRateInRow &&
+        /remittance|remit\b/i.test(joined) &&
+        !hasNonRemittanceIndividualHeader
+      ) {
+        remittanceSection = true;
+        individualSection = false;
+        individualCol = -1;
+        continue;
+      }
+
       // Detect sub-headers inside multi-section tables (like Nepal Bank / ADBL / Nabil / NMB)
       if (
-        /^[\d.]*\s*\|?\s*(?:institutional|institution)\b/i.test(joined) &&
+        !hasRateInRow &&
+        /\b(?:institutional|institution)\b/i.test(joined) &&
         !/individual/i.test(joined)
       ) {
         institutionalOnlySection = true;
@@ -389,14 +592,36 @@ export function extractFromHtmlTables(
 
       if (EXCLUDE_MARKETING.test(joined)) continue;
 
+      if (
+        (fdSection ||
+          /fixed\s*deposit|\bfd\b|periodic\s*savings|≥\s*1\s*year/i.test(
+            joined,
+          )) &&
+        matchesOneYearTerm(joined)
+      ) {
+        hasOneYearFdRow = true;
+      }
+
       // 1. Savings detection (general / normal / ordinary savings, English + Nepali)
       // Exclude "call/remittance/fixed" rows, NOT whole tables just because a heading mentions them.
+      const savingsLabel = (row[0] ?? "").trim();
+      // Plain "<Bank> Saving Account" / "CORPORATE SAVING A/C" / "Other Saving Account"
+      // rows are the ordinary savings product even when the bank name itself contains
+      // a word like "Corporate" that the general exclusion list rejects.
+      const plainNamedSavings =
+        /^(?:(?:[A-Z][a-z]+|CORPORATE)\s+)?(?:SAVING|SAVINGS)\s*(?:A\/C|ACCOUNT)$/i.test(
+          savingsLabel,
+        ) &&
+        !/remit|staff|senior|student|golden|patron|shareholder|social\s*security|special|premium/i.test(
+          savingsLabel,
+        );
       if (
-        !EXCLUDE_RATE_LINE.test(joined) &&
+        (plainNamedSavings || !EXCLUDE_RATE_LINE.test(joined)) &&
         !/fixed\s*deposit|call\s*deposit|current\s*account/i.test(joined) &&
-        (/(?:\b(?:normal|general|ordinary|samanya)\s*(?:saving|savings|bachat)\b)/i.test(
-          joined,
-        ) ||
+        (plainNamedSavings ||
+          /(?:\b(?:normal|general|ordinary|samanya)\s*(?:saving|savings|bachat)\b)/i.test(
+            joined,
+          ) ||
           /(?:साधारण|सामान्य)\s*बचत/.test(joined))
       ) {
         const rateCells = row
@@ -443,15 +668,18 @@ export function extractFromHtmlTables(
         }
       }
 
-      // Case B: Single unambiguous rate cell in row (skipping remittance rows)
+      // Case B: One rate cell is only safe when this row or its section explicitly
+      // scopes the product to individual/personal deposits. Otherwise an institutional
+      // row with a one-year band can look exactly like a retail row.
       if (chosenRate === null) {
         const rates = row
           .map((c) => parseCellRate(c, 1.0, 18.0))
           .filter((n): n is number => n !== null);
-        if (rates.length === 1) {
+        const isExplicitInd =
+          /\bindividual\b|\bpersonal\b/i.test(joined) || individualSection;
+        if (rates.length === 1 && isExplicitInd) {
           chosenRate = rates[0];
-          const isExplicitInd = /individual/i.test(joined) || individualSection;
-          score = isExplicitInd ? 3 : 1;
+          score = 3;
         }
       }
 
@@ -492,15 +720,33 @@ export function extractFromHtmlTables(
     };
   };
 
+  const fd12 = pickBest(
+    fdCandidates,
+    "Auto-extracted 12m individual NPR FD table row",
+  );
+  const transposed = extractTransposedFdCandidates(tables, effectiveLabel);
+  if (transposed.conflictValues && !fd12.metric && !fd12.conflictValues) {
+    fd12.metric = null;
+    fd12.conflictValues = transposed.conflictValues;
+  } else if (transposed.metric && !fd12.metric && !fd12.conflictValues) {
+    fd12.metric = transposed.metric;
+  }
+  if (!fd12.metric && !fd12.conflictValues) {
+    const inPerson = extractInPersonFdCandidates(tables, effectiveLabel);
+    if (inPerson.conflictValues) {
+      fd12.conflictValues = inPerson.conflictValues;
+    } else if (inPerson.metric) {
+      fd12.metric = inPerson.metric;
+    }
+  }
+
   return {
-    fd12: pickBest(
-      fdCandidates,
-      "Auto-extracted 12m individual NPR FD table row",
-    ),
+    fd12,
     savings: pickBest(
       savCandidates,
       "Auto-extracted general savings table row",
     ),
+    hasOneYearFdRow,
   };
 }
 
@@ -515,7 +761,11 @@ export function extractFd12Candidate(
 
   for (let i = 0; i < lines.length; i++) {
     const line = normalizeDigits(leftPdfColumn(lines[i]));
-    if (/^\s*(?:\([a-z0-9]\)|\d+[.)])?\s*(?:fixed|term)\s*deposits?\b|मुद्दती\s*(?:बचत|निक्षेप)/i.test(line)) {
+    if (
+      /^\s*(?:\([a-z0-9]\)|\d+[.)])?\s*(?:fixed|term)\s*deposits?\b|मुद्दती\s*(?:बचत|निक्षेप)/i.test(
+        line,
+      )
+    ) {
       inFdSection = true;
       inInstitutionalSection = false;
       inIndividualSection = /individual|personal|व्यक्तिगत/i.test(line);
@@ -555,7 +805,8 @@ export function extractFd12Candidate(
       );
     if (!hasFdContext) continue;
     const isIndividual =
-      inIndividualSection || /individual|personal|व्यक्तिगत|general|normal/i.test(context);
+      inIndividualSection ||
+      /individual|personal|व्यक्तिगत|general|normal/i.test(context);
     if (/institutional|संस्थागत/i.test(line) && !/individual|व्यक्तिगत/i.test(line))
       continue;
 
@@ -611,20 +862,53 @@ export function extractSavingsCandidate(
 ): { metric: AutoExtractedMetric | null; conflictValues?: string[] } {
   const matches: { rate: number; line: string }[] = [];
 
-  for (const rawLine of lines) {
-    const line = normalizeDigits(leftPdfColumn(rawLine));
+  for (let i = 0; i < lines.length; i++) {
+    const line = normalizeDigits(leftPdfColumn(lines[i]));
     if (EXCLUDE_RATE_LINE.test(line) || EXCLUDE_MARKETING.test(line)) continue;
-    if (/fixed\s*deposit|call\s*deposit|current\s*account/i.test(line))
-      continue;
     const isGeneralSaving =
       /\b(?:normal|general|ordinary|samanya|regular)\s*(?:saving|savings|bachat)(?:\s*(?:account|a\/c|deposit))?\b/i.test(
         line,
       ) || /(?:साधारण|सामान्य)\s*बचत/.test(line);
+    if (
+      /fixed\s*deposit|call\s*deposit|current\s*account/i.test(line) &&
+      !isGeneralSaving
+    )
+      continue;
     if (!isGeneralSaving) continue;
 
     const rates = extractRowRates(line, 0.5, 12.0);
     if (rates.length === 1) {
       matches.push({ rate: rates[0], line });
+      continue;
+    }
+    // Vertical OCR tables print one cell per line: product name, minimum
+    // balance, then the rate. Accept only when the trailing lines are a single
+    // decimal rate plus optional integer balance/minimum fields.
+    if (rates.length === 0 && isGeneralSaving) {
+      const following: string[] = [];
+      for (const raw of lines.slice(i + 1, i + 4)) {
+        const cell = normalizeDigits(leftPdfColumn(raw)).trim();
+        if (
+          !/^\d{1,2}\.\d{2}\s*%?$/.test(cell) &&
+          !/^(?:(?:npr|rs\.?)\s*)?[\d,]+$/i.test(cell)
+        ) {
+          break;
+        }
+        following.push(cell);
+      }
+      const rateLines = following.filter((l) =>
+        /^\d{1,2}\.\d{2}\s*%?$/.test(l),
+      );
+      if (rateLines.length === 1) {
+        const rate = validPercent(
+          rateLines[0].replace("%", "").trim(),
+          0.5,
+          12.0,
+        );
+        if (rate !== null) {
+          matches.push({ rate, line: `${line} | ${rateLines[0]}` });
+        }
+      }
     }
   }
 
@@ -723,7 +1007,18 @@ export function findLatestRateMediaUrl(
     candidates.find((u) => /mangsir|20830801|2026\/11/i.test(u)) ??
     candidates[0];
   try {
-    return new URL(preferred.replace(/&amp;/gi, "&"), baseUrl).href;
+    const resolved = new URL(preferred.replace(/&amp;/gi, "&"), baseUrl);
+    const base = new URL(baseUrl);
+    // Some official disclosure pages link rate PDFs over plain HTTP even though
+    // the same host serves HTTPS; only upgrade same-host links so the bounded
+    // fetcher can stay HTTPS-only.
+    if (
+      resolved.protocol === "http:" &&
+      resolved.host.replace(/^www\./, "") === base.host.replace(/^www\./, "")
+    ) {
+      resolved.protocol = "https:";
+    }
+    return resolved.href;
   } catch {
     return undefined;
   }
@@ -754,7 +1049,9 @@ export function analyzeDocumentLines(input: {
     ? extractFromHtmlTables(parseHtmlTables(input.rawHtml), effectiveLabel)
     : null;
   const fd =
-    tableRes?.fd12.metric || tableRes?.fd12.conflictValues
+    tableRes?.hasOneYearFdRow ||
+    tableRes?.fd12.metric ||
+    tableRes?.fd12.conflictValues
       ? tableRes.fd12
       : extractFd12Candidate(input.lines, effectiveLabel);
   const sav =
@@ -819,15 +1116,32 @@ export function analyzeDocumentLines(input: {
   }
 
   if (!safeFd && !safeSav && !mobile) {
-    return {
+    const base = {
       bankId: input.bankId,
       sourceUrl: input.sourceUrl,
       checkedOn: input.checkedOn,
       contentHash,
-      status: "missing",
       reader: input.reader,
       effectiveLabel,
       ...(latestMediaUrl ? { latestMediaUrl } : {}),
+    };
+    if (
+      input.previous?.fd12 ||
+      input.previous?.savings ||
+      input.previous?.mobileAnnualNpr
+    ) {
+      return {
+        ...base,
+        status: "stale" as const,
+        fd12: input.previous.fd12,
+        savings: input.previous.savings,
+        mobileAnnualNpr: input.previous.mobileAnnualNpr,
+        note: "No current rate row found; previous observation preserved.",
+      };
+    }
+    return {
+      ...base,
+      status: "missing" as const,
       note: latestMediaUrl
         ? "Latest rate sheet published as PDF/image; queued for OCR on GitHub Actions."
         : input.reader === "pdf" || input.reader === "image"

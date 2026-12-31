@@ -66,10 +66,7 @@ async function fetchAllowlisted(
             ...(referer ? { Referer: referer } : {}),
           },
         });
-        if (
-          attempt === 0 &&
-          [502, 503, 504].includes(response.status)
-        ) {
+        if (attempt === 0 && [502, 503, 504].includes(response.status)) {
           await response.body?.cancel();
           await pause(1200);
           continue;
@@ -297,15 +294,36 @@ async function scanOne(
             effectiveLabel: obs.effectiveLabel ?? subRes.obs.effectiveLabel,
             reader: subRes.obs.reader,
           };
-        } else if (
-          nextUrl === obs.latestMediaUrl &&
-          obs.status === "missing" &&
-          subRes.obs.note
-        ) {
+        } else if (nextUrl === obs.latestMediaUrl && obs.status === "missing") {
+          // The listing page only links the latest dated sheet; carry its verified
+          // readings forward instead of discarding a successful OCR/HTML read.
+          const fd12 = obs.fd12 ?? subRes.obs.fd12;
+          const savings = obs.savings ?? subRes.obs.savings;
+          const mobileAnnualNpr =
+            obs.mobileAnnualNpr ?? subRes.obs.mobileAnnualNpr;
+          const hasMetrics = Boolean(fd12 || savings || mobileAnnualNpr);
           obs = {
             ...obs,
+            status:
+              subRes.obs.conflictValues && !fd12 && !savings
+                ? "conflicted"
+                : hasMetrics
+                  ? "auto-observed"
+                  : "missing",
+            sourceUrl:
+              (subRes.obs.fd12 && !obs.fd12) ||
+              (subRes.obs.savings && !obs.savings)
+                ? subRes.obs.sourceUrl
+                : obs.sourceUrl,
             reader: subRes.obs.reader,
-            note: `Media sheet (${subRes.obs.reader}): ${subRes.obs.note}`,
+            effectiveLabel: obs.effectiveLabel ?? subRes.obs.effectiveLabel,
+            fd12,
+            savings,
+            mobileAnnualNpr,
+            conflictValues: hasMetrics ? undefined : subRes.obs.conflictValues,
+            note: subRes.obs.note
+              ? `Media sheet (${subRes.obs.reader}): ${subRes.obs.note}`
+              : undefined,
           };
         }
       } catch (err) {
@@ -324,7 +342,7 @@ async function scanOne(
       USE_BROWSER &&
       plan &&
       obs.status !== "auto-observed" &&
-      (!obs.fd12 || !obs.savings)
+      (obs.status === "stale" || !obs.fd12 || !obs.savings)
     ) {
       try {
         const rendered = await renderPublisher(

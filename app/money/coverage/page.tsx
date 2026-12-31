@@ -7,6 +7,7 @@ import { nepalDate } from "../../../src/domain/model";
 import { verificationDate } from "../../../src/ui/verification-date";
 import { pageMetadata } from "../../../src/ui/page-metadata";
 import { numberText, t } from "../../../src/ui/copy";
+import Link from "next/link";
 import {
   CoverageDirectory,
   type CoverageDirectoryRow,
@@ -16,8 +17,6 @@ import {
   StitchCard,
   StitchDemoBanner,
   StitchDisclosure,
-  StitchKeyCell,
-  StitchKeyStrip,
   StitchLinkAction,
   StitchPage,
 } from "../../../src/ui/stitch-primitives";
@@ -43,6 +42,47 @@ type CoverageOutput = {
   registrySource: string;
   fdChecks: Record<string, { date?: string } | undefined>;
 };
+
+function CoverageMetric({
+  label,
+  count,
+  total,
+  href,
+  tone,
+}: {
+  label: string;
+  count: number;
+  total: number;
+  href: string;
+  tone: "mint" | "blue" | "violet";
+}) {
+  const percent = total > 0 ? Math.round((count / total) * 100) : 0;
+  return (
+    <Link
+      className={`coverage-metric coverage-metric-${tone}`}
+      href={href}
+      aria-label={`${label}: ${numberText(count)} of ${numberText(total)} institutions`}
+    >
+      <span className="coverage-metric-head" aria-hidden="true">
+        <span>{label}</span>
+        <strong>
+          {numberText(count)}
+          <small>/{numberText(total)}</small>
+        </strong>
+      </span>
+      <span
+        className="coverage-meter"
+        role="progressbar"
+        aria-label={`${label} coverage`}
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={count}
+      >
+        <span style={{ width: `${percent}%` }} />
+      </span>
+    </Link>
+  );
+}
 
 export async function generateMetadata() {
   return pageMetadata({
@@ -100,7 +140,7 @@ export default async function Coverage() {
     >
       <EditorialHeader
         title="Data coverage"
-        meta={`Last full sweep: ${verificationDate(sweepDate)} · ${numberText(totalBanks)} institutions (${numberText(summary.institutions.commercial)} A · ${numberText(summary.institutions.development)} B · ${numberText(summary.institutions.finance)} C · ${numberText(summary.institutions.cooperative)} Co-ops)${autoSyncStatus.lastRunAt ? ` · Auto-sync: ${autoSyncStatus.lastRunAt.slice(0, 10)}` : ""}`}
+        meta={`${numberText(totalBanks)} institutions · checked ${verificationDate(sweepDate)}${autoSyncStatus.lastRunAt ? ` · sources scanned ${verificationDate(autoSyncStatus.lastRunAt.slice(0, 10))}` : ""}`}
         right={
           <StitchLinkAction
             href="/money/methodology"
@@ -112,34 +152,36 @@ export default async function Coverage() {
         }
       />
 
-      <StitchKeyStrip columns={4}>
-        <StitchKeyCell
+      <div className="coverage-metrics" aria-label="Product coverage">
+        <CoverageMetric
           label="Savings decoded"
-          value={`${numberText(summary.coverage.savings)} / ${numberText(totalBanks)}`}
-          sub="Individual NPR accounts"
+          count={summary.coverage.savings}
+          total={totalBanks}
           tone="mint"
           href="/money/savings"
         />
-        <StitchKeyCell
+        <CoverageMetric
           label="FD observed"
-          value={`${numberText(summary.coverage.fixedDepositsObserved)} / ${numberText(totalBanks)}`}
-          sub="Dated bank notices"
+          count={summary.coverage.fixedDepositsObserved}
+          total={totalBanks}
           tone="blue"
           href="/money/fixed-deposits?term=12&payout=maturity"
         />
-        <StitchKeyCell
+        <CoverageMetric
           label="Dollar cards"
-          value={`${numberText(summary.coverage.dollarCards)} / ${numberText(totalBanks)}`}
-          sub="Decoded schedules"
+          count={summary.coverage.dollarCards}
+          total={totalBanks}
+          tone="violet"
           href="/money/dollar-cards?fee=issuance&form=virtual"
         />
-        <StitchKeyCell
+        <CoverageMetric
           label="Mobile banking"
-          value={`${numberText(summary.coverage.mobileBanking)} / ${numberText(totalBanks)}`}
-          sub="Decoded tariffs"
+          count={summary.coverage.mobileBanking}
+          total={totalBanks}
+          tone="blue"
           href="/money/mobile-banking"
         />
-      </StitchKeyStrip>
+      </div>
 
       <CoverageDirectory rows={dirRows} />
 

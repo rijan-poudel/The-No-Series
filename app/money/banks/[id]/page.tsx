@@ -29,6 +29,7 @@ import {
   StitchKeyStrip,
   StitchKvList,
   StitchLinkAction,
+  StitchMissing,
   StitchPage,
   StitchStatus,
   StitchTableWrap,
@@ -115,11 +116,11 @@ export default async function BankPage({
   const autoObs = breakdown.autoObservation;
 
   const formatState = (state: string) => {
-    if (state === "not-captured") return "Not captured";
+    if (state === "not-captured") return "Not checked";
     if (state === "decoded") return "Verified";
     if (state === "observed") return "Observed";
-    if (state === "unavailable") return "Unavailable";
-    if (state === "missing") return "Missing";
+    if (state === "unavailable") return "Source unavailable";
+    if (state === "missing") return "No matching row";
     return state;
   };
   const formatFdChannel = (ch?: string) => {
@@ -186,25 +187,31 @@ export default async function BankPage({
         <StitchKeyCell
           label="12m FD"
           value={
-            observedFd?.annualRate
-              ? `${numberText(observedFd.annualRate, 2)}%`
-              : "—"
+            observedFd?.annualRate ? (
+              `${numberText(observedFd.annualRate, 2)}%`
+            ) : (
+              <StitchMissing label="No current fixed-deposit reading" />
+            )
           }
-          sub={observedFd ? "Observed notice" : "Unconfirmed"}
+          sub={observedFd ? "Observed notice" : "No current reading"}
           tone={observedFd?.annualRate ? "blue" : "default"}
           href="#fd-breakdown"
         />
         <StitchKeyCell
           label="General savings"
           value={
-            savings.state === "decoded" && savings.annualPercent
-              ? `${numberText(savings.annualPercent, 2)}%`
-              : "—"
+            savings.state === "decoded" && savings.annualPercent ? (
+              `${numberText(savings.annualPercent, 2)}%`
+            ) : (
+              <StitchMissing label="No savings rate reading" />
+            )
           }
           sub={
-            savings.state === "decoded" && savings.account
-              ? savings.account
-              : "Unconfirmed"
+            savings.state === "decoded" && savings.account ? (
+              savings.account
+            ) : (
+              <StitchMissing label="No savings account reading" />
+            )
           }
           tone={
             savings.state === "decoded" && savings.annualPercent
@@ -216,34 +223,46 @@ export default async function BankPage({
         <StitchKeyCell
           label="USD card issuance"
           value={
-            dollarFirstIssue
-              ? dollarFirstIssue.unit === "percent"
-                ? `${numberText(dollarFirstIssue.value)}%`
-                : Number(dollarFirstIssue.value) === 0
-                  ? "Free"
-                  : amountText(dollarFirstIssue.value, dollarFirstIssue.unit)
-              : "—"
+            dollarFirstIssue ? (
+              dollarFirstIssue.unit === "percent" ? (
+                `${numberText(dollarFirstIssue.value)}%`
+              ) : Number(dollarFirstIssue.value) === 0 ? (
+                "Free"
+              ) : (
+                amountText(dollarFirstIssue.value, dollarFirstIssue.unit)
+              )
+            ) : (
+              <StitchMissing label="No dollar-card fee reading" />
+            )
           }
           sub={
-            dollarCards.readings.length > 0
-              ? dollarCards.readings[0].product
-              : "Not yet decoded"
+            dollarCards.readings.length > 0 ? (
+              dollarCards.readings[0].product
+            ) : (
+              <StitchMissing label="No dollar-card tariff reading" />
+            )
           }
           href="#card-breakdown"
         />
         <StitchKeyCell
           label="Mobile banking / yr"
           value={
-            everydayUsage.mobileAnnualRenewalNpr !== null
-              ? Number(everydayUsage.mobileAnnualRenewalNpr) === 0
-                ? "Free"
-                : amountText(String(everydayUsage.mobileAnnualRenewalNpr))
-              : "—"
+            everydayUsage.mobileAnnualRenewalNpr !== null ? (
+              Number(everydayUsage.mobileAnnualRenewalNpr) === 0 ? (
+                "Free"
+              ) : (
+                amountText(String(everydayUsage.mobileAnnualRenewalNpr))
+              )
+            ) : (
+              <StitchMissing label="No mobile banking fee reading" />
+            )
           }
           sub={
-            everydayUsage.mobileAnnualRenewalNpr !== null
-              ? "Published renewal"
-              : "Unconfirmed"
+            everydayUsage.mobileAnnualRenewalNpr !== null ? (
+              "Published renewal"
+            ) : (
+              <StitchMissing label="No mobile renewal reading" />
+            )
           }
           tone={
             everydayUsage.mobileAnnualRenewalNpr !== null &&
@@ -263,7 +282,9 @@ export default async function BankPage({
         title="Savings accounts"
         right={
           savings.state !== "decoded" ? (
-            <StitchStatus tone="neutral">Pending</StitchStatus>
+            <StitchStatus tone="neutral">
+              <StitchMissing label="No savings reading" />
+            </StitchStatus>
           ) : undefined
         }
       >
@@ -301,18 +322,22 @@ export default async function BankPage({
                   )}
                 </th>
                 <td>
-                  {savings.minimumNpr == null
-                    ? "Unconfirmed"
-                    : Number(savings.minimumNpr) === 0
-                      ? "NPR 0"
-                      : amountText(savings.minimumNpr)}
+                  {savings.minimumNpr == null ? (
+                    <StitchMissing label="Minimum balance not in this reading" />
+                  ) : Number(savings.minimumNpr) === 0 ? (
+                    "NPR 0"
+                  ) : (
+                    amountText(savings.minimumNpr)
+                  )}
                 </td>
                 <td>
-                  {savings.belowMinimumFeeNpr === undefined
-                    ? "Unconfirmed"
-                    : Number(savings.belowMinimumFeeNpr) === 0
-                      ? "Free"
-                      : amountText(savings.belowMinimumFeeNpr)}
+                  {savings.belowMinimumFeeNpr === undefined ? (
+                    <StitchMissing label="No below-minimum fee reading" />
+                  ) : Number(savings.belowMinimumFeeNpr) === 0 ? (
+                    "Free"
+                  ) : (
+                    amountText(savings.belowMinimumFeeNpr)
+                  )}
                 </td>
                 <td>
                   <StitchStatus
@@ -352,7 +377,9 @@ export default async function BankPage({
             observedFd ? (
               <StitchStatus tone="blue">Observed</StitchStatus>
             ) : (
-              <StitchStatus tone="neutral">Pending</StitchStatus>
+              <StitchStatus tone="neutral">
+                <StitchMissing label="No fixed-deposit rate reading" />
+              </StitchStatus>
             )
           }
         >
@@ -373,16 +400,18 @@ export default async function BankPage({
                       />
                     </>
                   ),
-                  value: obs.annualRate
-                    ? `${numberText(obs.annualRate, 2)}%`
-                    : "Unconfirmed",
+                  value: obs.annualRate ? (
+                    `${numberText(obs.annualRate, 2)}%`
+                  ) : (
+                    <StitchMissing label="No fixed-deposit rate reading" />
+                  ),
                 }))}
             />
           ) : (
             <p className="st-card-meta">
               {fixedDeposits.note
                 ? local(fixedDeposits.note)
-                : t("termUnconfirmed")}
+                : t("termNotRead")}
             </p>
           )}
           {fixedDeposits.observations[0]?.source && (
@@ -404,7 +433,9 @@ export default async function BankPage({
             dollarCards.readings.length > 0 ? (
               <StitchStatus tone="mint">Decoded</StitchStatus>
             ) : (
-              <StitchStatus tone="neutral">Pending</StitchStatus>
+              <StitchStatus tone="neutral">
+                <StitchMissing label="No dollar-card tariff reading" />
+              </StitchStatus>
             )
           }
         >
@@ -434,46 +465,66 @@ export default async function BankPage({
           <StitchKeyCell
             label="Mobile annual fee"
             value={
-              everydayUsage.mobileAnnualRenewalNpr !== null
-                ? Number(everydayUsage.mobileAnnualRenewalNpr) === 0
-                  ? "Free"
-                  : amountText(String(everydayUsage.mobileAnnualRenewalNpr))
-                : "—"
+              everydayUsage.mobileAnnualRenewalNpr !== null ? (
+                Number(everydayUsage.mobileAnnualRenewalNpr) === 0 ? (
+                  "Free"
+                ) : (
+                  amountText(String(everydayUsage.mobileAnnualRenewalNpr))
+                )
+              ) : (
+                <StitchMissing label="No mobile banking renewal reading" />
+              )
             }
-            sub={mobileFirst?.product ?? "Unconfirmed"}
+            sub={
+              mobileFirst?.product ?? (
+                <StitchMissing label="No mobile banking tariff reading" />
+              )
+            }
           />
           <StitchKeyCell
             label="Mobile sign-up"
             value={
-              mobileSignup
-                ? Number(mobileSignup.value) === 0
-                  ? "Free"
-                  : amountText(mobileSignup.value, "NPR")
-                : "—"
+              mobileSignup ? (
+                Number(mobileSignup.value) === 0 ? (
+                  "Free"
+                ) : (
+                  amountText(mobileSignup.value, "NPR")
+                )
+              ) : (
+                <StitchMissing label="No mobile banking registration reading" />
+              )
             }
             sub="One-time registration"
           />
           <StitchKeyCell
             label="PIN reset"
             value={
-              mobilePin
-                ? Number(mobilePin.value) === 0
-                  ? "Free"
-                  : amountText(mobilePin.value, "NPR")
-                : "—"
+              mobilePin ? (
+                Number(mobilePin.value) === 0 ? (
+                  "Free"
+                ) : (
+                  amountText(mobilePin.value, "NPR")
+                )
+              ) : (
+                <StitchMissing label="No mobile PIN reset reading" />
+              )
             }
             sub={
-              mobilePin
-                ? formatPinChannel(mobilePin.pinResetChannel)
-                : "Unconfirmed"
+              mobilePin ? (
+                formatPinChannel(mobilePin.pinResetChannel)
+              ) : (
+                <StitchMissing label="No mobile PIN reset channel reading" />
+              )
             }
           />
           <StitchKeyCell
             label="Other-bank ATM"
             value={
-              everydayUsage.atmOffUsPerWithdrawalNpr !== null
-                ? amountText(String(everydayUsage.atmOffUsPerWithdrawalNpr))
-                : "—"
+              everydayUsage.atmOffUsPerWithdrawalNpr !== null ? (
+                amountText(String(everydayUsage.atmOffUsPerWithdrawalNpr))
+              ) : (
+                <StitchMissing label="No off-us ATM fee reading" />
+              )
             }
             sub="Per withdrawal in Nepal"
           />
@@ -592,7 +643,7 @@ export default async function BankPage({
           {gaps.length > 0 && (
             <StitchDisclosure
               title="Data gaps recorded"
-              count={`${numberText(gaps.length)} pending`}
+              count={`${numberText(gaps.length)} source gaps`}
             >
               <StitchKvList
                 items={gaps.map((gap) => ({
@@ -660,11 +711,9 @@ export default async function BankPage({
               ))}
             </>
           )}
-          {autoObs?.status === "auto-observed" && (
+          {autoObs?.status === "auto-observed" && autoObs.effectiveLabel && (
             <span className="st-tag st-tag-blue">
-              Auto-checked {autoObs.checkedOn}
-              {autoObs.fd12 ? ` · 12m FD ${autoObs.fd12.value}%` : ""}
-              {autoObs.savings ? ` · Savings ${autoObs.savings.value}%` : ""}
+              Auto-read · {autoObs.effectiveLabel}
             </span>
           )}
           {autoObs?.latestMediaUrl && (
