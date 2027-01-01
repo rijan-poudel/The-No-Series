@@ -17,10 +17,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
       - run: npm ci --ignore-scripts
@@ -28,7 +28,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y poppler-utils tesseract-ocr tesseract-ocr-eng tesseract-ocr-nep python3-pil fonts-dejavu-core
       - name: Check image-only schedule recognition
         run: node scripts/check-ocr.ts
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         with:
           path: bank-watch/state.json
           key: bank-watch-v1-${{ github.run_id }}-${{ github.run_attempt }}
@@ -41,7 +41,7 @@ jobs:
           else
             node scripts/watch-banks.ts
           fi
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: bank-watch
