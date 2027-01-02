@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "lastRunAt": "2027-01-01T11:53:38.865Z",
+  "lastRunAt": "2027-01-02T10:52:58.247Z",
   "runner": "github-actions",
   "observations": {
     "adbl": {
       "bankId": "adbl",
       "sourceUrl": "https://adbl.gov.np/en/interest-rate",
-      "checkedOn": "2027-01-01",
-      "contentHash": "655d665e8ab2874191ebed1166f3ec35d9f2083020883132498f3d5c11ffd4db",
+      "checkedOn": "2027-01-02",
+      "contentHash": "f9200a6e9dc348768c46c2c0b79d5cc8c60cf244128ad44e88c5545f291932eb",
       "reader": "html",
       "effectiveLabel": "Poush 01, 2083",
       "status": "auto-observed",
@@ -30,18 +30,18 @@
     "best-finance": {
       "bankId": "best-finance",
       "sourceUrl": "https://bestfinance.com.np/",
-      "checkedOn": "2027-01-01",
-      "contentHash": "e9fb6c024bd4134d291292c0271a24982c451651a371e55cdda51a3701e61f59",
+      "checkedOn": "2027-01-02",
+      "contentHash": "d8f01e24a858cd38bdef494d313c21d96d9af9416dd88fa6eee59f939cd385ac",
       "reader": "html",
-      "effectiveLabel": "1st January, 2027",
+      "effectiveLabel": "2nd January, 2027",
       "status": "missing",
       "note": "Page read cleanly, no unambiguous 12m FD, general savings, or mobile annual fee row found."
     },
     "bindhyabasini-coop": {
       "bankId": "bindhyabasini-coop",
       "sourceUrl": "https://biscol.org.np/interest-rates",
-      "checkedOn": "2027-01-01",
-      "contentHash": "a1bc76e86c169afff49a19b862813a9ab4f055c24439695e3c7c071f61e734b4",
+      "checkedOn": "2027-01-02",
+      "contentHash": "77b6451dcf1397835ab59b4f9a7e1d469a24fb6beec8c212ee0fd0e75f30da63",
       "reader": "html",
       "status": "missing",
       "note": "Page read cleanly, no unambiguous 12m FD, general savings, or mobile annual fee row found."
@@ -49,12 +49,12 @@
     "central-finance": {
       "bankId": "central-finance",
       "sourceUrl": "https://centralfinance.com.np/latest-interest-rate/",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "84dc66c68d12fa148cce593936d3764f8adaf401f3011f952195e9ee9fd08499",
-      "reader": "image",
+      "reader": "none",
       "effectiveLabel": "1st Poush 2083",
       "latestMediaUrl": "https://centralfinance.com.np/wp-content/uploads/2026/12/Interest-Rate-2083-Poush.jpg",
-      "status": "auto-observed",
+      "status": "stale",
       "fd12": {
         "value": "4.00",
         "unit": "%",
@@ -63,13 +63,14 @@
         "effectiveLabel": "1 Mangsir 2083 17/11/2026"
       },
       "savings": null,
-      "mobileAnnualNpr": null
+      "mobileAnnualNpr": null,
+      "note": "Transient fetch error (fetch failed); previous observation retained if present."
     },
     "citizens": {
       "bankId": "citizens",
       "sourceUrl": "https://www.ctznbank.com/published-interest-rates/",
-      "checkedOn": "2027-01-01",
-      "contentHash": "463eaedf6fcfbaaa911466125030bc46fbd1f2beb1343d0512d8898d91d773c8",
+      "checkedOn": "2027-01-02",
+      "contentHash": "17f1e29aae067f2fc67fee57be5560018bd044ff3b26993bacbb6e2485e5a960",
       "reader": "html",
       "effectiveLabel": "Poush 2083",
       "status": "missing",
@@ -78,8 +79,8 @@
     "corporate-development": {
       "bankId": "corporate-development",
       "sourceUrl": "https://www.corporatebank.com.np/financials/interest-rates",
-      "checkedOn": "2027-01-01",
-      "contentHash": "d1ab8a8b80a6856867e976989a5d716d2bb51d2bdb58166f6de9f115ebed7bd4",
+      "checkedOn": "2027-01-02",
+      "contentHash": "e4135edd92f8ab55e22bb676b38a13b2d058590d84909efcc56c85b182ade7d5",
       "status": "auto-observed",
       "reader": "html",
       "effectiveLabel": "1st of Poush 2083",
@@ -96,17 +97,17 @@
     "everest": {
       "bankId": "everest",
       "sourceUrl": "https://everestbankltd.com/supports/interest-and-rates/interest-rates-deposit/",
-      "checkedOn": "2027-01-01",
-      "contentHash": "1a6b45c3d334c9664b7b20e7c209ed49aad6f75fe1238f0454e04f2f5551c27c",
+      "checkedOn": "2027-01-02",
+      "contentHash": "870f551ee4965379ba29de5d2ffc1c68e2154b1ca324dde069ccaf5a33cb4ebc",
       "status": "auto-observed",
       "reader": "html",
-      "effectiveLabel": "January 1, 2027",
+      "effectiveLabel": "January 2, 2027",
       "fd12": {
         "value": "2.75",
         "unit": "%",
         "locator": "Auto-extracted 12m individual NPR FD table row",
         "excerpt": "Individual | 3 months upto 3 years | 2.75%",
-        "effectiveLabel": "January 1, 2027"
+        "effectiveLabel": "January 2, 2027"
       },
       "savings": null,
       "mobileAnnualNpr": null
@@ -114,7 +115,7 @@
     "excel": {
       "bankId": "excel",
       "sourceUrl": "https://edb.com.np/interest-rate/",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "fd2f91c9432cff314b185cf71a37ba2c7b19394215d9eed531a082fa231e914d",
       "reader": "image",
       "latestMediaUrl": "https://edb.com.np/wp-content/uploads/2026/12/Int-Rate-Sheet-for-Poush-2083-scaled.jpg",
@@ -124,7 +125,7 @@
     "garima": {
       "bankId": "garima",
       "sourceUrl": "https://garimabank.com.np/interest-rates",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "4e706529ec66907c4f90773434fa0d6a4fa6bd6bd63c63b64ef22095e8475b1e",
       "status": "stale",
       "reader": "none",
@@ -143,7 +144,7 @@
     "global-ime": {
       "bankId": "global-ime",
       "sourceUrl": "https://www.globalimebank.com/interest-rates/",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "c05cffbe3e5a791e05d572cfc76a4559a9709ec750d4ed6de3029548e5d94202",
       "status": "stale",
       "reader": "none",
@@ -168,8 +169,8 @@
     "goodwill-finance": {
       "bankId": "goodwill-finance",
       "sourceUrl": "https://goodwillfinance.com.np/rates/interest-rate",
-      "checkedOn": "2027-01-01",
-      "contentHash": "ef91597b29ebe2853776347a681b10892501a84a291a0a95c7599c2e8843cb34",
+      "checkedOn": "2027-01-02",
+      "contentHash": "e0b153019c5402134fe0ecc34e6a1daed7086ba675f58ea4dfd811ae420f9454",
       "reader": "html",
       "effectiveLabel": "Poush 2083",
       "status": "missing",
@@ -178,8 +179,8 @@
     "green-development": {
       "bankId": "green-development",
       "sourceUrl": "https://greenbank.com.np/disclosure/interest-rate",
-      "checkedOn": "2027-01-01",
-      "contentHash": "440a031ec783d3dd404c2602120eab85c7b00dc1ecbc31b86545fb90f6818a79",
+      "checkedOn": "2027-01-02",
+      "contentHash": "65ef67a3e79f014023ab4af176cd536270e1ae330306fb7e9f365ba2185bea74",
       "reader": "html",
       "status": "missing",
       "note": "Page read cleanly, no unambiguous 12m FD, general savings, or mobile annual fee row found."
@@ -187,7 +188,7 @@
     "guheshwori-finance": {
       "bankId": "guheshwori-finance",
       "sourceUrl": "https://www.gmbf.com.np/",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "1dc3a7b26b91066c1360d45a9526bedb72a46c78776c69001659ba1d340a291a",
       "reader": "html",
       "status": "missing",
@@ -196,8 +197,8 @@
     "gurkhas-finance": {
       "bankId": "gurkhas-finance",
       "sourceUrl": "https://gurkhasfinance.com.np/interest-rates",
-      "checkedOn": "2027-01-01",
-      "contentHash": "0dd5a3d0d7d8e020efa9f76fd6b9cc06d2ce8c8ab239b29853d1889cba930ddf",
+      "checkedOn": "2027-01-02",
+      "contentHash": "9ac31967aa911b7a9b847cea0394228ced58323dc08118c838b618e8688b9cc7",
       "status": "auto-observed",
       "reader": "html",
       "fd12": {
@@ -217,7 +218,7 @@
     "himalayan": {
       "bankId": "himalayan",
       "sourceUrl": "https://himalayanbank.com/en/rates/deposit-products-rate.html",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "status": "unavailable",
       "reader": "none",
       "note": "Transient fetch error (http-404); previous observation retained if present."
@@ -225,7 +226,7 @@
     "icfc-finance": {
       "bankId": "icfc-finance",
       "sourceUrl": "https://www.icfcbank.com/",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "3a7b3632fc4a05c7acabe5084af8635fa573da65bf63d2a184e9ba711e90a650",
       "reader": "html",
       "status": "missing",
@@ -234,7 +235,7 @@
     "janaki-finance": {
       "bankId": "janaki-finance",
       "sourceUrl": "https://www.jfcjanakpur.com.np/depositdetails",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "ccc2aad25e3f48aceccaa563e88ad7e2829bd94758371ab57d7abeb57cc98bab",
       "status": "auto-observed",
       "reader": "html",
@@ -258,7 +259,7 @@
     "jyoti": {
       "bankId": "jyoti",
       "sourceUrl": "https://jbbl.com.np/interest-rate",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "4d75593b071ddc4b045bc88c9ded25008c988f0ba00923894b307d6c2e2a7e16",
       "status": "auto-observed",
       "reader": "browser",
@@ -276,7 +277,7 @@
     "kamana-sewa": {
       "bankId": "kamana-sewa",
       "sourceUrl": "https://kamanasewabank.com/interest-rate/",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "7cb3a77a819de249138f93be348a517f8f0fe518e0f4e7f7f34ca9a993d8b75e",
       "reader": "html",
       "status": "missing",
@@ -285,8 +286,8 @@
     "karnali": {
       "bankId": "karnali",
       "sourceUrl": "https://kdblnepal.com/disclosures/interest-rate",
-      "checkedOn": "2027-01-01",
-      "contentHash": "2910f5d16b4dad9dcc082b2d74216b34d415106b37fc7023d403c6164efca910",
+      "checkedOn": "2027-01-02",
+      "contentHash": "bacaf7af1a334d0331fdb89e75ffe2a18c5fbf7139c1dca20276808f10dc66b2",
       "reader": "pdf",
       "effectiveLabel": "Poush 2083",
       "latestMediaUrl": "https://kdblnepal.com/image/data/Interest_Rate/Disclosure/POUSH083.pdf",
@@ -304,7 +305,7 @@
     "kisan-coop": {
       "bankId": "kisan-coop",
       "sourceUrl": "https://english.kisancoop.com/tariff-and-charges.html",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "9ed88f1cd577f6fb88e3387bec1ac20430dde4ea8cd4fe52c01bcae69d108bab",
       "reader": "html",
       "effectiveLabel": "16th August 2026",
@@ -314,7 +315,7 @@
     "kumari": {
       "bankId": "kumari",
       "sourceUrl": "https://www.kumaribank.com/en/interest-rate-deposits",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "11b5589b8560c60975aecd4c85f509d146045741762b3b3d0162b62018bc1fa7",
       "status": "auto-observed",
       "reader": "html",
@@ -338,8 +339,8 @@
     "laxmi-sunrise": {
       "bankId": "laxmi-sunrise",
       "sourceUrl": "https://www.laxmisunrise.com/rates/interest-rates/",
-      "checkedOn": "2027-01-01",
-      "contentHash": "874b620053691647b840f2ffd0e0e74d04ca9b165e4ca5ef3fccae8a73b5bcab",
+      "checkedOn": "2027-01-02",
+      "contentHash": "b144d8cb5cbe8dc205467f930dcaf777b13e406b1b00e926261a59268d3b5029",
       "status": "auto-observed",
       "reader": "html",
       "fd12": {
@@ -354,10 +355,10 @@
     "lumbini": {
       "bankId": "lumbini",
       "sourceUrl": "https://www.lumbinibikasbank.com/interest-rates",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "2733efe455710a5ed28685b1991ded03dd9faf47d542b5920808b261609ac267",
-      "status": "auto-observed",
-      "reader": "html",
+      "status": "stale",
+      "reader": "none",
       "effectiveLabel": "1st Poush 2083",
       "fd12": {
         "value": "2.80",
@@ -373,12 +374,13 @@
         "excerpt": "Normal Saving | 2.75%",
         "effectiveLabel": "1st Poush 2083"
       },
-      "mobileAnnualNpr": null
+      "mobileAnnualNpr": null,
+      "note": "Transient fetch error (fetch failed); previous observation retained if present."
     },
     "machhapuchchhre": {
       "bankId": "machhapuchchhre",
       "sourceUrl": "https://www.machbank.com/deposit-interest-rate/",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "1bb9b34f8e315b5044265b5dce7929ef64093bf569323f58f2cbf8a893e1ec14",
       "status": "stale",
       "reader": "none",
@@ -403,8 +405,8 @@
     "mahalaxmi": {
       "bankId": "mahalaxmi",
       "sourceUrl": "https://www.mahalaxmibank.com/notice/interest-rates-pa-effective-from-november-17-2026-1st-mangsir-2083-",
-      "checkedOn": "2027-01-01",
-      "contentHash": "05262535b082599f59679af4a643cc063a32e9e31669337b58a2e3af189e3eab",
+      "checkedOn": "2027-01-02",
+      "contentHash": "caac78db8bc82d50f7a7084833a1bd29c7c375e1612da47dd41f79844884a5a4",
       "reader": "pdf",
       "effectiveLabel": "November 17 2026 1st Mangsir 2083",
       "latestMediaUrl": "https://www.mahalaxmibank.com/assets/backend/uploads/Popup/Interest%20Rate%20for%20the%20month%20of%20Mangsir%202083_page-0001.jpg",
@@ -426,7 +428,7 @@
     "manjushree-finance": {
       "bankId": "manjushree-finance",
       "sourceUrl": "https://www.manjushreefinance.com.np/",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "9361c340abd7d4c9a730164e7c05e3dfea426c7071086952ebdbc0517b8f1882",
       "reader": "html",
       "status": "missing",
@@ -435,8 +437,8 @@
     "mechi-coop": {
       "bankId": "mechi-coop",
       "sourceUrl": "https://mechicoop.com/about-us/interest-rate",
-      "checkedOn": "2027-01-01",
-      "contentHash": "cb4962368d59ca18360cc4f3cdb99e0d4955cf307b5d576591555ab74fe5ea03",
+      "checkedOn": "2027-01-02",
+      "contentHash": "6c53334a88c0c84b4e84a67cf8fc3ee37eabe36a7c1a9836b2ec8c79ab60ed54",
       "status": "auto-observed",
       "reader": "html",
       "effectiveLabel": "Feb 08, 2025",
@@ -453,8 +455,8 @@
     "miteri": {
       "bankId": "miteri",
       "sourceUrl": "https://www.miteribank.com.np/",
-      "checkedOn": "2027-01-01",
-      "contentHash": "c4d1e2485c9c64f32b750c48bb99d22c95a896b968cc27b14bbad01413931218",
+      "checkedOn": "2027-01-02",
+      "contentHash": "8aa573573a3246ea58e19ce57aa638822f91bd1bed1be199f88fc6bcc09af075",
       "reader": "html",
       "effectiveLabel": "1st Poush 2083 16th December 2026",
       "status": "auto-observed",
@@ -477,7 +479,7 @@
     "muktinath": {
       "bankId": "muktinath",
       "sourceUrl": "https://www.muktinathbank.com.np/",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "c0d3e5899474391405c6e208ed661c9053c33acc6081847ec9089c4484ca8b9b",
       "reader": "html",
       "status": "missing",
@@ -486,8 +488,8 @@
     "multipurpose-finance": {
       "bankId": "multipurpose-finance",
       "sourceUrl": "https://multipurposefinance.com/financial-information/interest-rates",
-      "checkedOn": "2027-01-01",
-      "contentHash": "cf8c3029c498e16e8ff20ee20939522781cac149e102d91f8a1cd00296d53583",
+      "checkedOn": "2027-01-02",
+      "contentHash": "b4976bd2a24131e799b9c8e00b2ac46d9fd7672ce5022a6bac2b3aac362897f5",
       "status": "auto-observed",
       "reader": "html",
       "effectiveLabel": "Mansir 01, 2083",
@@ -504,7 +506,7 @@
     "nabil": {
       "bankId": "nabil",
       "sourceUrl": "https://www.nabilbank.com/interest-rate",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "e2578a83c219808b3121865dff86165b07988824265c95827b9595f4e633477e",
       "status": "stale",
       "reader": "none",
@@ -529,8 +531,8 @@
     "narayani": {
       "bankId": "narayani",
       "sourceUrl": "https://ndbl.com.np/rates-charges/",
-      "checkedOn": "2027-01-01",
-      "contentHash": "75b32965731a070f47f0d5aeded32465b7a1d3e239e0f7a0e6c4f7c546c8a430",
+      "checkedOn": "2027-01-02",
+      "contentHash": "5ea89df228d0605115353c8aa285e242af4158b6f5b5238b4f21607c637a89b3",
       "reader": "html",
       "effectiveLabel": "POUSH 2083",
       "latestMediaUrl": "https://ndbl.com.np/wp-content/uploads/2026/12/Interest-Rate-Effective-from-Poush-01-2083.jpg",
@@ -549,8 +551,8 @@
     "navajeevan-coop": {
       "bankId": "navajeevan-coop",
       "sourceUrl": "https://www.navajeevancoop.com.np/",
-      "checkedOn": "2027-01-01",
-      "contentHash": "9e9e28b64c224cd2ea7187ea9c41b3babff6db054d3fb856e5491ab09d67a162",
+      "checkedOn": "2027-01-02",
+      "contentHash": "15cd5188a98cf7a607de4484ec9899f5276ab024ff417f719d0c7eec471da558",
       "reader": "html",
       "status": "missing",
       "note": "Page read cleanly, no unambiguous 12m FD, general savings, or mobile annual fee row found."
@@ -558,8 +560,8 @@
     "nepal": {
       "bankId": "nepal",
       "sourceUrl": "https://www.nepalbank.com.np/index.php/digital/interest-rate",
-      "checkedOn": "2027-01-01",
-      "contentHash": "422382ce9101130626eed670e4ff529a52f8a6106b6192f311009707a099c9cf",
+      "checkedOn": "2027-01-02",
+      "contentHash": "1d752144fea9a0378272d5b547b8229475dff31696d248e37c5968bd02296bca",
       "status": "auto-observed",
       "reader": "html",
       "fd12": {
@@ -579,8 +581,8 @@
     "nepal-finance": {
       "bankId": "nepal-finance",
       "sourceUrl": "https://nepalfinance.com.np/download/interest-rate",
-      "checkedOn": "2027-01-01",
-      "contentHash": "4f92a80856ba6c45611c295ebe6d806e8048a86a0dd0b048c1f95f44e1d2faac",
+      "checkedOn": "2027-01-02",
+      "contentHash": "73592b1cbf0471c7068b3f3ec1f1cb7ed0a49d1f9fb79d0513f062b8caf9e098",
       "reader": "pdf",
       "effectiveLabel": "Poush 2083",
       "status": "auto-observed",
@@ -603,8 +605,8 @@
     "nepal-sbi": {
       "bankId": "nepal-sbi",
       "sourceUrl": "https://nsbl.statebank/interest-rates-deposits",
-      "checkedOn": "2027-01-01",
-      "contentHash": "e1f234df63c4cc38f771270bea3d2638d5af67c204e647e9250dee74c1e9cf65",
+      "checkedOn": "2027-01-02",
+      "contentHash": "e5e90aba76610c4c5931f53be334b94a6cc4884f4cf3e2a144c6bde5f560b3f4",
       "status": "auto-observed",
       "reader": "html",
       "effectiveLabel": "16th December 2026 1st Poush 2083",
@@ -621,29 +623,26 @@
     "nic-asia": {
       "bankId": "nic-asia",
       "sourceUrl": "https://www.nicasiabank.com/interest-rates/",
-      "checkedOn": "2027-01-01",
-      "contentHash": "aa1c7f126a92487712971b9242e4886276a82ba1a46c10c0510c39a185ae735a",
-      "reader": "none",
-      "effectiveLabel": "1st Mangsir 2083",
-      "status": "stale",
+      "checkedOn": "2027-01-02",
+      "contentHash": "991f50bb69072c399f922221ebc1f8bca65cb42d06bb00621c864e8eb3440525",
+      "status": "auto-observed",
+      "reader": "browser",
       "fd12": {
         "value": "2.75",
         "unit": "%",
         "locator": "Auto-extracted 12m individual NPR FD table row",
-        "excerpt": "3 Months to 2 Years | 2.75%",
-        "effectiveLabel": "1st Poush 2083"
+        "excerpt": "3 Months to 2 Years | 2.75%"
       },
       "savings": null,
-      "mobileAnnualNpr": null,
-      "note": "Transient fetch error (fetch failed); previous observation retained if present."
+      "mobileAnnualNpr": null
     },
     "nimb": {
       "bankId": "nimb",
       "sourceUrl": "https://www.nimb.com.np/personal-banking/interest-rate",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "220180d0d82b20b662f7340ff59bff1acc02c1f9c0226e804a9fa1c266385418",
-      "status": "auto-observed",
-      "reader": "browser",
+      "status": "stale",
+      "reader": "none",
       "effectiveLabel": "16th December, 2026",
       "fd12": {
         "value": "3.00",
@@ -653,12 +652,13 @@
         "effectiveLabel": "16th December, 2026"
       },
       "savings": null,
-      "mobileAnnualNpr": null
+      "mobileAnnualNpr": null,
+      "note": "Transient fetch error (fetch failed); previous observation retained if present."
     },
     "nmb": {
       "bankId": "nmb",
       "sourceUrl": "https://nmb.com.np/en/interest-rate",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "bbd203bf238e460e064c5ec754a929eecef8c4d6df83ddfaa50694a718dbd9d1",
       "status": "stale",
       "reader": "none",
@@ -680,7 +680,7 @@
     "nmc-coop": {
       "bankId": "nmc-coop",
       "sourceUrl": "https://www.nmc.coop.np/",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "ce04faf281d366bdd700fbdd6d8ccfa1190ecdb85207b3341c20a74a7a654c42",
       "reader": "html",
       "status": "missing",
@@ -689,7 +689,7 @@
     "pokhara-finance": {
       "bankId": "pokhara-finance",
       "sourceUrl": "https://www.pokharafinance.com.np/rates/saving-deposits1727429237",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "634eabae0eeeda4a36d469f2bca9f8896001b19a510627607a944b07caeeca4d",
       "reader": "html",
       "status": "missing",
@@ -698,7 +698,7 @@
     "prabhu": {
       "bankId": "prabhu",
       "sourceUrl": "https://www.prabhubank.com/interest-rates",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "7398ebcfc43fd05d11d604a733cc1236d45a8ee52f5a79d10d473af7c72a579c",
       "status": "stale",
       "reader": "none",
@@ -723,7 +723,7 @@
     "prime": {
       "bankId": "prime",
       "sourceUrl": "https://www.primebank.com.np/service-details/prime-individual-fixed-deposit",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "5ee2829197a68a6cf4cfb53e812a4b108297978c02457f2e31e89636d22e820d",
       "reader": "html",
       "status": "missing",
@@ -732,7 +732,7 @@
     "progressive-finance": {
       "bankId": "progressive-finance",
       "sourceUrl": "https://www.pfltd.com.np/deposits/fixed-deposits",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "5471f9e1333e42fc4884f69b5eee79e7bfc2e12b572098008094c75c6a0adad1",
       "reader": "html",
       "effectiveLabel": "2083.01.01 Institutional Effective 2083",
@@ -742,17 +742,18 @@
     "rastriya-banijya": {
       "bankId": "rastriya-banijya",
       "sourceUrl": "https://www.rbb.com.np/content/rate-of-interest",
-      "checkedOn": "2027-01-01",
-      "contentHash": "ecadac3c1334e1e839196f980b7a27b497b271261fd6094dd25220dd90f5a5c0",
-      "reader": "html",
+      "checkedOn": "2027-01-02",
+      "contentHash": "aa9bf094cdda07d853aae267e1f27ec86f6aa404b4869a36c3d344c27878d0d8",
+      "reader": "image",
+      "effectiveLabel": "December 16, 2026",
       "latestMediaUrl": "https://www.rbb.com.np/storage/files/14/Interest%20Rate/IR_20830901.jpg",
       "status": "missing",
-      "note": "Media sheet fetch failed (The operation was aborted due to timeout): https://www.rbb.com.np/storage/files/14/Interest%20Rate/IR_20830901.jpg"
+      "note": "Media sheet (image): PDF/image read cleanly, no unambiguous 12m FD, general savings, or mobile annual fee row found."
     },
     "reliance-finance": {
       "bankId": "reliance-finance",
       "sourceUrl": "https://rfl.com.np/rates",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "d910f56ca18c92bc49271c4df2a8b1958df0c282ad926fcdf3ad5158dc083ee9",
       "status": "stale",
       "reader": "none",
@@ -777,7 +778,7 @@
     "sahara-coop": {
       "bankId": "sahara-coop",
       "sourceUrl": "https://www.saharanepal.coop.np/",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "5a32abe67a4e8ae7b09488e144640d983fa99b45a18ec68be45e1e6b272dcf1c",
       "reader": "html",
       "status": "missing",
@@ -786,8 +787,8 @@
     "salapa": {
       "bankId": "salapa",
       "sourceUrl": "https://salapabikasbank.com.np/",
-      "checkedOn": "2027-01-01",
-      "contentHash": "7f96794c570a6f2942071235a046c7d135bac16839adb3971f4fb40aa1853a2b",
+      "checkedOn": "2027-01-02",
+      "contentHash": "96b3da49b1aedd6de9acb490990775159ec49e0f246f6ced1e5c5adf7b91129c",
       "reader": "html",
       "effectiveLabel": "16 May, 2025",
       "status": "missing",
@@ -796,7 +797,7 @@
     "samriddhi-finance": {
       "bankId": "samriddhi-finance",
       "sourceUrl": "https://www.sfcl.com.np/",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "status": "unavailable",
       "reader": "none",
       "note": "Transient fetch error (fetch failed); previous observation retained if present."
@@ -804,8 +805,8 @@
     "sangrila": {
       "bankId": "sangrila",
       "sourceUrl": "https://www.shangrilabank.com/interest-rate",
-      "checkedOn": "2027-01-01",
-      "contentHash": "7a244afcd912d116a94f3e1f0f994f101b214bcf8be0d3019dd8cc458e74de1f",
+      "checkedOn": "2027-01-02",
+      "contentHash": "6757b830592d10ebdcae5b20e9bd4219de073fe1b4a3f985841bf4d9f5f99665",
       "status": "auto-observed",
       "reader": "html",
       "fd12": {
@@ -825,7 +826,7 @@
     "sanima": {
       "bankId": "sanima",
       "sourceUrl": "https://www.sanimabank.com/np/know-us/interest-rate",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "d1649de8f4b622dfebd0f3088bc33e5ad06b6b79ff5d3486d6cf840e0366ebc7",
       "reader": "html",
       "status": "missing",
@@ -834,7 +835,7 @@
     "saptakoshi": {
       "bankId": "saptakoshi",
       "sourceUrl": "https://skdbl.com.np/",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "3096c682ded3b77efe9d7afb813012ba63fb226ffbcbd92b67ae24dc6b2a6d73",
       "reader": "html",
       "status": "missing",
@@ -843,8 +844,8 @@
     "shine-resunga": {
       "bankId": "shine-resunga",
       "sourceUrl": "https://srdb.com.np/Interest-Rate",
-      "checkedOn": "2027-01-01",
-      "contentHash": "3794fd65a63f5cf7111c4e7c8f59828dee0b7f06eef4749b213bdc4a6fba34b7",
+      "checkedOn": "2027-01-02",
+      "contentHash": "0244cf16e00436812a4d99e572c3b0a16a3b38fff436e7cca22f6f8e71b02059",
       "reader": "html",
       "effectiveLabel": "2083-09-01 16th December 2026",
       "status": "missing",
@@ -853,8 +854,8 @@
     "shree-finance": {
       "bankId": "shree-finance",
       "sourceUrl": "https://www.shreefinance.com.np/",
-      "checkedOn": "2027-01-01",
-      "contentHash": "9144ca87673f7aa917173670c4a02a9b11e734779be9c7c9157e3edcda38e2b4",
+      "checkedOn": "2027-01-02",
+      "contentHash": "082d2aa2cb0e506beba4099759ca81a4b1dcf8320486c591a606e9d794faaeab",
       "reader": "image",
       "latestMediaUrl": "https://www.shreefinance.com.np/wp-content/uploads/2026/12/Interest-Rate_Shree-Finance_Paush-003.jpg",
       "status": "auto-observed",
@@ -870,7 +871,7 @@
     "siddhartha": {
       "bankId": "siddhartha",
       "sourceUrl": "https://www.siddharthabank.com/interest-rates/",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "d4926151676cc4cafd691a346eb45f337b166d047a7a3ab1b59553c3e86fe9a6",
       "status": "unavailable",
       "reader": "html",
@@ -879,8 +880,8 @@
     "sindhu": {
       "bankId": "sindhu",
       "sourceUrl": "https://www.sindhubank.com.np/interest-rates/",
-      "checkedOn": "2027-01-01",
-      "contentHash": "ca953511a98f26e5c6c7ead82f395dda357c858989649cf3518c569ac364cc39",
+      "checkedOn": "2027-01-02",
+      "contentHash": "1f13fe734423934fa85ede318d215119b04228b9276c735a8b57254edc8f6598",
       "reader": "image",
       "latestMediaUrl": "https://www.sindhubank.com.np/wp-content/uploads/2026/07/interest_rate-sindhu-Poush-2083-0001.jpg",
       "status": "missing",
@@ -889,7 +890,7 @@
     "standard-chartered": {
       "bankId": "standard-chartered",
       "sourceUrl": "https://av.sc.com/np/content/docs/np-interest-rate.pdf",
-      "checkedOn": "2027-01-01",
+      "checkedOn": "2027-01-02",
       "contentHash": "b3e33e28b3e7e10d2a136a5b7da9c27c9ed7c3b694a4053559e07ef3169b1498",
       "status": "auto-observed",
       "reader": "pdf",
@@ -913,8 +914,8 @@
     "vyccu-coop": {
       "bankId": "vyccu-coop",
       "sourceUrl": "https://www.vyccu.org.np/rate",
-      "checkedOn": "2027-01-01",
-      "contentHash": "c7a5a8296ed423b744d5226b08f22cace29ded482614123d8e40d8f383fed961",
+      "checkedOn": "2027-01-02",
+      "contentHash": "aadef2cc00d8cef24ceab1ad63eb2588d4965e9f027e518f727af283a99ab73c",
       "reader": "html",
       "status": "missing",
       "note": "Page read cleanly, no unambiguous 12m FD, general savings, or mobile annual fee row found."
